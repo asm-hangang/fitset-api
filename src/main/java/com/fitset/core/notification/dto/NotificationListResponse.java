@@ -6,8 +6,8 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.core.notification.domain.Notification;
 import com.fitset.core.notification.domain.NotificationType;
+import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
-import com.fitset.core.social.domain.FeedSummary;
 import com.fitset.core.user.domain.UserProfile;
 import java.time.Instant;
 import java.util.List;
@@ -42,12 +42,9 @@ public record NotificationListResponse(List<NotificationResponse> items, boolean
     }
 
     public static NotificationListResponse of(
-            Slice<Notification> notifications,
-            List<UserProfile> actors,
-            List<FeedSummary> feeds,
-            List<FeedComment> comments) {
+            Slice<Notification> notifications, List<UserProfile> actors, List<Feed> feeds, List<FeedComment> comments) {
         Map<UUID, UserProfile> actorByUserId = actors.stream().collect(toMap(UserProfile::getUserId, identity()));
-        Map<UUID, FeedSummary> feedById = feeds.stream().collect(toMap(FeedSummary::feedId, identity()));
+        Map<UUID, Feed> feedById = feeds.stream().collect(toMap(Feed::getId, identity()));
         Map<UUID, FeedComment> commentById = comments.stream().collect(toMap(FeedComment::getId, identity()));
 
         return new NotificationListResponse(
@@ -62,14 +59,14 @@ public record NotificationListResponse(List<NotificationResponse> items, boolean
     }
 
     private static NotificationResponse toNotification(
-            Notification notification, UserProfile actor, @Nullable FeedSummary feed, @Nullable FeedComment comment) {
+            Notification notification, UserProfile actor, @Nullable Feed feed, @Nullable FeedComment comment) {
         return new NotificationResponse(
                 notification.getId(),
                 notification.getType(),
                 ActorResponse.from(actor),
                 notification.getFeedId(),
-                feed == null ? null : feed.workoutId(),
-                feed == null ? null : feed.title(),
+                feed == null ? null : feed.getWorkoutId(),
+                feed == null ? null : feed.getTitle(),
                 notification.getCommentId(),
                 Optional.ofNullable(comment).map(FeedComment::getContent).orElse(null),
                 notification.isRead(),

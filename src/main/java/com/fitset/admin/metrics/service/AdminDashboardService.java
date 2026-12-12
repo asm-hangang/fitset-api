@@ -21,11 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AdminDashboardService {
 
+    private final AdminStatsRepository adminStatsRepository;
     private final UserRepository userRepository;
     private final WorkoutRepository workoutRepository;
     private final FeedRepository feedRepository;
     private final ReportRepository reportRepository;
-    private final AdminStatsRepository adminStatsRepository;
 
     @Transactional(readOnly = true)
     public DashboardResponse getDashboard() {

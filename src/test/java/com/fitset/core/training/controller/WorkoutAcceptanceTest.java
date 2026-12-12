@@ -731,6 +731,25 @@ class WorkoutAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
+    @DisplayName("동점인 운동의 세트를 다시 저장해도 최초 기록을 유지한다")
+    void keepsFirstRecordAfterEditing() throws Exception {
+        UUID userId = userProfileRepository
+                .save(UserProfileFixture.profile(UUID.randomUUID()))
+                .getUserId();
+        UUID exerciseId = saveBenchPress().getId();
+        UUID first = commit(userId, commitBody(exerciseId));
+        commit(userId, commitBody(exerciseId));
+        mockMvc.perform(put("/api/v1/workouts/{id}", first)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(commitBody(exerciseId)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/workouts/{id}", first).header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.exercises[0].sets[0].personalRecord").value(true));
+    }
+
+    @Test
     @DisplayName("기록을 낮춰 수정하면 최고 기록도 따라 내려간다")
     void personalRecordFollowsLoweredUpdate() throws Exception {
         UUID userId = userProfileRepository
@@ -980,7 +999,8 @@ class WorkoutAcceptanceTest extends AcceptanceTestSupport {
                 .save(new FeedComment(feedId, otherId, FeedFixture.COMMENT_CONTENT))
                 .getId();
         feedLikeRepository.save(new FeedLike(feedId, otherId));
-        feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), userId));
+        feedCommentLikeRepository.save(
+                new FeedCommentLike(feedCommentRepository.findById(commentId).orElseThrow(), userId));
 
         // when
         remove(userId, workoutId);
@@ -1257,7 +1277,7 @@ class WorkoutAcceptanceTest extends AcceptanceTestSupport {
         em.flush();
         em.clear();
         assertThat(em.find(Workout.class, workoutId).getDeletedAt()).isNotNull();
-        assertThat(em.createQuery("select count(h) from WorkoutHeartRate h where h.workoutId = :workoutId", Long.class)
+        assertThat(em.createQuery("select count(h) from WorkoutHeartRate h where h.workout.id = :workoutId", Long.class)
                         .setParameter("workoutId", workoutId)
                         .getSingleResult())
                 .isZero();

@@ -2,8 +2,6 @@ package com.fitset.core.auth.repository;
 
 import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.core.auth.domain.SocialUser;
-import com.fitset.global.exception.FitsetClientErrorException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -14,10 +12,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<SocialUser, UUID> {
-
-    default SocialUser getById(UUID id) {
-        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
-    }
 
     @Query(
             """
@@ -30,9 +24,4 @@ public interface UserRepository extends JpaRepository<SocialUser, UUID> {
     Slice<SocialUser> findPageByKeyword(@Param("keyword") @Nullable String keyword, Pageable pageable);
 
     Optional<SocialUser> findByProviderAndProviderUserId(AuthProvider provider, String providerUserId);
-
-    default SocialUser getByProviderAndProviderUserId(AuthProvider provider, String providerUserId) {
-        return findByProviderAndProviderUserId(provider, providerUserId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
-    }
 }

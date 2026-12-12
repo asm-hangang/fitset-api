@@ -26,12 +26,13 @@ public record FeedWorkoutCard(
 
     public record Muscle(UUID muscleId, String name, int activation) {}
 
-    public static FeedWorkoutCard of(Workout workout, ExerciseMuscles exerciseMuscles, List<MuscleCategory> muscles) {
+    public static FeedWorkoutCard of(
+            String title, Workout workout, ExerciseMuscles exerciseMuscles, List<MuscleCategory> muscles) {
         Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
 
         return new FeedWorkoutCard(
                 workout.getId(),
-                workout.title(exerciseMuscles, muscles),
+                title,
                 workout.getStartedAt(),
                 workout.getActiveDuration(),
                 workout.getExercises().size(),

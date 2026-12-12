@@ -30,6 +30,9 @@ public class Feed extends BaseEntity {
     @Column(name = "workout_id", nullable = false, unique = true)
     private UUID workoutId;
 
+    @Column(nullable = false, length = 200)
+    private String title;
+
     @Column(length = 500)
     private @Nullable String content;
 
@@ -46,14 +49,15 @@ public class Feed extends BaseEntity {
     @Column(name = "comment_count", nullable = false, insertable = false, updatable = false)
     private long commentCount;
 
-    public static Feed of(Workout workout, WorkoutShare share) {
-        return new Feed(workout, share.content(), FeedSharing.from(share));
+    public static Feed of(Workout workout, String title, WorkoutShare share) {
+        return new Feed(workout, title, share.content(), FeedSharing.from(share));
     }
 
-    public Feed(Workout workout, @Nullable String content, FeedSharing sharing) {
+    public Feed(Workout workout, String title, @Nullable String content, FeedSharing sharing) {
         verifyContentLength(content);
         this.userId = workout.getUserId();
         this.workoutId = workout.getId();
+        this.title = title;
         this.content = blankToNull(content);
         this.sharing = sharing;
     }
@@ -68,6 +72,10 @@ public class Feed extends BaseEntity {
         }
     }
 
+    public void retitle(String title) {
+        this.title = title;
+    }
+
     public void verifyVisibleTo(UUID viewerId, boolean blocked) {
         if (blocked) {
             throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
@@ -75,6 +83,18 @@ public class Feed extends BaseEntity {
         if (!sharing.isVisibleTo(userId.equals(viewerId))) {
             throw new FitsetClientErrorException(ClientErrorCode.FEED_FORBIDDEN);
         }
+    }
+
+    public FeedLike likeBy(UUID userId, boolean blocked) {
+        verifyVisibleTo(userId, blocked);
+
+        return new FeedLike(getId(), userId);
+    }
+
+    public FeedComment commentBy(UUID userId, boolean blocked, String content) {
+        verifyVisibleTo(userId, blocked);
+
+        return new FeedComment(getId(), userId, content);
     }
 
     public boolean isVisibleToFollowers() {

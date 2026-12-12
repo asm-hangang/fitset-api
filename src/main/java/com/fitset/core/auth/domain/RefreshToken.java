@@ -40,6 +40,11 @@ public class RefreshToken extends BaseEntity {
         }
     }
 
+    public void rotate(String tokenValue, Instant expiresAt, Instant now) {
+        verifyNotExpired(now);
+        apply(tokenValue, expiresAt);
+    }
+
     public void apply(String tokenValue, Instant expiresAt) {
         this.tokenValue = tokenValue;
         this.expiresAt = expiresAt;

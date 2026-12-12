@@ -26,7 +26,7 @@ class RoutineRepositoryTest extends RepositoryTestSupport {
         void excludesDeletedById() {
             UUID deleted =
                     routineRepository.save(RoutineFixture.routine(me, "가슴 루틴")).getId();
-            routineRepository.getByIdAndDeletedAtIsNull(deleted).delete();
+            routineRepository.findByIdAndDeletedAtIsNull(deleted).orElseThrow().delete();
 
             assertThat(routineRepository.findByIdAndDeletedAtIsNull(deleted)).isEmpty();
         }
@@ -41,10 +41,9 @@ class RoutineRepositoryTest extends RepositoryTestSupport {
             UUID newer =
                     routineRepository.save(RoutineFixture.routine(me, "하체 루틴")).getId();
             routineRepository.save(RoutineFixture.routine(UUID.randomUUID(), "남의 루틴"));
-            routineRepository.getByIdAndDeletedAtIsNull(deleted).delete();
+            routineRepository.findByIdAndDeletedAtIsNull(deleted).orElseThrow().delete();
 
-            assertThat(routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(
-                            me, PageRequest.of(0, 20)))
+            assertThat(routineRepository.findActivePage(me, PageRequest.of(0, 20)))
                     .extracting(Routine::getId)
                     .containsExactly(newer, older);
         }
@@ -67,10 +66,9 @@ class RoutineRepositoryTest extends RepositoryTestSupport {
             UUID deleted =
                     routineRepository.save(RoutineFixture.routine(me, "하체 루틴")).getId();
             routineRepository.save(RoutineFixture.routine(UUID.randomUUID(), "남의 루틴"));
-            routineRepository.getByIdAndDeletedAtIsNull(deleted).delete();
+            routineRepository.findByIdAndDeletedAtIsNull(deleted).orElseThrow().delete();
 
-            assertThat(routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
-                            me, since, PageRequest.of(0, 20)))
+            assertThat(routineRepository.findChangesSince(me, since, PageRequest.of(0, 20)))
                     .extracting(Routine::getId)
                     .containsExactly(changed, deleted);
         }

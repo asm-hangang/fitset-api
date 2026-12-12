@@ -19,4 +19,9 @@ public class AppConfigService {
 
         return AppConfigResponse.from(config);
     }
+
+    @Transactional(readOnly = true)
+    public AppConfig getCurrentConfig() {
+        return appConfigRepository.getCurrent();
+    }
 }

@@ -105,7 +105,7 @@ public class RankingBoardRedisRepository {
         if (score == null || rank == null) {
             return RankingStanding.unranked(participantCount);
         }
-        return RankingStanding.ranked(scoreOf(score), Math.toIntExact(rank) + 1, participantCount);
+        return RankingStanding.behind(Math.toIntExact(rank), scoreOf(score), participantCount);
     }
 
     private List<RankingEntry> rangeOf(String key, long offset, int count) {

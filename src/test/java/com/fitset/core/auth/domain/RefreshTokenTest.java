@@ -1,5 +1,6 @@
 package com.fitset.core.auth.domain;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -46,6 +47,42 @@ class RefreshTokenTest {
 
             // when & then
             assertThatCode(() -> token.verifyNotExpired(now)).doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
+    @DisplayName("토큰을 회전할 때")
+    class Rotate {
+
+        @Test
+        @DisplayName("만료 전이면 값과 만료 시각을 새것으로 바꾼다")
+        void replacesValueAndExpiry() {
+            // given
+            Instant now = Instant.now();
+            RefreshToken token = token(now.plus(1, ChronoUnit.DAYS));
+            Instant rotatedExpiresAt = now.plus(14, ChronoUnit.DAYS);
+
+            // when
+            token.rotate("rotated-token-value", rotatedExpiresAt, now);
+
+            // then
+            assertThat(token.getTokenValue()).isEqualTo("rotated-token-value");
+            assertThat(token.getExpiresAt()).isEqualTo(rotatedExpiresAt);
+        }
+
+        @Test
+        @DisplayName("만료됐으면 AUTH_REFRESH_TOKEN_EXPIRED 예외가 발생하고 값을 바꾸지 않는다")
+        void expiredAndNotReplaced() {
+            // given
+            Instant now = Instant.now();
+            RefreshToken token = token(now.minus(1, ChronoUnit.SECONDS));
+
+            // when & then
+            assertThatThrownBy(() -> token.rotate("rotated-token-value", now.plus(14, ChronoUnit.DAYS), now))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
+            assertThat(token.getTokenValue()).isEqualTo("refresh-token-value");
         }
     }
 }

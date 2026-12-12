@@ -10,7 +10,6 @@ import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.repository.EquipmentCategoryRepository;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.notification.repository.NotificationRepository;
@@ -28,7 +27,6 @@ import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.repository.RoutineRepository;
-import com.fitset.core.training.repository.WorkoutHeartRateRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.repository.BodyWeightHistoryRepository;
 import com.fitset.core.user.repository.UserAvoidedMuscleRepository;
@@ -37,6 +35,7 @@ import com.fitset.core.user.repository.UserSettingRepository;
 import com.fitset.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
+import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.config.RedisTestContainerConfig;
 import com.fitset.global.config.ReferenceDataEtagFilter;
@@ -120,13 +119,7 @@ public abstract class AcceptanceTestSupport {
     protected WorkoutRepository workoutRepository;
 
     @Autowired
-    protected WorkoutHeartRateRepository workoutHeartRateRepository;
-
-    @Autowired
     protected ExerciseRepository exerciseRepository;
-
-    @Autowired
-    protected ExerciseMuscleRepository exerciseMuscleRepository;
 
     @Autowired
     protected EquipmentCategoryRepository equipmentCategoryRepository;
@@ -176,10 +169,8 @@ public abstract class AcceptanceTestSupport {
         EquipmentCategory barbell = equipmentCategoryRepository.save(EquipmentCategoryFixture.barbellEntity());
         MuscleCategory chest = muscleCategoryRepository.save(MuscleCategoryFixture.chestEntity());
         MuscleCategory triceps = muscleCategoryRepository.save(MuscleCategoryFixture.tricepsEntity());
-        Exercise bench = exerciseRepository.save(ExerciseFixture.benchPressEntity(barbell.getId()));
-        exerciseMuscleRepository.saveAll(
-                ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
-        return bench;
+        return exerciseRepository.save(
+                ExerciseFixture.benchPressWithMuscles(barbell.getId(), chest.getId(), triceps.getId()));
     }
 
     /** 벤치프레스 종목·기록을 새로 심고 그 기록과 함께 만든 공개 피드. 한 테스트에서 피드를 여럿 심으면 종목을 받는 쪽을 쓴다. */
@@ -195,15 +186,16 @@ public abstract class AcceptanceTestSupport {
     protected UUID saveBenchFeed(UUID userId, Exercise bench, FeedVisibility visibility, boolean hideWeight) {
         CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(bench.getId(), visibility, hideWeight);
         Workout workout = workoutRepository.save(WorkoutFixture.toWorkout(userId, request));
-        return feedRepository.save(Feed.of(workout, request.toShare())).getId();
+        return feedRepository
+                .save(Feed.of(workout, FeedFixture.BENCH_FEED_TITLE, request.toShare()))
+                .getId();
     }
 
     /** 워치 심박 요약과 공개 피드를 함께 심는다. 프로덕션과 같은 길(요청 DTO → 엔티티)로 만든다. */
     protected UUID saveBenchWorkoutWithHeartRate(UUID userId, Exercise exercise, boolean hideHeartRate) {
         CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(exercise.getId(), hideHeartRate);
         Workout workout = workoutRepository.save(WorkoutFixture.toWorkout(userId, request));
-        request.toHeartRate(workout).ifPresent(workoutHeartRateRepository::save);
-        feedRepository.save(Feed.of(workout, request.toShare()));
+        feedRepository.save(Feed.of(workout, FeedFixture.BENCH_FEED_TITLE, request.toShare()));
         return workout.getId();
     }
 }

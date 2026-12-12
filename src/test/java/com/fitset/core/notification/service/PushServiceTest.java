@@ -2,35 +2,23 @@ package com.fitset.core.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.core.notification.domain.Notification;
+import com.fitset.core.notification.domain.PushMessage;
 import com.fitset.core.notification.domain.PushToken;
 import com.fitset.core.notification.dto.RegisterPushTokenRequest;
 import com.fitset.core.notification.infra.FcmClient;
 import com.fitset.core.notification.repository.PushTokenRepository;
-import com.fitset.core.social.domain.Follow;
-import com.fitset.core.social.repository.FeedCommentRepository;
-import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.social.service.FeedSummaryReader;
-import com.fitset.core.user.domain.UserSetting;
-import com.fitset.core.user.repository.UserProfileRepository;
-import com.fitset.core.user.repository.UserSettingRepository;
-import com.fitset.fixture.notification.NotificationFixture;
-import com.fitset.fixture.user.UserProfileFixture;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -43,22 +31,7 @@ class PushServiceTest {
     private static final String TOKEN = "fcm-token";
 
     @Mock
-    UserSettingRepository userSettingRepository;
-
-    @Mock
     PushTokenRepository pushTokenRepository;
-
-    @Mock(answer = Answers.CALLS_REAL_METHODS)
-    UserProfileRepository userProfileRepository;
-
-    @Mock
-    FeedRepository feedRepository;
-
-    @Mock
-    FeedSummaryReader feedSummaryReader;
-
-    @Mock
-    FeedCommentRepository feedCommentRepository;
 
     @Mock
     FcmClient fcmClient;
@@ -100,61 +73,19 @@ class PushServiceTest {
     }
 
     @Nested
-    @DisplayName("푸시를 보낼 때")
-    class SendPushNotification {
-
-        private final UUID follower = UUID.randomUUID();
-        private final UUID followee = UUID.randomUUID();
-        private final Notification notification =
-                NotificationFixture.withId(Notification.follow(new Follow(follower, followee)));
+    @DisplayName("푸시를 전송할 때")
+    class Send {
 
         @Test
-        @DisplayName("팔로우 알림을 꺼 두면 팔로우 알림을 보내지 않는다")
-        void skipsFollowWhenFollowDisabled() {
-            // given
-            UserSetting setting = UserSetting.defaultOf(followee);
-            setting.apply(true, true, true, false, 90);
-            given(userSettingRepository.findByUserId(followee)).willReturn(Optional.of(setting));
+        @DisplayName("FCM 클라이언트에 위임하고 무효 토큰 목록을 돌려준다")
+        void delegatesToFcmClient() {
+            PushMessage message = new PushMessage("제목", "본문", Map.of("type", "FOLLOW"));
+            given(fcmClient.send(List.of("alive", "dead"), "제목", "본문", Map.of("type", "FOLLOW")))
+                    .willReturn(List.of("dead"));
 
-            // when
-            pushService.sendPushNotification(notification);
+            List<String> invalidTokens = pushService.send(List.of("alive", "dead"), message);
 
-            // then
-            verifyNoInteractions(pushTokenRepository, fcmClient);
-        }
-
-        @Test
-        @DisplayName("등록된 기기가 없으면 보내지 않는다")
-        void skipsWhenNoDevice() {
-            // given
-            given(userSettingRepository.findByUserId(followee)).willReturn(Optional.empty());
-            given(pushTokenRepository.findAllByUserId(followee)).willReturn(List.of());
-
-            // when
-            pushService.sendPushNotification(notification);
-
-            // then
-            verifyNoInteractions(fcmClient);
-            verify(pushTokenRepository, never()).deleteAllByTokenIn(anyList());
-        }
-
-        @Test
-        @DisplayName("설정이 없으면 기본값대로 모든 기기에 보내고 무효 토큰은 지운다")
-        void sendsToAllByDefaultAndDeletesInvalidTokens() {
-            // given
-            given(userSettingRepository.findByUserId(followee)).willReturn(Optional.empty());
-            given(pushTokenRepository.findAllByUserId(followee))
-                    .willReturn(List.of(new PushToken(followee, "alive"), new PushToken(followee, "dead")));
-            given(userProfileRepository.findByUserId(follower))
-                    .willReturn(Optional.of(UserProfileFixture.profile(follower)));
-            given(fcmClient.send(any(), any(), any(), any())).willReturn(List.of("dead"));
-
-            // when
-            pushService.sendPushNotification(notification);
-
-            // then
-            verify(fcmClient).send(eq(List.of("alive", "dead")), any(), any(), any());
-            verify(pushTokenRepository).deleteAllByTokenIn(List.of("dead"));
+            assertThat(invalidTokens).containsExactly("dead");
         }
     }
 
@@ -170,6 +101,14 @@ class PushServiceTest {
             pushService.deletePushTokens(userId);
 
             verify(pushTokenRepository).deleteAllByUserId(userId);
+        }
+
+        @Test
+        @DisplayName("무효 토큰 목록을 지운다")
+        void deletesInvalidTokens() {
+            pushService.deleteTokens(List.of("dead"));
+
+            verify(pushTokenRepository).deleteAllByTokenIn(List.of("dead"));
         }
     }
 }

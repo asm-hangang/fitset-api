@@ -45,7 +45,7 @@ class WorkoutDurationRankingAcceptanceTest extends AcceptanceTestSupport {
         UUID workoutId = workoutRepository
                 .save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), now.minusSeconds(3600), now))
                 .getId();
-        workoutRepository.getByIdAndDeletedAtIsNull(workoutId).delete();
+        workoutRepository.findByIdAndDeletedAtIsNull(workoutId).orElseThrow().delete();
 
         // when & then
         mockMvc.perform(get("/api/v1/rankings/workout-duration")

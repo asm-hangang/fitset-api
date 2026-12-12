@@ -5,31 +5,26 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.social.domain.Feed;
-import com.fitset.core.social.domain.FeedAuthor;
-import com.fitset.core.social.domain.FeedCard;
-import com.fitset.core.social.domain.FeedReactionCount;
-import com.fitset.core.social.domain.FeedReactionCounts;
+import com.fitset.core.social.domain.FeedCount;
 import com.fitset.core.social.domain.FeedVisibility;
-import com.fitset.core.social.domain.HomeTimelinePage;
-import com.fitset.core.social.dto.FeedDetailResponse;
-import com.fitset.core.social.dto.FeedListResponse;
 import com.fitset.core.social.event.FeedChangedEvent;
 import com.fitset.core.social.event.FeedCreatedEvent;
+import com.fitset.core.social.event.FeedDeletingEvent;
+import com.fitset.core.social.event.FeedReactionChangedEvent;
 import com.fitset.core.social.repository.BlockRepository;
+import com.fitset.core.social.repository.FeedCommentLikeRepository;
+import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedFanOutOutboxRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutShare;
-import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.social.FeedFixture;
-import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
@@ -42,11 +37,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -61,7 +58,10 @@ class FeedServiceTest {
     FeedLikeRepository feedLikeRepository;
 
     @Mock
-    UserProfileRepository userProfileRepository;
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FeedCommentLikeRepository feedCommentLikeRepository;
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     BlockRepository blockRepository;
@@ -70,267 +70,57 @@ class FeedServiceTest {
     FeedFanOutOutboxRepository feedFanOutOutboxRepository;
 
     @Mock
-    HomeTimelineReader homeTimelineReader;
-
-    @Mock
-    FeedCardReader feedCardReader;
-
-    @Mock
-    FeedAuthorReader feedAuthorReader;
-
-    @Mock
-    FeedReactionCountReader feedReactionCountReader;
-
-    @Mock
-    FeedRemover feedRemover;
-
-    @Mock
     ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     FeedService feedService;
 
     private final UUID viewer = UUID.randomUUID();
+    private final UUID author = UUID.randomUUID();
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
-    private final Workout workout = FeedFixture.benchWorkout(UUID.randomUUID());
-
-    private FeedCard cardOf(UUID authorId) {
-        Workout workout = FeedFixture.benchWorkout(authorId);
-
-        return FeedCard.of(FeedFixture.benchFeed(workout), workout, new ExerciseMuscles(List.of()), List.of());
-    }
-
-    private void reactionCounts(List<UUID> feedIds, FeedReactionCount... counts) {
-        lenient()
-                .when(feedReactionCountReader.readAll(feedIds))
-                .thenReturn(FeedReactionCounts.of(List.of(counts), List.of()));
-    }
+    private final Workout workout = FeedFixture.benchWorkout(author);
 
     @Nested
-    @DisplayName("타임라인 피드를 조회할 때")
-    class GetFeeds {
-
-        private final UUID followee = UUID.randomUUID();
-
-        private void timelineOf(boolean hasNext, FeedCard... cards) {
-            given(homeTimelineReader.read(viewer, PageQuery.of(0, 20)))
-                    .willReturn(new HomeTimelinePage(List.of(cards), hasNext));
-            reactionCounts(List.of(cards).stream().map(FeedCard::feedId).toList());
-        }
+    @DisplayName("사용자 피드 ID 페이지를 조회할 때")
+    class GetUserFeedIdPage {
 
         @Test
-        @DisplayName("타임라인이 비어 있으면 빈 목록을 돌려준다")
-        void returnsEmptyWhenTimelineIsEmpty() {
-            timelineOf(false);
+        @DisplayName("남의 피드는 공개 피드만 조회한다")
+        void returnsPublicOnlyForOthers() {
+            UUID feedId = UUID.randomUUID();
+            given(feedRepository.findIdPageByUserId(author, List.of(FeedVisibility.PUBLIC), pageable))
+                    .willReturn(new SliceImpl<>(List.of(feedId), pageable, true));
 
-            FeedListResponse response = feedService.getFeeds(viewer, PageQuery.of(0, 20));
+            Slice<UUID> page = feedService.getUserFeedIdPage(viewer, author, PageQuery.of(0, 20));
 
-            assertThat(response.items()).isEmpty();
-            assertThat(response.hasNext()).isFalse();
-        }
-
-        @Test
-        @DisplayName("타임라인 순서대로 작성자 프로필을 붙이고 다음 페이지 여부를 그대로 전한다")
-        void attachesAuthorsInTimelineOrderAndPassesHasNext() {
-            // given
-            FeedCard followeeCard = cardOf(followee);
-            FeedCard myCard = cardOf(viewer);
-            timelineOf(true, followeeCard, myCard);
-            given(feedAuthorReader.readAll(List.of(followee, viewer)))
-                    .willReturn(List.of(
-                            FeedAuthor.from(UserProfileFixture.profile(followee)),
-                            FeedAuthor.from(UserProfileFixture.profile(viewer))));
-
-            // when
-            FeedListResponse response = feedService.getFeeds(viewer, PageQuery.of(0, 20));
-
-            // then
-            assertThat(response.hasNext()).isTrue();
-            assertThat(response.items())
-                    .extracting(FeedListResponse.FeedResponse::id)
-                    .containsExactly(followeeCard.feedId(), myCard.feedId());
-            assertThat(response.items().getFirst().author().userId()).isEqualTo(followee);
-            assertThat(response.items().getFirst().author().nickname())
-                    .isEqualTo(UserProfileFixture.nicknameOf(followee));
-        }
-
-        @Test
-        @DisplayName("같은 작성자의 피드가 여럿이어도 작성자는 한 번만 읽는다")
-        void readsEachAuthorOnce() {
-            timelineOf(false, cardOf(followee), cardOf(followee));
-            given(feedAuthorReader.readAll(List.of(followee)))
-                    .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(followee))));
-
-            FeedListResponse response = feedService.getFeeds(viewer, PageQuery.of(0, 20));
-
-            assertThat(response.items()).hasSize(2);
-        }
-
-        @Test
-        @DisplayName("피드마다 좋아요·댓글 수와 내가 좋아요했는지를 붙인다")
-        void attachesCountsAndLikedByMe() {
-            // given
-            FeedCard likedCard = cardOf(followee);
-            FeedCard untouchedCard = cardOf(followee);
-            List<UUID> feedIds = List.of(likedCard.feedId(), untouchedCard.feedId());
-            timelineOf(false, likedCard, untouchedCard);
-            given(feedAuthorReader.readAll(List.of(followee)))
-                    .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(followee))));
-            reactionCounts(feedIds, new FeedReactionCount(likedCard.feedId(), 3, 2));
-            given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(List.of(likedCard.feedId()));
-
-            // when
-            List<FeedListResponse.FeedResponse> items =
-                    feedService.getFeeds(viewer, PageQuery.of(0, 20)).items();
-
-            // then
-            assertThat(items.get(0).likeCount()).isEqualTo(3);
-            assertThat(items.get(0).commentCount()).isEqualTo(2);
-            assertThat(items.get(0).likedByMe()).isTrue();
-            assertThat(items.get(1).likeCount()).isZero();
-            assertThat(items.get(1).commentCount()).isZero();
-            assertThat(items.get(1).likedByMe()).isFalse();
-        }
-    }
-
-    @Nested
-    @DisplayName("사용자 피드 목록을 조회할 때")
-    class GetUserFeeds {
-
-        private final UUID author = UUID.randomUUID();
-
-        private void authorFeeds(List<FeedVisibility> visibilities, boolean hasNext, FeedCard... cards) {
-            List<UUID> feedIds = List.of(cards).stream().map(FeedCard::feedId).toList();
-            given(userProfileRepository.getByUserId(author)).willReturn(UserProfileFixture.profile(author));
-            given(feedRepository.findIdPageByUserId(author, visibilities, pageable))
-                    .willReturn(new SliceImpl<>(feedIds, pageable, hasNext));
-            given(feedCardReader.readAll(feedIds)).willReturn(List.of(cards));
-            reactionCounts(feedIds);
-        }
-
-        @Test
-        @DisplayName("피드가 없으면 빈 목록을 돌려준다")
-        void returnsEmptyWhenNoFeed() {
-            authorFeeds(List.of(FeedVisibility.PUBLIC), false);
-
-            FeedListResponse response = feedService.getUserFeeds(viewer, author, PageQuery.of(0, 20));
-
-            assertThat(response.items()).isEmpty();
-            assertThat(response.hasNext()).isFalse();
-        }
-
-        @Test
-        @DisplayName("남의 피드는 공개 피드만 조회하고 작성자 프로필을 붙인다")
-        void returnsPublicOnlyWithAuthorProfileForOthers() {
-            // given
-            FeedCard card = cardOf(author);
-            authorFeeds(List.of(FeedVisibility.PUBLIC), true, card);
-
-            // when
-            FeedListResponse response = feedService.getUserFeeds(viewer, author, PageQuery.of(0, 20));
-
-            // then
-            assertThat(response.hasNext()).isTrue();
-            assertThat(response.items()).singleElement().satisfies(item -> {
-                assertThat(item.id()).isEqualTo(card.feedId());
-                assertThat(item.author().userId()).isEqualTo(author);
-                assertThat(item.author().nickname()).isEqualTo(UserProfileFixture.nicknameOf(author));
-            });
+            assertThat(page.getContent()).containsExactly(feedId);
+            assertThat(page.hasNext()).isTrue();
         }
 
         @Test
         @DisplayName("본인이면 비공개 피드까지 조회한다")
-        void includesPrivateWhenOwner() {
-            FeedCard card = cardOf(author);
-            authorFeeds(List.of(FeedVisibility.PUBLIC, FeedVisibility.PRIVATE), false, card);
+        void includesPrivateForOwner() {
+            UUID feedId = UUID.randomUUID();
+            given(feedRepository.findIdPageByUserId(
+                            author, List.of(FeedVisibility.PUBLIC, FeedVisibility.PRIVATE), pageable))
+                    .willReturn(new SliceImpl<>(List.of(feedId), pageable, false));
 
-            FeedListResponse response = feedService.getUserFeeds(author, author, PageQuery.of(0, 20));
+            Slice<UUID> page = feedService.getUserFeedIdPage(author, author, PageQuery.of(0, 20));
 
-            assertThat(response.items())
-                    .extracting(FeedListResponse.FeedResponse::id)
-                    .containsExactly(card.feedId());
-        }
-
-        @Test
-        @DisplayName("피드마다 좋아요·댓글 수와 내가 좋아요했는지를 붙인다")
-        void attachesCountsAndLikedByMe() {
-            // given
-            FeedCard card = cardOf(author);
-            List<UUID> feedIds = List.of(card.feedId());
-            authorFeeds(List.of(FeedVisibility.PUBLIC), false, card);
-            reactionCounts(feedIds, new FeedReactionCount(card.feedId(), 5, 1));
-            given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(feedIds);
-
-            // when
-            FeedListResponse.FeedResponse item = feedService
-                    .getUserFeeds(viewer, author, PageQuery.of(0, 20))
-                    .items()
-                    .getFirst();
-
-            // then
-            assertThat(item.likeCount()).isEqualTo(5);
-            assertThat(item.commentCount()).isEqualTo(1);
-            assertThat(item.likedByMe()).isTrue();
+            assertThat(page.getContent()).containsExactly(feedId);
         }
     }
 
     @Nested
-    @DisplayName("피드 하나를 조회할 때")
-    class GetFeed {
+    @DisplayName("볼 수 있는 피드를 조회할 때")
+    class GetVisibleFeed {
 
-        private final UUID author = UUID.randomUUID();
-        private final Workout authorWorkout = FeedFixture.benchWorkout(author);
-
-        private Feed feedExists(FeedVisibility visibility, boolean hideWeight) {
-            Feed feed = FeedFixture.feedOf(authorWorkout, visibility, hideWeight);
+        private Feed feedExists(FeedVisibility visibility) {
+            Feed feed = FeedFixture.feedOf(workout, visibility, false);
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             given(feedRepository.findById(feed.getId())).willReturn(Optional.of(feed));
 
             return feed;
-        }
-
-        private void cardAndAuthorOf(Feed feed) {
-            given(feedCardReader.readAll(List.of(feed.getId())))
-                    .willReturn(List.of(FeedCard.of(feed, authorWorkout, new ExerciseMuscles(List.of()), List.of())));
-            given(feedAuthorReader.readAll(List.of(author)))
-                    .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(author))));
-            reactionCounts(List.of(feed.getId()));
-        }
-
-        @Test
-        @DisplayName("기록 요약과 작성자 프로필, 좋아요·댓글 수와 내가 좋아요했는지를 붙여 돌려준다")
-        void returnsFeedWithAuthorAndCounts() {
-            // given
-            Feed feed = feedExists(FeedVisibility.PUBLIC, false);
-            cardAndAuthorOf(feed);
-            reactionCounts(List.of(feed.getId()), new FeedReactionCount(feed.getId(), 5, 1));
-            given(feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), viewer))
-                    .willReturn(true);
-
-            // when
-            FeedDetailResponse response = feedService.getFeed(viewer, feed.getId());
-
-            // then
-            assertThat(response.id()).isEqualTo(feed.getId());
-            assertThat(response.workoutId()).isEqualTo(authorWorkout.getId());
-            assertThat(response.author().nickname()).isEqualTo(UserProfileFixture.nicknameOf(author));
-            assertThat(response.totalVolume()).isEqualByComparingTo(authorWorkout.getTotalVolume());
-            assertThat(response.likeCount()).isEqualTo(5);
-            assertThat(response.commentCount()).isEqualTo(1);
-            assertThat(response.likedByMe()).isTrue();
-        }
-
-        @Test
-        @DisplayName("무게를 숨긴 피드는 남에게 총 볼륨과 최고 중량을 가린다")
-        void hidesVolumeFromOthersWhenWeightHidden() {
-            Feed feed = feedExists(FeedVisibility.PUBLIC, true);
-            cardAndAuthorOf(feed);
-
-            FeedDetailResponse response = feedService.getFeed(viewer, feed.getId());
-
-            assertThat(response.hideWeight()).isTrue();
-            assertThat(response.totalVolume()).isNull();
-            assertThat(response.maxWeight()).isNull();
         }
 
         @Test
@@ -339,35 +129,82 @@ class FeedServiceTest {
             UUID feedId = UUID.randomUUID();
             given(feedRepository.findById(feedId)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> feedService.getFeed(viewer, feedId))
+            assertThatThrownBy(() -> feedService.getVisibleFeed(viewer, feedId))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
         }
 
         @Test
-        @DisplayName("작성자와 차단 관계면 FEED_NOT_FOUND 예외가 발생하고 카드를 읽지 않는다")
+        @DisplayName("작성자와 차단 관계면 FEED_NOT_FOUND 예외가 발생한다")
         void notFoundWhenBlocked() {
-            Feed feed = feedExists(FeedVisibility.PUBLIC, false);
+            Feed feed = feedExists(FeedVisibility.PUBLIC);
             given(blockRepository.existsBetween(viewer, author)).willReturn(true);
 
-            assertThatThrownBy(() -> feedService.getFeed(viewer, feed.getId()))
+            assertThatThrownBy(() -> feedService.getVisibleFeed(viewer, feed.getId()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
-            verify(feedCardReader, never()).readAll(any());
         }
 
         @Test
-        @DisplayName("남의 비공개 피드면 FEED_FORBIDDEN 예외가 발생하고 카드를 읽지 않는다")
+        @DisplayName("남의 비공개 피드면 FEED_FORBIDDEN 예외가 발생한다")
         void forbiddenWhenPrivate() {
-            Feed feed = feedExists(FeedVisibility.PRIVATE, false);
+            Feed feed = feedExists(FeedVisibility.PRIVATE);
 
-            assertThatThrownBy(() -> feedService.getFeed(viewer, feed.getId()))
+            assertThatThrownBy(() -> feedService.getVisibleFeed(viewer, feed.getId()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
-            verify(feedCardReader, never()).readAll(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("운동 기록에 연결된 볼 수 있는 피드를 조회할 때")
+    class GetVisibleFeedForWorkout {
+
+        @Test
+        @DisplayName("피드가 없는 기록을 남이 보면 WORKOUT_FORBIDDEN 예외가 발생한다")
+        void forbiddenWhenStrangerViewsWithoutFeed() {
+            given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> feedService.getSharedWorkout(workout, viewer))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
+        }
+
+        @Test
+        @DisplayName("피드가 없는 자기 기록이면 null 을 돌려준다")
+        void returnsNullWhenOwnerViewsWithoutFeed() {
+            given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
+
+            assertThat(feedService.getSharedWorkout(workout, author).feed()).isNull();
+        }
+
+        @Test
+        @DisplayName("비공개 피드를 남이 보면 FEED_FORBIDDEN 예외가 발생한다")
+        void forbiddenWhenStrangerViewsPrivate() {
+            Feed feed = FeedFixture.feedOf(workout, FeedVisibility.PRIVATE, false);
+            given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
+
+            assertThatThrownBy(() -> feedService.getSharedWorkout(workout, viewer))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
+        }
+
+        @Test
+        @DisplayName("차단 관계면 FEED_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenBlocked() {
+            Feed feed = FeedFixture.feedOf(workout, FeedVisibility.PUBLIC, false);
+            given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
+            given(blockRepository.existsBetween(viewer, author)).willReturn(true);
+
+            assertThatThrownBy(() -> feedService.getSharedWorkout(workout, viewer))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
         }
     }
 
@@ -390,12 +227,13 @@ class FeedServiceTest {
         void createsFeedFromShare() {
             feedSaved();
 
-            feedService.createFeed(workout, new WorkoutShare("오운완", false, true, null));
+            feedService.createFeed(workout, FeedFixture.BENCH_FEED_TITLE, new WorkoutShare("오운완", false, true, null));
 
             ArgumentCaptor<Feed> captor = ArgumentCaptor.forClass(Feed.class);
             verify(feedRepository).save(captor.capture());
             Feed feed = captor.getValue();
             assertThat(feed.getWorkoutId()).isEqualTo(workout.getId());
+            assertThat(feed.getTitle()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
             assertThat(feed.getContent()).isEqualTo("오운완");
             assertThat(feed.getSharing().getVisibility()).isEqualTo(FeedVisibility.PRIVATE);
             assertThat(feed.getSharing().isHideWeight()).isTrue();
@@ -407,7 +245,7 @@ class FeedServiceTest {
         void savesOutboxAndPublishesFeedCreated() {
             feedSaved();
 
-            feedService.createFeed(workout, new WorkoutShare(null, true, null, null));
+            feedService.createFeed(workout, FeedFixture.BENCH_FEED_TITLE, new WorkoutShare(null, true, null, null));
 
             verify(feedFanOutOutboxRepository)
                     .save(argThat(outbox -> outbox.getFeedId().equals(feedId)));
@@ -417,16 +255,17 @@ class FeedServiceTest {
 
     @Nested
     @DisplayName("기록이 수정됐을 때")
-    class NotifyFeedChanged {
+    class RetitleFeed {
 
         @Test
-        @DisplayName("피드가 있으면 그 피드 카드 캐시를 무효화하는 이벤트를 발행한다")
-        void publishesFeedChangedWhenFeedExists() {
+        @DisplayName("피드가 있으면 제목을 바꾸고 그 피드 카드 캐시를 무효화하는 이벤트를 발행한다")
+        void retitlesAndPublishesFeedChangedWhenFeedExists() {
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
 
-            feedService.notifyFeedChanged(workout.getId());
+            feedService.retitleFeed(workout.getId(), "토요일 아침 등 운동");
 
+            assertThat(feed.getTitle()).isEqualTo("토요일 아침 등 운동");
             verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
         }
 
@@ -435,25 +274,36 @@ class FeedServiceTest {
         void skipsWhenNoFeed() {
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
 
-            feedService.notifyFeedChanged(workout.getId());
+            feedService.retitleFeed(workout.getId(), "토요일 아침 등 운동");
 
             verify(eventPublisher, never()).publishEvent(any());
         }
     }
 
     @Nested
-    @DisplayName("기록이 삭제됐을 때")
+    @DisplayName("피드를 삭제할 때")
     class DeleteFeed {
 
         @Test
-        @DisplayName("피드가 있으면 딸린 댓글·좋아요와 함께 지운다")
-        void removesFeedWhenFeedExists() {
+        @DisplayName("기록이 삭제돼 피드가 있으면 삭제 예고 이벤트를 먼저 발행하고 딸린 댓글·좋아요를 지운 뒤 피드를 지우고 캐시 무효화 이벤트를 발행한다")
+        void removesDependentsBeforeFeed() {
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
 
             feedService.deleteFeed(workout.getId());
 
-            verify(feedRemover).remove(feed);
+            InOrder order = inOrder(
+                    eventPublisher,
+                    feedCommentLikeRepository,
+                    feedCommentRepository,
+                    feedLikeRepository,
+                    feedRepository);
+            order.verify(eventPublisher).publishEvent(new FeedDeletingEvent(feed.getId()));
+            order.verify(feedCommentLikeRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedLikeRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedRepository).delete(feed);
+            order.verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
         }
 
         @Test
@@ -463,37 +313,85 @@ class FeedServiceTest {
 
             feedService.deleteFeed(workout.getId());
 
-            verify(feedRemover, never()).remove(any());
+            verify(feedRepository, never()).delete(any());
         }
     }
 
     @Nested
-    @DisplayName("피드 카드 캐시를 무효화할 때")
-    class InvalidateCards {
+    @DisplayName("신고가 해결돼 피드를 지울 때")
+    class DeleteReportedFeed {
+
+        private final UUID feedId = UUID.randomUUID();
 
         @Test
-        @DisplayName("기록이 바뀌거나 피드가 지워지면 그 피드 카드를 무효화한다")
-        void invalidatesChangedCards() {
-            List<UUID> feedIds = List.of(UUID.randomUUID(), UUID.randomUUID());
+        @DisplayName("피드가 있으면 딸린 댓글·좋아요와 함께 지운다")
+        void removesFeedWithDependents() {
+            Feed feed = FeedFixture.benchFeed(workout);
+            given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
 
-            feedService.invalidateCards(feedIds);
+            feedService.deleteReportedFeed(feedId);
 
-            verify(feedCardReader).invalidateAll(feedIds);
+            InOrder order = inOrder(eventPublisher, feedCommentRepository, feedRepository);
+            order.verify(eventPublisher).publishEvent(new FeedDeletingEvent(feed.getId()));
+            order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedRepository).delete(feed);
+            order.verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
+        }
+
+        @Test
+        @DisplayName("피드가 이미 없으면 아무것도 지우지 않는다")
+        void skipsWhenFeedAlreadyGone() {
+            given(feedRepository.findById(feedId)).willReturn(Optional.empty());
+
+            feedService.deleteReportedFeed(feedId);
+
+            verify(feedRepository, never()).delete(any());
         }
     }
 
     @Nested
-    @DisplayName("작성자 캐시를 무효화할 때")
-    class InvalidateAuthor {
+    @DisplayName("탈퇴 이벤트를 받을 때")
+    class DeleteAllOf {
+
+        private final UUID userId = UUID.randomUUID();
 
         @Test
-        @DisplayName("프로필이 바뀌면 그 작성자 캐시를 무효화한다")
-        void invalidatesChangedAuthor() {
-            UUID userId = UUID.randomUUID();
+        @DisplayName("댓글 좋아요·댓글·좋아요를 지운 뒤 피드를 지운다")
+        void deletesReactionsBeforeFeeds() {
+            feedService.deleteAllOf(userId);
 
-            feedService.invalidateAuthor(userId);
+            InOrder order =
+                    inOrder(feedCommentLikeRepository, feedCommentRepository, feedLikeRepository, feedRepository);
+            order.verify(feedCommentLikeRepository).deleteAllInvolvingUser(userId);
+            order.verify(feedCommentRepository).deleteAllInvolvingUser(userId);
+            order.verify(feedLikeRepository).deleteAllInvolvingUser(userId);
+            order.verify(feedRepository).deleteAllByUserId(userId);
+        }
 
-            verify(feedAuthorReader).invalidate(userId);
+        @Test
+        @DisplayName("지운 피드의 카드 캐시를 무효화하는 이벤트를 발행한다")
+        void publishesFeedChanged() {
+            List<UUID> feedIds = List.of(UUID.randomUUID());
+            given(feedRepository.findIdsByUserId(userId)).willReturn(feedIds);
+
+            feedService.deleteAllOf(userId);
+
+            verify(eventPublisher).publishEvent(new FeedChangedEvent(feedIds));
+        }
+
+        @Test
+        @DisplayName("남의 피드에 남긴 좋아요·댓글만큼 그 피드의 반응 수를 줄이는 이벤트를 발행한다")
+        void publishesReactionDecrements() {
+            UUID likedFeed = UUID.randomUUID();
+            UUID commentedFeed = UUID.randomUUID();
+            given(feedLikeRepository.findFeedIdsLikedBy(userId)).willReturn(List.of(likedFeed));
+            given(feedCommentRepository.countAllByUserIdGroupByFeedId(userId))
+                    .willReturn(List.of(new FeedCount(commentedFeed, 3)));
+
+            feedService.deleteAllOf(userId);
+
+            verify(eventPublisher).publishEvent(FeedReactionChangedEvent.unliked(likedFeed));
+            verify(eventPublisher).publishEvent(FeedReactionChangedEvent.commentsRemoved(commentedFeed, 3));
         }
     }
 }

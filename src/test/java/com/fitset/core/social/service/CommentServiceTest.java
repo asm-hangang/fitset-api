@@ -4,13 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.core.social.domain.CommentLikeCount;
-import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedCommentLike;
@@ -19,6 +18,7 @@ import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.dto.CommentListResponse;
 import com.fitset.core.social.dto.CreateCommentResponse;
 import com.fitset.core.social.event.CommentCreatedEvent;
+import com.fitset.core.social.event.CommentDeletingEvent;
 import com.fitset.core.social.event.CommentLikedEvent;
 import com.fitset.core.social.event.FeedReactionChangedEvent;
 import com.fitset.core.social.repository.BlockRepository;
@@ -28,7 +28,6 @@ import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
-import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
@@ -41,6 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -50,6 +50,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("댓글 서비스")
 class CommentServiceTest {
+    @org.junit.jupiter.api.BeforeEach
+    void existingReferences() {
+        org.mockito.Mockito.lenient()
+                .when(userProfileRepository.existsByUserId(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(true);
+    }
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     FeedRepository feedRepository;
@@ -61,13 +67,10 @@ class CommentServiceTest {
     FeedCommentLikeRepository feedCommentLikeRepository;
 
     @Mock
-    CommentRemover commentRemover;
+    BlockRepository blockRepository;
 
     @Mock
     UserProfileRepository userProfileRepository;
-
-    @Mock
-    BlockRepository blockRepository;
 
     @Mock
     ApplicationEventPublisher eventPublisher;
@@ -79,7 +82,7 @@ class CommentServiceTest {
     private final UUID commentId = UUID.randomUUID();
 
     @Nested
-    @DisplayName("댓글 목록을 조회할 때")
+    @DisplayName("피드 댓글 목록을 조회할 때")
     class GetComments {
 
         private final UUID viewer = UUID.randomUUID();
@@ -99,6 +102,32 @@ class CommentServiceTest {
             return comment;
         }
 
+        private void likesCounted(CommentLikeCount... counts) {
+            given(feedCommentLikeRepository.countAllByFeedId(feedId)).willReturn(List.of(counts));
+        }
+
+        @Test
+        @DisplayName("공개 피드의 댓글을 오래된 순으로 돌려준다")
+        void returnsCommentsForVisibleFeed() {
+            // given
+            feedExists(FeedVisibility.PUBLIC);
+            FeedComment first = commentBy(commenter);
+            FeedComment second = commentBy(commenter);
+            given(feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, List.of()))
+                    .willReturn(List.of(first, second));
+            given(userProfileRepository.findAllByUserIdIn(Set.of(commenter)))
+                    .willReturn(List.of(UserProfileFixture.profile(commenter)));
+            likesCounted();
+
+            // when
+            CommentListResponse response = commentService.getComments(viewer, feedId);
+
+            // then
+            assertThat(response.items())
+                    .extracting(CommentListResponse.CommentResponse::id)
+                    .containsExactly(first.getId(), second.getId());
+        }
+
         @Test
         @DisplayName("댓글마다 작성자 프로필과 좋아요 수, 내가 좋아요했는지를 붙여 돌려준다")
         void returnsCommentsWithAuthorAndLikes() {
@@ -110,8 +139,7 @@ class CommentServiceTest {
                     .willReturn(List.of(liked, plain));
             given(userProfileRepository.findAllByUserIdIn(Set.of(commenter)))
                     .willReturn(List.of(UserProfileFixture.profile(commenter)));
-            given(feedCommentLikeRepository.countAllByFeedId(feedId))
-                    .willReturn(new CommentLikeCounts(List.of(new CommentLikeCount(liked.getId(), 2))));
+            likesCounted(new CommentLikeCount(liked.getId(), 2));
             given(feedCommentLikeRepository.findCommentIdsLikedBy(feedId, viewer))
                     .willReturn(List.of(liked.getId()));
 
@@ -119,9 +147,6 @@ class CommentServiceTest {
             CommentListResponse response = commentService.getComments(viewer, feedId);
 
             // then
-            assertThat(response.items())
-                    .extracting(CommentListResponse.CommentResponse::id)
-                    .containsExactly(liked.getId(), plain.getId());
             assertThat(response.items())
                     .extracting(CommentListResponse.CommentResponse::likeCount)
                     .containsExactly(2L, 0L);
@@ -139,7 +164,7 @@ class CommentServiceTest {
             feedExists(FeedVisibility.PUBLIC);
             UUID blockedUser = UUID.randomUUID();
             given(blockRepository.findUnreachableUserIds(viewer)).willReturn(List.of(blockedUser));
-            given(feedCommentLikeRepository.countAllByFeedId(feedId)).willReturn(new CommentLikeCounts(List.of()));
+            likesCounted();
 
             // when
             CommentListResponse response = commentService.getComments(viewer, feedId);
@@ -184,6 +209,7 @@ class CommentServiceTest {
         private final Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
 
         private void feedVisible() {
+            ReflectionTestUtils.setField(feed, "id", feedId);
             given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
         }
 
@@ -193,6 +219,18 @@ class CommentServiceTest {
                 ReflectionTestUtils.setField(comment, "id", commentId);
                 return comment;
             });
+        }
+
+        @Test
+        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void profileNotFoundAndNotSaved() {
+            given(userProfileRepository.existsByUserId(writer)).willReturn(false);
+
+            assertThatThrownBy(() -> commentService.createComment(writer, feedId, FeedFixture.commentRequest()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
+            verify(feedCommentRepository, never()).save(any());
         }
 
         @Test
@@ -236,20 +274,6 @@ class CommentServiceTest {
             commentService.createComment(writer, feedId, FeedFixture.commentRequest());
 
             verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, 1));
-        }
-
-        @Test
-        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
-        void profileNotFoundAndNotSaved() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
-                    .given(userProfileRepository)
-                    .verifyMyProfileExists(writer);
-
-            assertThatThrownBy(() -> commentService.createComment(writer, feedId, FeedFixture.commentRequest()))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
-            verify(feedCommentRepository, never()).save(any());
         }
 
         @Test
@@ -317,29 +341,35 @@ class CommentServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.COMMENT_FORBIDDEN);
-            verify(commentRemover, never()).remove(any());
+            verify(feedCommentRepository, never()).delete(any());
         }
 
         @Test
-        @DisplayName("댓글 작성자가 요청하면 댓글을 지운다")
+        @DisplayName("댓글 작성자가 요청하면 댓글 좋아요 삭제·삭제 예고 이벤트·댓글 삭제·댓글 수 감소 순서로 지운다")
         void deletesCommentWhenCommenter() {
+            ReflectionTestUtils.setField(comment, "id", commentId);
             feedExists();
             commentExists();
 
             commentService.deleteComment(commenter, feedId, commentId);
 
-            verify(commentRemover).remove(comment);
+            InOrder order = inOrder(feedCommentLikeRepository, eventPublisher, feedCommentRepository);
+            order.verify(feedCommentLikeRepository).deleteAllByCommentId(commentId);
+            order.verify(eventPublisher).publishEvent(new CommentDeletingEvent(commentId));
+            order.verify(feedCommentRepository).delete(comment);
+            order.verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, -1));
         }
 
         @Test
         @DisplayName("피드 주인이 요청하면 남의 댓글도 삭제한다")
         void deletesOthersCommentWhenFeedOwner() {
+            ReflectionTestUtils.setField(comment, "id", commentId);
             feedExists();
             commentExists();
 
             commentService.deleteComment(feedOwner, feedId, commentId);
 
-            verify(commentRemover).remove(comment);
+            verify(feedCommentRepository).delete(comment);
         }
     }
 
@@ -360,6 +390,18 @@ class CommentServiceTest {
             given(feedCommentRepository.findByIdAndFeedId(commentId, feedId)).willReturn(Optional.of(comment));
 
             return comment;
+        }
+
+        @Test
+        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 좋아요하지 않는다")
+        void profileNotFoundAndNotSaved() {
+            given(userProfileRepository.existsByUserId(liker)).willReturn(false);
+
+            assertThatThrownBy(() -> commentService.likeComment(liker, feedId, commentId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
+            verify(feedCommentLikeRepository, never()).save(any());
         }
 
         @Test
@@ -411,20 +453,6 @@ class CommentServiceTest {
         }
 
         @Test
-        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
-        void profileNotFoundAndNotSaved() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
-                    .given(userProfileRepository)
-                    .verifyMyProfileExists(liker);
-
-            assertThatThrownBy(() -> commentService.likeComment(liker, feedId, commentId))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
-            verify(feedCommentLikeRepository, never()).save(any());
-        }
-
-        @Test
         @DisplayName("남의 비공개 피드의 댓글이면 FEED_FORBIDDEN 예외가 발생하고 저장하지 않는다")
         void feedForbiddenAndNotSaved() {
             given(feedRepository.findById(feedId))
@@ -464,6 +492,39 @@ class CommentServiceTest {
             commentService.unlikeComment(liker, feedId, commentId);
 
             verify(feedCommentLikeRepository).deleteByCommentIdAndUserId(commentId, liker);
+        }
+    }
+
+    @Nested
+    @DisplayName("신고가 해결돼 댓글을 지울 때")
+    class DeleteReportedComment {
+
+        private final UUID commentId = UUID.randomUUID();
+
+        @Test
+        @DisplayName("댓글이 있으면 댓글 좋아요를 지우고 삭제 예고 이벤트를 발행한 뒤 댓글을 지운다")
+        void removesCommentWithLikes() {
+            FeedComment comment = new FeedComment(feedId, UUID.randomUUID(), FeedFixture.COMMENT_CONTENT);
+            ReflectionTestUtils.setField(comment, "id", commentId);
+            given(feedCommentRepository.findById(commentId)).willReturn(Optional.of(comment));
+
+            commentService.deleteReportedComment(commentId);
+
+            InOrder order = inOrder(feedCommentLikeRepository, eventPublisher, feedCommentRepository);
+            order.verify(feedCommentLikeRepository).deleteAllByCommentId(commentId);
+            order.verify(eventPublisher).publishEvent(new CommentDeletingEvent(commentId));
+            order.verify(feedCommentRepository).delete(comment);
+            order.verify(eventPublisher).publishEvent(FeedReactionChangedEvent.commentsRemoved(feedId, 1));
+        }
+
+        @Test
+        @DisplayName("댓글이 이미 없으면 아무것도 지우지 않는다")
+        void skipsWhenCommentAlreadyGone() {
+            given(feedCommentRepository.findById(commentId)).willReturn(Optional.empty());
+
+            commentService.deleteReportedComment(commentId);
+
+            verify(feedCommentRepository, never()).delete(any());
         }
     }
 }

@@ -1,7 +1,10 @@
 package com.fitset.core.training.service;
 
 import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.repository.ExerciseRepository;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.training.domain.Routine;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutMonth;
@@ -14,15 +17,19 @@ import com.fitset.core.training.event.WorkoutDeletedEvent;
 import com.fitset.core.training.event.WorkoutRecordedEvent;
 import com.fitset.core.training.event.WorkoutUpdatedEvent;
 import com.fitset.core.training.repository.RoutineRepository;
-import com.fitset.core.training.repository.WorkoutHeartRateRepository;
+import com.fitset.core.training.repository.WorkoutExerciseSetRepository;
 import com.fitset.core.training.repository.WorkoutQueryDslRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -37,9 +44,10 @@ public class WorkoutService {
 
     private final WorkoutRepository workoutRepository;
     private final WorkoutQueryDslRepository workoutQueryDslRepository;
-    private final WorkoutHeartRateRepository workoutHeartRateRepository;
+    private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
     private final RoutineRepository routineRepository;
     private final ExerciseRepository exerciseRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
     private final UserProfileRepository userProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -63,6 +71,28 @@ public class WorkoutService {
         return WorkoutListResponse.of(workouts, routines);
     }
 
+    @Transactional(readOnly = true)
+    public Workout getWorkoutById(UUID workoutId) {
+        Workout workout = requireActiveWorkout(workoutId);
+        workout.setCount();
+        workout.heartRate();
+
+        return workout;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Workout> getWorkoutsByIds(Collection<UUID> workoutIds) {
+        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
+        workouts.forEach(Workout::setCount);
+
+        return workouts;
+    }
+
+    @Transactional(readOnly = true)
+    public List<UUID> getPersonalRecordIds(UUID userId, Collection<UUID> exerciseIds) {
+        return workoutExerciseSetRepository.findPersonalRecordSetIds(userId, exerciseIds);
+    }
+
     @Transactional
     public CreateWorkoutResponse createWorkout(UUID loginUserId, CreateWorkoutRequest request) {
         Workout created = workoutRepository
@@ -73,14 +103,14 @@ public class WorkoutService {
             return CreateWorkoutResponse.from(created);
         }
 
-        userProfileRepository.verifyMyProfileExists(loginUserId);
+        verifyMyProfileExists(loginUserId);
         verifyLinkedRoutineExists(request.routineId());
-        List<Exercise> exercises = exerciseRepository.getAllByIdIn(request.exerciseIds());
+        List<Exercise> exercises = requireExercises(request.exerciseIds());
 
         Workout workout = workoutRepository.save(request.toWorkout(loginUserId, exercises));
-        request.toHeartRate(workout).ifPresent(workoutHeartRateRepository::save);
 
-        eventPublisher.publishEvent(new WorkoutRecordedEvent(workout, request.toShare()));
+        String title = workout.title(ExerciseMuscles.from(exercises), readMuscles(request.exerciseIds()));
+        eventPublisher.publishEvent(new WorkoutRecordedEvent(workout, title, request.toShare()));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
 
         return CreateWorkoutResponse.from(workout);
@@ -88,41 +118,63 @@ public class WorkoutService {
 
     @Transactional
     public void updateWorkout(UUID loginUserId, UUID workoutId, UpdateWorkoutRequest request) {
-        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
+        Workout workout = requireActiveWorkout(workoutId);
         workout.verifyOwner(loginUserId);
-
         verifyLinkedRoutineExists(request.routineId());
-        List<Exercise> exercises = exerciseRepository.getAllByIdIn(request.exerciseIds());
+        List<Exercise> exercises = requireExercises(request.exerciseIds());
 
-        Workout replacement = request.toWorkout(workout.getUserId(), workout.getClientId(), exercises);
+        request.applyTo(workout, exercises);
 
-        workout.replaceWith(replacement);
-        eventPublisher.publishEvent(new WorkoutUpdatedEvent(workoutId));
+        String title = workout.title(ExerciseMuscles.from(exercises), readMuscles(request.exerciseIds()));
+        eventPublisher.publishEvent(new WorkoutUpdatedEvent(workoutId, title));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
     }
 
     @Transactional
     public void deleteWorkout(UUID loginUserId, UUID workoutId) {
-        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
+        Workout workout = requireActiveWorkout(workoutId);
         workout.verifyOwner(loginUserId);
 
         workout.delete();
-        workoutHeartRateRepository.deleteByWorkoutId(workoutId);
         eventPublisher.publishEvent(new WorkoutDeletedEvent(workoutId));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
     }
 
     @Transactional
     public void deleteAllOf(UUID userId) {
-        workoutHeartRateRepository.deleteAllByUserId(userId);
         workoutRepository.deleteAllByUserId(userId);
         routineRepository.deleteAllByUserId(userId);
         eventPublisher.publishEvent(new WorkoutChangedEvent(userId));
     }
 
     private void verifyLinkedRoutineExists(@Nullable UUID routineId) {
-        if (routineId != null) {
-            routineRepository.verifyExistsByIdAndDeletedAtIsNull(routineId);
+        if (routineId != null && !routineRepository.existsByIdAndDeletedAtIsNull(routineId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND);
         }
+    }
+
+    private List<MuscleCategory> readMuscles(Collection<UUID> exerciseIds) {
+        return muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+    }
+
+    private Workout requireActiveWorkout(UUID id) {
+        return workoutRepository
+                .findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
+    }
+
+    private void verifyMyProfileExists(UUID loginUserId) {
+        if (!userProfileRepository.existsByUserId(loginUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
+        }
+    }
+
+    private List<Exercise> requireExercises(Set<UUID> ids) {
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(ids);
+        if (exercises.size() != ids.size()) {
+            throw new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
+        }
+
+        return exercises;
     }
 }

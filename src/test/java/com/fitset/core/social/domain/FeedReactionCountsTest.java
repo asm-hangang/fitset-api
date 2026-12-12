@@ -33,4 +33,26 @@ class FeedReactionCountsTest {
         assertThat(counts.likeCountOf(feed)).isZero();
         assertThat(counts.likeCountOf(UUID.randomUUID())).isZero();
     }
+
+    @Test
+    @DisplayName("수를 쥐고 있지 않은 피드만 요청 순서대로 고른다")
+    void findsMissingFeedIdsInOrder() {
+        UUID missing = UUID.randomUUID();
+        UUID alsoMissing = UUID.randomUUID();
+        FeedReactionCounts counts = FeedReactionCounts.of(List.of(new FeedReactionCount(feed, 10, 3)), List.of());
+
+        assertThat(counts.missingFeedIdsAmong(List.of(missing, feed, alsoMissing)))
+                .containsExactly(missing, alsoMissing);
+    }
+
+    @Test
+    @DisplayName("새로 읽은 수를 합치면 두 쪽 피드의 수를 모두 답한다")
+    void mergesWithOthers() {
+        UUID other = UUID.randomUUID();
+        FeedReactionCounts counts = FeedReactionCounts.of(List.of(new FeedReactionCount(feed, 10, 3)), List.of())
+                .mergedWith(List.of(new FeedReactionCount(other, 2, 1)));
+
+        assertThat(counts.likeCountOf(feed)).isEqualTo(10);
+        assertThat(counts.commentCountOf(other)).isEqualTo(1);
+    }
 }

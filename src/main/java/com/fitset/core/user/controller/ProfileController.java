@@ -5,7 +5,7 @@ import com.fitset.core.user.dto.CreateUserProfileResponse;
 import com.fitset.core.user.dto.NicknameAvailabilityResponse;
 import com.fitset.core.user.dto.UpdateUserProfileRequest;
 import com.fitset.core.user.dto.UserProfileResponse;
-import com.fitset.core.user.service.ProfileService;
+import com.fitset.core.user.facade.ProfileFacade;
 import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -24,31 +24,31 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ProfileController {
 
-    private final ProfileService profileService;
+    private final ProfileFacade profileFacade;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/profile")
     public UserProfileResponse getProfile(@LoginUser UUID loginUserId) {
-        return profileService.getProfile(loginUserId);
+        return profileFacade.getProfile(loginUserId);
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/nickname-availability")
     public NicknameAvailabilityResponse getNicknameAvailability(
             @LoginUser UUID loginUserId, @RequestParam @NotBlank String nickname) {
-        return profileService.getNicknameAvailability(loginUserId, nickname);
+        return profileFacade.getNicknameAvailability(loginUserId, nickname);
     }
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/users/me/profile")
     public CreateUserProfileResponse createProfile(
             @LoginUser UUID loginUserId, @Valid @RequestBody CreateUserProfileRequest request) {
-        return profileService.createProfile(loginUserId, request);
+        return profileFacade.createProfile(loginUserId, request);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/profile")
     public void updateProfile(@LoginUser UUID loginUserId, @Valid @RequestBody UpdateUserProfileRequest request) {
-        profileService.updateProfile(loginUserId, request);
+        profileFacade.updateProfile(loginUserId, request);
     }
 }

@@ -5,6 +5,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @EnableConfigurationProperties(FeedFanOutQueueProperties.class)
-@Import({FeedFanOutQueue.class, FeedFanOutListener.class})
+@Import({FeedFanOutQueue.class, FeedFanOutListener.class, FeedFanOutDeadLetterQueue.class})
 @Configuration(proxyBeanMethods = false)
 public class FeedFanOutQueueConfig {}

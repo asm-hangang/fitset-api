@@ -2,6 +2,8 @@ package com.fitset.core.social.service;
 
 import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedReaction;
+import com.fitset.core.social.domain.FeedReactionCount;
+import com.fitset.core.social.domain.FeedReactionCounts;
 import com.fitset.core.social.event.FeedReactionCountsFlushedEvent;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
@@ -33,6 +35,19 @@ public class FeedReactionCountService {
     private final FeedReactionCountRedisRepository feedReactionCountRedisRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionTemplate transactionTemplate;
+
+    public FeedReactionCounts readAll(List<UUID> feedIds) {
+        FeedReactionCounts cachedCounts =
+                FeedReactionCounts.of(feedReactionCountRedisRepository.findAllByFeedIdIn(feedIds), List.of());
+        List<UUID> missingFeedIds = cachedCounts.missingFeedIdsAmong(feedIds);
+        if (missingFeedIds.isEmpty()) {
+            return cachedCounts;
+        }
+        List<FeedReactionCount> persistedCounts = feedRepository.findReactionCountsByIdIn(missingFeedIds);
+        feedReactionCountRedisRepository.saveAllIfAbsent(persistedCounts);
+
+        return cachedCounts.mergedWith(persistedCounts);
+    }
 
     public void addDelta(UUID feedId, FeedReaction reaction, long delta) {
         feedRepository.findReactionCountsByIdIn(List.of(feedId)).stream()
@@ -95,8 +110,8 @@ public class FeedReactionCountService {
     }
 
     private void reconcile(List<UUID> feedIds) {
-        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
-        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
+        FeedCounts likeCounts = new FeedCounts(feedLikeRepository.countAllByFeedIdIn(feedIds));
+        FeedCounts commentCounts = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(feedIds));
         feedIds.forEach(feedId ->
                 feedRepository.updateReactionCounts(feedId, likeCounts.countOf(feedId), commentCounts.countOf(feedId)));
     }

@@ -1,29 +1,30 @@
 package com.fitset.core.social.service;
 
 import com.fitset.core.social.domain.Feed;
-import com.fitset.core.social.domain.FeedAuthor;
-import com.fitset.core.social.domain.FeedCard;
 import com.fitset.core.social.domain.FeedFanOutOutbox;
-import com.fitset.core.social.domain.FeedReactionCounts;
 import com.fitset.core.social.domain.FeedVisibility;
-import com.fitset.core.social.domain.HomeTimelinePage;
-import com.fitset.core.social.dto.FeedDetailResponse;
-import com.fitset.core.social.dto.FeedListResponse;
+import com.fitset.core.social.domain.SharedWorkout;
 import com.fitset.core.social.event.FeedChangedEvent;
 import com.fitset.core.social.event.FeedCreatedEvent;
+import com.fitset.core.social.event.FeedDeletingEvent;
+import com.fitset.core.social.event.FeedReactionChangedEvent;
 import com.fitset.core.social.repository.BlockRepository;
+import com.fitset.core.social.repository.FeedCommentLikeRepository;
+import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedFanOutOutboxRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutShare;
-import com.fitset.core.user.domain.UserProfile;
-import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -35,91 +36,118 @@ public class FeedService {
 
     private final FeedRepository feedRepository;
     private final FeedLikeRepository feedLikeRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final FeedCommentRepository feedCommentRepository;
+    private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final BlockRepository blockRepository;
     private final FeedFanOutOutboxRepository feedFanOutOutboxRepository;
-    private final HomeTimelineReader homeTimelineReader;
-    private final FeedCardReader feedCardReader;
-    private final FeedAuthorReader feedAuthorReader;
-    private final FeedReactionCountReader feedReactionCountReader;
-    private final FeedRemover feedRemover;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
-    public FeedListResponse getFeeds(UUID loginUserId, PageQuery pageQuery) {
-        HomeTimelinePage timeline = homeTimelineReader.read(loginUserId, pageQuery);
-        List<FeedCard> cards = timeline.cards();
+    public Slice<UUID> getUserFeedIdPage(UUID loginUserId, UUID userId, PageQuery pageQuery) {
+        verifyNotBlockedBetween(loginUserId, userId);
 
-        List<UUID> cardAuthorIds =
-                cards.stream().map(FeedCard::userId).distinct().toList();
-        List<FeedAuthor> authors = feedAuthorReader.readAll(cardAuthorIds);
-
-        List<UUID> visibleFeedIds = feedIdsOf(cards);
-        FeedReactionCounts reactionCounts = feedReactionCountReader.readAll(visibleFeedIds);
-        List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
-
-        return FeedListResponse.of(loginUserId, cards, authors, reactionCounts, likedFeedIds, timeline.hasNext());
-    }
-
-    @Transactional(readOnly = true)
-    public FeedListResponse getUserFeeds(UUID loginUserId, UUID userId, PageQuery pageQuery) {
-        UserProfile author = userProfileRepository.getByUserId(userId);
-        blockRepository.verifyNotBlockedBetween(loginUserId, userId);
-
-        Slice<UUID> feedIds = feedRepository.findIdPageByUserId(
+        return feedRepository.findIdPageByUserId(
                 userId, FeedVisibility.visibleTo(userId.equals(loginUserId)), pageQuery.toPageRequest());
-        List<FeedCard> cards = feedCardReader.readAll(feedIds.getContent());
-
-        List<UUID> visibleFeedIds = feedIdsOf(cards);
-        FeedReactionCounts reactionCounts = feedReactionCountReader.readAll(visibleFeedIds);
-        List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
-
-        return FeedListResponse.of(
-                loginUserId, cards, List.of(FeedAuthor.from(author)), reactionCounts, likedFeedIds, feedIds.hasNext());
     }
 
     @Transactional(readOnly = true)
-    public FeedDetailResponse getFeed(UUID loginUserId, UUID feedId) {
-        Feed feed = feedRepository.getById(feedId);
+    public Feed getVisibleFeed(UUID loginUserId, UUID feedId) {
+        Feed feed = requireFeed(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
         feed.verifyVisibleTo(loginUserId, blocked);
 
-        List<FeedCard> cards = feedCardReader.readAll(List.of(feedId));
-        List<FeedAuthor> authors = feedAuthorReader.readAll(List.of(feed.getUserId()));
-        FeedReactionCounts reactionCounts = feedReactionCountReader.readAll(List.of(feedId));
-        boolean likedByMe = feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId);
+        return feed;
+    }
 
-        return FeedDetailResponse.of(loginUserId, cards.getFirst(), authors.getFirst(), reactionCounts, likedByMe);
+    @Transactional(readOnly = true)
+    public SharedWorkout getSharedWorkout(Workout workout, UUID loginUserId) {
+        Feed feed = feedRepository.findByWorkoutId(workout.getId()).orElse(null);
+        boolean blocked = blockRepository.existsBetween(loginUserId, workout.getUserId());
+
+        SharedWorkout sharedWorkout = new SharedWorkout(workout, feed);
+        sharedWorkout.verifyVisibleTo(loginUserId, blocked);
+
+        return sharedWorkout;
+    }
+
+    @Transactional(readOnly = true)
+    public @Nullable Feed findById(UUID feedId) {
+        return feedRepository.findById(feedId).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Feed> getFeedsByIds(Collection<UUID> feedIds) {
+        return feedRepository.findAllByIdIn(feedIds);
     }
 
     @Transactional
-    public void createFeed(Workout workout, WorkoutShare share) {
-        Feed feed = feedRepository.save(Feed.of(workout, share));
+    public void createFeed(Workout workout, String title, WorkoutShare share) {
+        Feed feed = feedRepository.save(Feed.of(workout, title, share));
         feedFanOutOutboxRepository.save(new FeedFanOutOutbox(feed.getId()));
         eventPublisher.publishEvent(new FeedCreatedEvent(feed.getId()));
     }
 
     @Transactional
-    public void notifyFeedChanged(UUID workoutId) {
-        feedRepository
-                .findByWorkoutId(workoutId)
-                .ifPresent(feed -> eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId())));
+    public void retitleFeed(UUID workoutId, String title) {
+        Feed feed = feedRepository.findByWorkoutId(workoutId).orElse(null);
+        if (feed == null) {
+            return;
+        }
+
+        feed.retitle(title);
+        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
     }
 
     @Transactional
     public void deleteFeed(UUID workoutId) {
-        feedRepository.findByWorkoutId(workoutId).ifPresent(feedRemover::remove);
+        feedRepository.findByWorkoutId(workoutId).ifPresent(this::removeFeed);
     }
 
-    public void invalidateCards(Collection<UUID> feedIds) {
-        feedCardReader.invalidateAll(feedIds);
+    @Transactional
+    public void deleteReportedFeed(UUID feedId) {
+        feedRepository.findById(feedId).ifPresent(this::removeFeed);
     }
 
-    public void invalidateAuthor(UUID userId) {
-        feedAuthorReader.invalidate(userId);
+    @Transactional
+    public void deleteAllOf(UUID userId) {
+        List<UUID> feedIds = feedRepository.findIdsByUserId(userId);
+        List<FeedReactionChangedEvent> withdrawnReactions = withdrawnReactionEventsOf(userId);
+
+        feedCommentLikeRepository.deleteAllInvolvingUser(userId);
+        feedCommentRepository.deleteAllInvolvingUser(userId);
+        feedLikeRepository.deleteAllInvolvingUser(userId);
+        feedRepository.deleteAllByUserId(userId);
+
+        eventPublisher.publishEvent(new FeedChangedEvent(feedIds));
+        withdrawnReactions.forEach(eventPublisher::publishEvent);
     }
 
-    private static List<UUID> feedIdsOf(List<FeedCard> cards) {
-        return cards.stream().map(FeedCard::feedId).toList();
+    private void removeFeed(Feed feed) {
+        eventPublisher.publishEvent(new FeedDeletingEvent(feed.getId()));
+        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
+        feedCommentRepository.deleteAllByFeedId(feed.getId());
+        feedLikeRepository.deleteAllByFeedId(feed.getId());
+        feedRepository.delete(feed);
+        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
+    }
+
+    private List<FeedReactionChangedEvent> withdrawnReactionEventsOf(UUID userId) {
+        return Stream.concat(
+                        feedLikeRepository.findFeedIdsLikedBy(userId).stream().map(FeedReactionChangedEvent::unliked),
+                        feedCommentRepository.countAllByUserIdGroupByFeedId(userId).stream()
+                                .map(count -> FeedReactionChangedEvent.commentsRemoved(count.feedId(), count.count())))
+                .toList();
+    }
+
+    private Feed requireFeed(UUID id) {
+        return feedRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+    }
+
+    private void verifyNotBlockedBetween(UUID userId, UUID otherUserId) {
+        if (blockRepository.existsBetween(userId, otherUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
+        }
     }
 }

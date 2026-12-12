@@ -27,16 +27,16 @@ class CreateRoutineRequestTest {
             .buildValidatorFactory()
             .getValidator();
 
-    private static CreateRoutineRequest request(List<CreateRoutineRequest.ExerciseRequest> exercises) {
+    private static CreateRoutineRequest request(List<RoutineExerciseRequest> exercises) {
         return new CreateRoutineRequest(UUID.randomUUID(), "가슴·삼두 루틴 A", false, exercises);
     }
 
-    private static CreateRoutineRequest.ExerciseRequest exercise(List<CreateRoutineRequest.SetRequest> sets) {
-        return new CreateRoutineRequest.ExerciseRequest(UUID.randomUUID(), sets);
+    private static RoutineExerciseRequest exercise(List<RoutineExerciseRequest.SetRequest> sets) {
+        return new RoutineExerciseRequest(UUID.randomUUID(), sets);
     }
 
-    private static CreateRoutineRequest.SetRequest set(String weight, Integer reps, Integer duration) {
-        return new CreateRoutineRequest.SetRequest(weight == null ? null : new BigDecimal(weight), reps, duration);
+    private static RoutineExerciseRequest.SetRequest set(String weight, Integer reps, Integer duration) {
+        return new RoutineExerciseRequest.SetRequest(weight == null ? null : new BigDecimal(weight), reps, duration);
     }
 
     @Nested
@@ -72,7 +72,7 @@ class CreateRoutineRequestTest {
         @DisplayName("종목 ID 가 없으면 거른다")
         void rejectsMissingExerciseId() {
             CreateRoutineRequest request =
-                    request(List.of(new CreateRoutineRequest.ExerciseRequest(null, List.of(set("60.00", 10, null)))));
+                    request(List.of(new RoutineExerciseRequest(null, List.of(set("60.00", 10, null)))));
 
             assertThat(VALIDATOR.validate(request)).isNotEmpty();
         }

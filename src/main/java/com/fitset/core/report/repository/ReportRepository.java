@@ -3,8 +3,6 @@ package com.fitset.core.report.repository;
 import com.fitset.core.report.domain.Report;
 import com.fitset.core.report.domain.ReportStatus;
 import com.fitset.core.report.domain.ReportTargetType;
-import com.fitset.global.exception.FitsetClientErrorException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -27,10 +25,6 @@ public interface ReportRepository extends JpaRepository<Report, UUID> {
             @Param("status") @Nullable ReportStatus status,
             @Param("targetUserId") @Nullable UUID targetUserId,
             Pageable pageable);
-
-    default Report getById(UUID id) {
-        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.REPORT_NOT_FOUND));
-    }
 
     List<Report> findAllByTargetTypeAndTargetIdAndStatus(
             ReportTargetType targetType, UUID targetId, ReportStatus status);

@@ -25,10 +25,10 @@ import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(
-        name = "workout_template",
+        name = "routine",
         uniqueConstraints =
                 @UniqueConstraint(
-                        name = "uk_workout_template_client",
+                        name = "uk_routine_client",
                         columnNames = {"user_id", "client_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -87,11 +87,12 @@ public class Routine extends BaseEntity {
         this.deletedAt = Instant.now();
     }
 
-    public void replaceWith(Routine source) {
-        this.name = source.name;
-        this.aiGenerated = source.aiGenerated;
+    public void reset(String name, boolean aiGenerated, int exerciseCount) {
+        if (exerciseCount > MAX_EXERCISES) throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        verifyName(name);
+        this.name = name;
+        this.aiGenerated = aiGenerated;
         exercises.clear();
-        source.exercises.forEach(this::copy);
         markUpdated();
     }
 
@@ -113,11 +114,5 @@ public class Routine extends BaseEntity {
         return exercises.stream()
                 .mapToInt(exercise -> exercise.getSets().size())
                 .sum();
-    }
-
-    private void copy(RoutineExercise source) {
-        RoutineExercise added = addExercise(source.getExerciseId());
-        source.getSets()
-                .forEach(set -> added.addSet(set.getDefaultWeight(), set.getTargetReps(), set.getTargetDuration()));
     }
 }

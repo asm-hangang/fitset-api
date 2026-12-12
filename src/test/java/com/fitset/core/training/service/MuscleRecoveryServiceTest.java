@@ -5,16 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.core.exercise.domain.ExerciseMuscle;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.domain.MuscleRole;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.training.domain.ExerciseLoad;
 import com.fitset.core.training.dto.MuscleRecoveryListResponse;
 import com.fitset.core.training.repository.WorkoutExerciseSetRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.exception.FitsetErrorResponseException;
@@ -41,7 +39,7 @@ class MuscleRecoveryServiceTest {
     MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock
-    ExerciseMuscleRepository exerciseMuscleRepository;
+    ExerciseRepository exerciseRepository;
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     UserProfileRepository userProfileRepository;
@@ -64,16 +62,15 @@ class MuscleRecoveryServiceTest {
     private void noWorkout() {
         given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any()))
                 .willReturn(List.of());
-        given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(new ExerciseMuscles(List.of()));
+        given(exerciseRepository.findAllByIdIn(List.of())).willReturn(List.of());
     }
 
     private void justFinishedWorkout(UUID benchId, int setCount) {
         given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any()))
                 .willReturn(List.of(new ExerciseLoad(benchId, Instant.now(), setCount)));
-        given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId)))
-                .willReturn(new ExerciseMuscles(List.of(
-                        new ExerciseMuscle(benchId, chest.getId(), MuscleRole.PRIMARY),
-                        new ExerciseMuscle(benchId, triceps.getId(), MuscleRole.SECONDARY))));
+        given(exerciseRepository.findAllByIdIn(List.of(benchId)))
+                .willReturn(List.of(
+                        ExerciseFixture.withMuscles(benchId, List.of(chest.getId()), List.of(triceps.getId()))));
     }
 
     private void profileExists() {

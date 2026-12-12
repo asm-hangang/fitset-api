@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.core.auth.service.AccountService;
+import com.fitset.core.auth.facade.AccountFacade;
 import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.MuscleCategory;
@@ -45,7 +45,7 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
     FeedTimelineRedisRepository feedTimelineRedisRepository;
 
     @Autowired
-    AccountService accountService;
+    AccountFacade accountFacade;
 
     @Autowired
     TransactionTemplate transactionTemplate;
@@ -73,20 +73,16 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
         barbell = equipmentCategoryRepository.save(EquipmentCategoryFixture.barbellEntity());
         chest = muscleCategoryRepository.save(MuscleCategoryFixture.chestEntity());
         triceps = muscleCategoryRepository.save(MuscleCategoryFixture.tricepsEntity());
-        bench = exerciseRepository.save(ExerciseFixture.benchPressEntity(barbell.getId()));
-        exerciseMuscleRepository.saveAll(
-                ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
+        bench = exerciseRepository.save(
+                ExerciseFixture.benchPressWithMuscles(barbell.getId(), chest.getId(), triceps.getId()));
     }
 
     @AfterEach
     void cleanUp() {
         transactionTemplate.executeWithoutResult(status -> feedFanOutOutboxRepository.deleteAllInBatch());
-        accountService.withdraw(author);
-        accountService.withdraw(follower);
+        accountFacade.withdraw(author);
+        accountFacade.withdraw(follower);
         transactionTemplate.executeWithoutResult(status -> {
-            exerciseMuscleRepository.deleteAll(exerciseMuscleRepository.findAll().stream()
-                    .filter(mapping -> mapping.getExerciseId().equals(bench.getId()))
-                    .toList());
             exerciseRepository.delete(bench);
             muscleCategoryRepository.deleteAll(List.of(chest, triceps));
             equipmentCategoryRepository.delete(barbell);

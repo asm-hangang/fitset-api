@@ -2,6 +2,7 @@ package com.fitset.core.exercise.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.global.exception.FitsetErrorResponseException;
@@ -61,6 +62,55 @@ class ExerciseTest {
                             Difficulty.INTERMEDIATE,
                             UUID.randomUUID(),
                             ExerciseFixture.instructions()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    @Nested
+    @DisplayName("근육 매핑을 바꿀 때")
+    class ReplaceMuscles {
+
+        private final UUID chestId = UUID.randomUUID();
+        private final UUID tricepsId = UUID.randomUUID();
+        private final UUID shoulderId = UUID.randomUUID();
+
+        @Test
+        @DisplayName("주동근과 협력근으로 매핑을 만든다")
+        void createsMappingsFromPrimaryAndSecondary() {
+            Exercise exercise = ExerciseFixture.benchPressEntity(UUID.randomUUID());
+
+            exercise.replaceMuscles(List.of(chestId), List.of(tricepsId));
+
+            assertThat(exercise.getMuscles())
+                    .extracting(ExerciseMuscle::getMuscleId, ExerciseMuscle::getRole)
+                    .containsExactly(tuple(chestId, MuscleRole.PRIMARY), tuple(tricepsId, MuscleRole.SECONDARY));
+            assertThat(exercise.muscleIdsOf(MuscleRole.PRIMARY)).containsExactly(chestId);
+            assertThat(exercise.muscleIds()).containsExactlyInAnyOrder(chestId, tricepsId);
+        }
+
+        @Test
+        @DisplayName("그대로 남는 매핑은 두고 빠진 매핑만 지우고 새 매핑만 더한다")
+        void keepsRemainingRemovesMissingAndAddsNew() {
+            Exercise exercise = ExerciseFixture.benchPressEntity(UUID.randomUUID());
+            exercise.replaceMuscles(List.of(chestId), List.of(tricepsId));
+            ExerciseMuscle chestMapping = exercise.getMuscles().getFirst();
+
+            exercise.replaceMuscles(List.of(chestId), List.of(shoulderId));
+
+            assertThat(exercise.getMuscles())
+                    .extracting(ExerciseMuscle::getMuscleId, ExerciseMuscle::getRole)
+                    .containsExactly(tuple(chestId, MuscleRole.PRIMARY), tuple(shoulderId, MuscleRole.SECONDARY));
+            assertThat(exercise.getMuscles().getFirst()).isSameAs(chestMapping);
+        }
+
+        @Test
+        @DisplayName("같은 근육이 주동근과 협력근에 함께 있으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenMuscleInBothRoles() {
+            Exercise exercise = ExerciseFixture.benchPressEntity(UUID.randomUUID());
+
+            assertThatThrownBy(() -> exercise.replaceMuscles(List.of(chestId), List.of(chestId, tricepsId)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

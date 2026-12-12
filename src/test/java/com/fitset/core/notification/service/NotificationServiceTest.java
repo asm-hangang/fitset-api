@@ -17,11 +17,9 @@ import com.fitset.core.notification.event.NotificationCreatedEvent;
 import com.fitset.core.notification.repository.NotificationRepository;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
-import com.fitset.core.social.domain.FeedSummary;
 import com.fitset.core.social.domain.Follow;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.social.service.FeedSummaryReader;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.user.repository.UserProfileRepository;
@@ -65,9 +63,6 @@ class NotificationServiceTest {
 
     @Mock
     FeedRepository feedRepository;
-
-    @Mock
-    FeedSummaryReader feedSummaryReader;
 
     @Mock
     ApplicationEventPublisher eventPublisher;
@@ -136,11 +131,11 @@ class NotificationServiceTest {
         @Test
         @DisplayName("댓글 알림에는 피드 제목과 댓글 내용이 붙는다")
         void attachesFeedTitleAndCommentForComment() {
-            CreateWorkoutRequest workoutRequest =
-                    WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID());
+            UUID exerciseId = UUID.randomUUID();
+            CreateWorkoutRequest workoutRequest = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), exerciseId);
             Workout workout = WorkoutFixture.toWorkout(recipient, workoutRequest);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
-            Feed feed = Feed.of(workout, workoutRequest.toShare());
+            Feed feed = Feed.of(workout, FeedFixture.BENCH_FEED_TITLE, workoutRequest.toShare());
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             FeedComment comment = new FeedComment(feed.getId(), actor, FeedFixture.COMMENT_CONTENT);
             ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());
@@ -149,9 +144,6 @@ class NotificationServiceTest {
             given(userProfileRepository.findAllByUserIdIn(List.of(actor)))
                     .willReturn(List.of(UserProfileFixture.profile(actor)));
             given(feedRepository.findAllByIdIn(List.of(feed.getId()))).willReturn(List.of(feed));
-            given(feedSummaryReader.readAll(List.of(feed)))
-                    .willReturn(List.of(new FeedSummary(
-                            feed.getId(), feed.getUserId(), workout.getId(), "금요일 저녁 운동", feed.getContent())));
             given(feedCommentRepository.findAllByIdIn(List.of(comment.getId()))).willReturn(List.of(comment));
 
             NotificationListResponse response = notificationService.getNotifications(recipient, PageQuery.of(0, 20));
@@ -161,7 +153,7 @@ class NotificationServiceTest {
             assertThat(item.type()).isEqualTo(NotificationType.COMMENT);
             assertThat(item.feedId()).isEqualTo(feed.getId());
             assertThat(item.workoutId()).isEqualTo(workout.getId());
-            assertThat(item.feedTitle()).isEqualTo("금요일 저녁 운동");
+            assertThat(item.feedTitle()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
             assertThat(item.commentId()).isEqualTo(comment.getId());
             assertThat(item.commentContent()).isEqualTo(FeedFixture.COMMENT_CONTENT);
         }

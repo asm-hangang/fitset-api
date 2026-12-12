@@ -5,30 +5,28 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.admin.social.dto.CommentListResponse;
 import com.fitset.admin.social.dto.FeedDetailResponse;
 import com.fitset.admin.social.dto.FeedListResponse;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
-import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.social.domain.CommentLikeCount;
-import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedCount;
-import com.fitset.core.social.domain.FeedCounts;
+import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.social.event.CommentDeletingEvent;
+import com.fitset.core.social.event.FeedChangedEvent;
+import com.fitset.core.social.event.FeedDeletingEvent;
+import com.fitset.core.social.event.FeedReactionChangedEvent;
 import com.fitset.core.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.social.service.CommentRemover;
-import com.fitset.core.social.service.FeedRemover;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
@@ -39,16 +37,18 @@ import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -73,32 +73,18 @@ class AdminContentServiceTest {
     WorkoutRepository workoutRepository;
 
     @Mock
-    ExerciseMuscleRepository exerciseMuscleRepository;
-
-    @Mock
-    MuscleCategoryRepository muscleCategoryRepository;
-
-    @Mock
     ExerciseRepository exerciseRepository;
 
     @Mock
     FeedCommentLikeRepository feedCommentLikeRepository;
 
     @Mock
-    FeedRemover feedRemover;
-
-    @Mock
-    CommentRemover commentRemover;
+    ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     AdminContentService adminContentService;
 
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
-
-    @BeforeEach
-    void exerciseMusclesEmptyByDefault() {
-        lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
-    }
 
     @Nested
     @DisplayName("피드 목록을 조회할 때")
@@ -130,12 +116,12 @@ class AdminContentServiceTest {
                     .willReturn(new SliceImpl<>(List.of(popularFeed, quietFeed), pageable, true));
             given(workoutRepository.findAllByIdIn(List.of(popularWorkout.getId(), quietWorkout.getId())))
                     .willReturn(List.of(popularWorkout, quietWorkout));
-            given(userProfileRepository.findAllByUserIdIn(List.of(author, author)))
+            given(userProfileRepository.findAllByUserIdIn(List.of(author)))
                     .willReturn(List.of(UserProfileFixture.profile(author)));
             given(feedLikeRepository.countAllByFeedIdIn(feedIds))
-                    .willReturn(new FeedCounts(List.of(new FeedCount(popularFeed.getId(), 7))));
+                    .willReturn(List.of(new FeedCount(popularFeed.getId(), 7)));
             given(feedCommentRepository.countAllByFeedIdIn(feedIds))
-                    .willReturn(new FeedCounts(List.of(new FeedCount(popularFeed.getId(), 4))));
+                    .willReturn(List.of(new FeedCount(popularFeed.getId(), 4)));
 
             // when
             FeedListResponse response = adminContentService.getFeeds(null, PageQuery.of(0, 20));
@@ -149,7 +135,7 @@ class AdminContentServiceTest {
                 assertThat(item.userId()).isEqualTo(author);
                 assertThat(item.nickname()).isEqualTo(UserProfileFixture.nicknameOf(author));
                 assertThat(item.visibility()).isEqualTo(FeedVisibility.PUBLIC);
-                assertThat(item.title()).isEqualTo("금요일 저녁 운동");
+                assertThat(item.title()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
             });
             assertThat(response.items().get(0).likeCount()).isEqualTo(7);
             assertThat(response.items().get(0).commentCount()).isEqualTo(4);
@@ -191,8 +177,8 @@ class AdminContentServiceTest {
             given(feedCommentRepository.findAllByFeedIdOrderByCreatedAtAscIdAsc(feed.getId()))
                     .willReturn(List.of(comment));
             given(feedCommentLikeRepository.countAllByFeedId(feed.getId()))
-                    .willReturn(new CommentLikeCounts(List.of(new CommentLikeCount(commentId, 2))));
-            given(userProfileRepository.findAllByUserIdIn(List.of(author, commenter)))
+                    .willReturn(List.of(new CommentLikeCount(commentId, 2)));
+            given(userProfileRepository.findAllByUserIdIn(Set.of(author, commenter)))
                     .willReturn(
                             List.of(UserProfileFixture.profile(author), UserProfileFixture.profile(commenter, "댓글러")));
 
@@ -226,7 +212,7 @@ class AdminContentServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
-            verify(feedRemover, never()).remove(any());
+            verify(feedRepository, never()).delete(any());
         }
 
         @Test
@@ -237,7 +223,18 @@ class AdminContentServiceTest {
 
             adminContentService.deleteFeed(feedId);
 
-            verify(feedRemover).remove(feed);
+            InOrder order = inOrder(
+                    eventPublisher,
+                    feedCommentLikeRepository,
+                    feedCommentRepository,
+                    feedLikeRepository,
+                    feedRepository);
+            order.verify(eventPublisher).publishEvent(new FeedDeletingEvent(feed.getId()));
+            order.verify(feedCommentLikeRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedLikeRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedRepository).delete(feed);
+            order.verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
         }
     }
 
@@ -267,7 +264,7 @@ class AdminContentServiceTest {
             FeedComment orphaned = new FeedComment(UUID.randomUUID(), withdrawn, FeedFixture.COMMENT_CONTENT);
             given(feedCommentRepository.findLatestPage(pageable))
                     .willReturn(new SliceImpl<>(List.of(written, orphaned), pageable, true));
-            given(userProfileRepository.findAllByUserIdIn(List.of(writer, withdrawn)))
+            given(userProfileRepository.findAllByUserIdIn(Set.of(writer, withdrawn)))
                     .willReturn(List.of(UserProfileFixture.profile(writer)));
 
             // when
@@ -301,7 +298,7 @@ class AdminContentServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.COMMENT_NOT_FOUND);
-            verify(commentRemover, never()).remove(any());
+            verify(feedCommentRepository, never()).delete(any());
         }
 
         @Test
@@ -312,7 +309,12 @@ class AdminContentServiceTest {
 
             adminContentService.deleteComment(commentId);
 
-            verify(commentRemover).remove(comment);
+            InOrder order = inOrder(feedCommentLikeRepository, eventPublisher, feedCommentRepository);
+            order.verify(feedCommentLikeRepository).deleteAllByCommentId(comment.getId());
+            order.verify(eventPublisher).publishEvent(new CommentDeletingEvent(comment.getId()));
+            order.verify(feedCommentRepository).delete(comment);
+            order.verify(eventPublisher)
+                    .publishEvent(new FeedReactionChangedEvent(comment.getFeedId(), FeedReaction.COMMENT, -1));
         }
     }
 }

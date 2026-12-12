@@ -8,10 +8,10 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.core.app.domain.AppConfig;
 import com.fitset.core.app.repository.AppConfigRepository;
 import com.fitset.core.auth.domain.ConsentType;
 import com.fitset.core.auth.domain.UserConsent;
-import com.fitset.core.auth.domain.UserConsents;
 import com.fitset.core.auth.dto.ConsentResponse;
 import com.fitset.core.auth.repository.UserConsentRepository;
 import com.fitset.fixture.auth.ConsentFixture;
@@ -19,11 +19,11 @@ import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -35,14 +35,19 @@ class ConsentServiceTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS)
-    AppConfigRepository appConfigRepository;
-
     @Mock
     UserConsentRepository userConsentRepository;
 
+    @Mock
+    AppConfigRepository appConfigRepository;
+
     @InjectMocks
     ConsentService consentService;
+
+    @BeforeEach
+    void setUp() {
+        given(appConfigRepository.getCurrent()).willReturn(AppConfig.initial());
+    }
 
     @Nested
     @DisplayName("동의 현황을 조회할 때")
@@ -51,15 +56,11 @@ class ConsentServiceTest {
         @Test
         @DisplayName("기록이 없는 항목은 거짓이다")
         void falseWhenNoRecord() {
-            // given
             given(userConsentRepository.findLatestByUserId(USER_ID))
-                    .willReturn(new UserConsents(
-                            List.of(new UserConsent(USER_ID, ConsentType.TERMS, true, ConsentFixture.VERSION))));
+                    .willReturn(List.of(new UserConsent(USER_ID, ConsentType.TERMS, true, ConsentFixture.VERSION)));
 
-            // when
             ConsentResponse response = consentService.getConsents(USER_ID);
 
-            // then
             assertThat(response.terms()).isTrue();
             assertThat(response.ageOver14()).isFalse();
             assertThat(response.sensitiveHealth()).isFalse();
@@ -69,13 +70,10 @@ class ConsentServiceTest {
         @Test
         @DisplayName("현재 버전과 재동의 필요 여부를 그대로 담는다")
         void containsCurrentVersionAndConsentRequired() {
-            // given
-            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(new UserConsents(List.of()));
+            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(List.of());
 
-            // when
             ConsentResponse response = consentService.getConsents(USER_ID);
 
-            // then
             assertThat(response.version()).isEqualTo(ConsentFixture.VERSION);
             assertThat(response.consentRequired()).isTrue();
         }
@@ -86,7 +84,7 @@ class ConsentServiceTest {
     class UpdateConsents {
 
         @Test
-        @DisplayName("버전이 현재와 다르면 CONSENT_VERSION_OUTDATED 예외가 발생한다")
+        @DisplayName("버전이 현재와 다르면 CONSENT_VERSION_OUTDATED 예외가 발생하고 저장하지 않는다")
         void consentVersionOutdatedWhenDifferent() {
             assertThatThrownBy(() -> consentService.updateConsents(USER_ID, ConsentFixture.allAgreed("2026-01-01")))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -110,13 +108,10 @@ class ConsentServiceTest {
         @Test
         @DisplayName("동의 기록이 없으면 네 항목을 모두 남긴다")
         void savesAllFourWhenNoRecord() {
-            // given
-            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(new UserConsents(List.of()));
+            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(List.of());
 
-            // when
             consentService.updateConsents(USER_ID, ConsentFixture.requiredOnly());
 
-            // then
             assertThat(saved())
                     .extracting(UserConsent::getType, UserConsent::isAgreed, UserConsent::getVersion)
                     .containsExactly(
@@ -129,14 +124,11 @@ class ConsentServiceTest {
         @Test
         @DisplayName("바뀐 항목만 이력에 더한다")
         void appendsOnlyChanged() {
-            // given — 같은 버전에서 선택 항목만 끈다
             given(userConsentRepository.findLatestByUserId(USER_ID))
-                    .willReturn(new UserConsents(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed())));
+                    .willReturn(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed()));
 
-            // when
             consentService.updateConsents(USER_ID, ConsentFixture.requiredOnly());
 
-            // then
             assertThat(saved())
                     .extracting(UserConsent::getType, UserConsent::isAgreed)
                     .containsExactly(tuple(ConsentType.ANALYTICS, false));
@@ -145,15 +137,11 @@ class ConsentServiceTest {
         @Test
         @DisplayName("버전이 올라가면 값이 같아도 모두 다시 남긴다")
         void savesAllAgainWhenVersionBumped() {
-            // given
             given(userConsentRepository.findLatestByUserId(USER_ID))
-                    .willReturn(
-                            new UserConsents(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed("2026-01-01"))));
+                    .willReturn(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed("2026-01-01")));
 
-            // when
             consentService.updateConsents(USER_ID, ConsentFixture.allAgreed());
 
-            // then
             assertThat(saved()).hasSize(4).allSatisfy(consent -> assertThat(consent.getVersion())
                     .isEqualTo(ConsentFixture.VERSION));
         }

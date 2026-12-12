@@ -1,37 +1,36 @@
 package com.fitset.admin.social.service;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
 import com.fitset.admin.social.dto.CommentListResponse;
 import com.fitset.admin.social.dto.FeedDetailResponse;
 import com.fitset.admin.social.dto.FeedListResponse;
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
-import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.FeedComments;
 import com.fitset.core.social.domain.FeedCounts;
+import com.fitset.core.social.domain.Feeds;
+import com.fitset.core.social.event.CommentDeletingEvent;
+import com.fitset.core.social.event.FeedChangedEvent;
+import com.fitset.core.social.event.FeedDeletingEvent;
+import com.fitset.core.social.event.FeedReactionChangedEvent;
 import com.fitset.core.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.social.service.CommentRemover;
-import com.fitset.core.social.service.FeedRemover;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,97 +42,86 @@ public class AdminContentService {
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final FeedLikeRepository feedLikeRepository;
-    private final UserProfileRepository userProfileRepository;
-    private final WorkoutRepository workoutRepository;
-    private final ExerciseMuscleRepository exerciseMuscleRepository;
-    private final MuscleCategoryRepository muscleCategoryRepository;
-    private final ExerciseRepository exerciseRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
-    private final FeedRemover feedRemover;
-    private final CommentRemover commentRemover;
+    private final WorkoutRepository workoutRepository;
+    private final ExerciseRepository exerciseRepository;
+    private final UserProfileRepository userProfileRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public FeedListResponse getFeeds(@Nullable UUID userId, PageQuery pageQuery) {
         Slice<Feed> feeds = feedRepository.findLatestPage(userId, pageQuery.toPageRequest());
+        Feeds latestFeeds = new Feeds(feeds.getContent());
+        List<Workout> workouts = workoutRepository.findAllByIdIn(latestFeeds.workoutIds());
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(latestFeeds.authorIds());
+        List<UUID> feedIds = latestFeeds.ids();
+        FeedCounts likeCounts = new FeedCounts(feedLikeRepository.countAllByFeedIdIn(feedIds));
+        FeedCounts commentCounts = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(feedIds));
 
-        List<UUID> workoutIds =
-                feeds.getContent().stream().map(Feed::getWorkoutId).toList();
-        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
-
-        Set<UUID> exerciseIds = workouts.stream()
-                .flatMap(workout -> workout.exerciseIds().stream())
-                .collect(toUnmodifiableSet());
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
-
-        List<UUID> authorIds = feeds.getContent().stream().map(Feed::getUserId).toList();
-        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
-
-        List<UUID> feedIds = feeds.getContent().stream().map(Feed::getId).toList();
-        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
-        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
-
-        return FeedListResponse.of(feeds, workouts, exerciseMuscles, muscles, authors, likeCounts, commentCounts);
+        return FeedListResponse.of(feeds, workouts, authors, likeCounts, commentCounts);
     }
 
     @Transactional
     public void deleteFeed(UUID feedId) {
-        Feed feed = feedRepository.getById(feedId);
+        Feed feed = requireFeed(feedId);
 
-        feedRemover.remove(feed);
+        eventPublisher.publishEvent(new FeedDeletingEvent(feed.getId()));
+        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
+        feedCommentRepository.deleteAllByFeedId(feed.getId());
+        feedLikeRepository.deleteAllByFeedId(feed.getId());
+        feedRepository.delete(feed);
+        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
     }
 
     @Transactional(readOnly = true)
     public FeedDetailResponse getFeed(UUID feedId) {
-        Feed feed = feedRepository.getById(feedId);
-        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
-
-        Set<UUID> exerciseIds = workout.exerciseIds();
-        List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIds);
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
-
+        Feed feed = requireFeed(feedId);
+        Workout workout = requireActiveWorkout(feed.getWorkoutId());
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
         long likeCount = feedLikeRepository.countByFeedId(feedId);
         List<FeedComment> comments = feedCommentRepository.findAllByFeedIdOrderByCreatedAtAscIdAsc(feedId);
-        CommentLikeCounts commentLikeCounts = feedCommentLikeRepository.countAllByFeedId(feedId);
+        CommentLikeCounts commentLikeCounts = new CommentLikeCounts(feedCommentLikeRepository.countAllByFeedId(feedId));
+        List<UserProfile> profiles =
+                userProfileRepository.findAllByUserIdIn(new FeedComments(comments).participantIdsOf(feed));
 
-        List<UUID> userIds = Stream.concat(
-                        Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
-                .distinct()
-                .toList();
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
-
-        return FeedDetailResponse.of(
-                feed, workout, exercises, exerciseMuscles, muscles, likeCount, comments, commentLikeCounts, profiles);
+        return FeedDetailResponse.of(feed, workout, exercises, likeCount, comments, commentLikeCounts, profiles);
     }
 
     @Transactional(readOnly = true)
     public CommentListResponse getComments(PageQuery pageQuery) {
         Slice<FeedComment> comments = feedCommentRepository.findLatestPage(pageQuery.toPageRequest());
-        List<UUID> authorIds =
-                comments.getContent().stream().map(FeedComment::getUserId).toList();
-        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
+        FeedComments latestComments = new FeedComments(comments.getContent());
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(latestComments.authorIds());
+        List<Feed> feeds = feedRepository.findAllByIdIn(latestComments.feedIds());
 
-        List<UUID> feedIds = comments.getContent().stream()
-                .map(FeedComment::getFeedId)
-                .distinct()
-                .toList();
-        List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
-        List<UUID> workoutIds = feeds.stream().map(Feed::getWorkoutId).toList();
-        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
-        Set<UUID> exerciseIds = workouts.stream()
-                .flatMap(workout -> workout.exerciseIds().stream())
-                .collect(toUnmodifiableSet());
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
-
-        return CommentListResponse.of(comments, authors, feeds, workouts, exerciseMuscles, muscles);
+        return CommentListResponse.of(comments, authors, feeds);
     }
 
     @Transactional
     public void deleteComment(UUID commentId) {
-        FeedComment comment = feedCommentRepository.getById(commentId);
+        FeedComment comment = requireFeedComment(commentId);
 
-        commentRemover.remove(comment);
+        feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
+        eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
+        feedCommentRepository.delete(comment);
+        eventPublisher.publishEvent(FeedReactionChangedEvent.commentsRemoved(comment.getFeedId(), 1));
+    }
+
+    private Workout requireActiveWorkout(UUID id) {
+        return workoutRepository
+                .findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
+    }
+
+    private Feed requireFeed(UUID id) {
+        return feedRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+    }
+
+    private FeedComment requireFeedComment(UUID id) {
+        return feedCommentRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
     }
 }

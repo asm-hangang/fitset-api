@@ -7,7 +7,6 @@ import static java.util.stream.Collectors.toMap;
 import com.fitset.core.exercise.domain.Difficulty;
 import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.domain.MuscleRole;
@@ -35,7 +34,6 @@ public record ExerciseListResponse(List<ExerciseResponse> items) {
 
     public static ExerciseListResponse of(
             List<Exercise> exercises,
-            ExerciseMuscles exerciseMuscles,
             List<MuscleCategory> muscles,
             List<EquipmentCategory> equipments,
             MediaProperties mediaProperties) {
@@ -46,7 +44,6 @@ public record ExerciseListResponse(List<ExerciseResponse> items) {
         return new ExerciseListResponse(exercises.stream()
                 .map(exercise -> toExercise(
                         exercise,
-                        exerciseMuscles,
                         muscleById,
                         requireNonNull(equipmentById.get(exercise.getEquipmentId())),
                         mediaProperties))
@@ -55,7 +52,6 @@ public record ExerciseListResponse(List<ExerciseResponse> items) {
 
     private static ExerciseResponse toExercise(
             Exercise exercise,
-            ExerciseMuscles exerciseMuscles,
             Map<UUID, MuscleCategory> muscleById,
             EquipmentCategory equipment,
             MediaProperties mediaProperties) {
@@ -64,8 +60,8 @@ public record ExerciseListResponse(List<ExerciseResponse> items) {
                 exercise.getName(),
                 exercise.getDifficulty(),
                 exercise.getExerciseType(),
-                toMuscles(exerciseMuscles.muscleIdsOf(exercise.getId(), MuscleRole.PRIMARY), muscleById),
-                toMuscles(exerciseMuscles.muscleIdsOf(exercise.getId(), MuscleRole.SECONDARY), muscleById),
+                toMuscles(exercise.muscleIdsOf(MuscleRole.PRIMARY), muscleById),
+                toMuscles(exercise.muscleIdsOf(MuscleRole.SECONDARY), muscleById),
                 new EquipmentResponse(
                         equipment.getId(), equipment.getName(), mediaProperties.url(equipment.getThumbnailKey())),
                 mediaProperties.url(exercise.getThumbnailKey()),

@@ -66,8 +66,10 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
                 });
         assertThat(em.createQuery("select count(f) from Follow f", Long.class).getSingleResult())
                 .isZero();
-        assertThat(userProfileRepository.getByUserId(me).getFollowerCount()).isZero();
-        assertThat(userProfileRepository.getByUserId(target).getFollowerCount()).isZero();
+        assertThat(userProfileRepository.findByUserId(me).orElseThrow().getFollowerCount())
+                .isZero();
+        assertThat(userProfileRepository.findByUserId(target).orElseThrow().getFollowerCount())
+                .isZero();
     }
 
     @Test

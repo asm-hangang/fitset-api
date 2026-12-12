@@ -27,6 +27,26 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
     private final UUID me = UUID.randomUUID();
     private Exercise bench;
 
+    @Test
+    @DisplayName("운동 20개를 읽을 때 심박 요약을 건별로 조회하지 않는다")
+    void loadsPageWithoutExtraHeartRateQueries() {
+        for (int i = 0; i < 20; i++) workoutOf(me, null, "2026-07-03T09:00:00Z");
+        em.flush();
+        em.clear();
+        var stats = em.getEntityManagerFactory()
+                .unwrap(org.hibernate.SessionFactory.class)
+                .getStatistics();
+        boolean previous = stats.isStatisticsEnabled();
+        try {
+            stats.setStatisticsEnabled(true);
+            long before = stats.getPrepareStatementCount();
+            assertThat(findPage(null, null, null, 20).getContent()).hasSize(20);
+            assertThat(stats.getPrepareStatementCount() - before).isEqualTo(1);
+        } finally {
+            stats.setStatisticsEnabled(previous);
+        }
+    }
+
     @BeforeEach
     void setUp() {
         bench = saveBenchPress();
@@ -54,7 +74,8 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
             UUID older = workoutOf(me, null, "2026-07-03T09:00:00Z");
             UUID newer = workoutOf(me, null, "2026-07-05T09:00:00Z");
             workoutRepository
-                    .getByIdAndDeletedAtIsNull(workoutOf(me, null, "2026-07-06T09:00:00Z"))
+                    .findByIdAndDeletedAtIsNull(workoutOf(me, null, "2026-07-06T09:00:00Z"))
+                    .orElseThrow()
                     .delete();
             workoutOf(UUID.randomUUID(), null, "2026-07-07T09:00:00Z");
 
@@ -119,7 +140,7 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
             Instant since = workoutRepository.findById(boundary).orElseThrow().getUpdatedAt();
             UUID changed = workoutOf(me, null, "2026-07-01T09:00:00Z");
             UUID deleted = workoutOf(me, null, "2026-07-02T09:00:00Z");
-            workoutRepository.getByIdAndDeletedAtIsNull(deleted).delete();
+            workoutRepository.findByIdAndDeletedAtIsNull(deleted).orElseThrow().delete();
 
             assertThat(findPage(null, null, since, 20))
                     .extracting(Workout::getId)

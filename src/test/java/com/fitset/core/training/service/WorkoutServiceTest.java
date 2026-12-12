@@ -5,30 +5,32 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.repository.ExerciseRepository;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.dto.CreateWorkoutResponse;
 import com.fitset.core.training.dto.UpdateWorkoutRequest;
+import com.fitset.core.training.dto.WorkoutExerciseRequest;
 import com.fitset.core.training.dto.WorkoutListResponse;
 import com.fitset.core.training.event.WorkoutChangedEvent;
 import com.fitset.core.training.event.WorkoutDeletedEvent;
 import com.fitset.core.training.event.WorkoutRecordedEvent;
 import com.fitset.core.training.event.WorkoutUpdatedEvent;
 import com.fitset.core.training.repository.RoutineRepository;
-import com.fitset.core.training.repository.WorkoutHeartRateRepository;
 import com.fitset.core.training.repository.WorkoutQueryDslRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
+import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.training.RoutineFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
@@ -42,6 +44,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -53,6 +56,15 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("운동 기록 서비스")
 class WorkoutServiceTest {
+    @org.junit.jupiter.api.BeforeEach
+    void existingReferences() {
+        org.mockito.Mockito.lenient()
+                .when(userProfileRepository.existsByUserId(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(true);
+        org.mockito.Mockito.lenient()
+                .when(routineRepository.existsByIdAndDeletedAtIsNull(any()))
+                .thenReturn(true);
+    }
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     WorkoutRepository workoutRepository;
@@ -61,7 +73,7 @@ class WorkoutServiceTest {
     WorkoutQueryDslRepository workoutQueryDslRepository;
 
     @Mock
-    WorkoutHeartRateRepository workoutHeartRateRepository;
+    MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock
     RoutineRepository routineRepository;
@@ -188,8 +200,25 @@ class WorkoutServiceTest {
 
             workoutService.createWorkout(owner, request);
 
-            verify(routineRepository).verifyExistsByIdAndDeletedAtIsNull(routineId);
-            verify(exerciseRepository).getAllByIdIn(Set.of(exerciseId));
+            verify(routineRepository).existsByIdAndDeletedAtIsNull(routineId);
+            verify(exerciseRepository).findAllByIdIn(Set.of(exerciseId));
+        }
+
+        @Test
+        @DisplayName("시작 시각과 주동근으로 만든 제목을 기록 이벤트에 싣는다")
+        void publishesRecordedWithTitle() {
+            UUID chestId = UUID.randomUUID();
+            firstRequest(request);
+            given(exerciseRepository.findAllByIdIn(Set.of(exerciseId)))
+                    .willReturn(List.of(ExerciseFixture.withMuscles(exerciseId, List.of(chestId), List.of())));
+            given(muscleCategoryRepository.findAllByExerciseIdIn(Set.of(exerciseId)))
+                    .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId)));
+
+            workoutService.createWorkout(owner, request);
+
+            ArgumentCaptor<WorkoutRecordedEvent> captor = ArgumentCaptor.forClass(WorkoutRecordedEvent.class);
+            verify(eventPublisher).publishEvent(captor.capture());
+            assertThat(captor.getValue().title()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
         }
 
         @Test
@@ -199,7 +228,9 @@ class WorkoutServiceTest {
 
             workoutService.createWorkout(owner, request);
 
-            verify(workoutHeartRateRepository, never()).save(any());
+            ArgumentCaptor<Workout> captor = ArgumentCaptor.forClass(Workout.class);
+            verify(workoutRepository).save(captor.capture());
+            assertThat(captor.getValue().heartRate()).isNull();
         }
 
         @Test
@@ -210,7 +241,9 @@ class WorkoutServiceTest {
 
             workoutService.createWorkout(owner, withHeartRate);
 
-            verify(workoutHeartRateRepository).save(any());
+            ArgumentCaptor<Workout> captor = ArgumentCaptor.forClass(Workout.class);
+            verify(workoutRepository).save(captor.capture());
+            assertThat(captor.getValue().heartRate()).isNotNull();
         }
 
         @Test
@@ -218,9 +251,7 @@ class WorkoutServiceTest {
         void routineNotFoundAndNotSaved() {
             given(workoutRepository.findByUserIdAndClientId(owner, request.clientId()))
                     .willReturn(Optional.empty());
-            willThrow(new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND))
-                    .given(routineRepository)
-                    .verifyExistsByIdAndDeletedAtIsNull(routineId);
+            given(routineRepository.existsByIdAndDeletedAtIsNull(routineId)).willReturn(false);
 
             assertThatThrownBy(() -> workoutService.createWorkout(owner, request))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -285,9 +316,9 @@ class WorkoutServiceTest {
                     startedAt,
                     endedAt,
                     1200,
-                    List.of(new UpdateWorkoutRequest.ExerciseRequest(
+                    List.of(new WorkoutExerciseRequest(
                             newExerciseId,
-                            List.of(new UpdateWorkoutRequest.SetRequest(new BigDecimal("100.00"), 5, null, 60)))));
+                            List.of(new WorkoutExerciseRequest.SetRequest(new BigDecimal("100.00"), 5, null, 60)))));
         }
 
         @Test
@@ -317,7 +348,8 @@ class WorkoutServiceTest {
 
             workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT));
 
-            verify(eventPublisher).publishEvent(new WorkoutUpdatedEvent(workoutId));
+            String retitled = workout.title(new ExerciseMuscles(List.of()), List.of());
+            verify(eventPublisher).publishEvent(new WorkoutUpdatedEvent(workoutId, retitled));
         }
 
         @Test
@@ -328,8 +360,8 @@ class WorkoutServiceTest {
 
             workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT));
 
-            verify(routineRepository).verifyExistsByIdAndDeletedAtIsNull(newRoutineId);
-            verify(exerciseRepository).getAllByIdIn(Set.of(newExerciseId));
+            verify(routineRepository).existsByIdAndDeletedAtIsNull(newRoutineId);
+            verify(exerciseRepository).findAllByIdIn(Set.of(newExerciseId));
         }
 
         @Test
@@ -383,11 +415,12 @@ class WorkoutServiceTest {
         @DisplayName("삭제하면 deletedAt 이 찍히고 심박 요약을 지운다")
         void marksDeletedAtAndDeletesHeartRate() {
             workoutExists(workout);
+            WorkoutFixture.heartRate(workout);
 
             workoutService.deleteWorkout(owner, workoutId);
 
             assertThat(workout.getDeletedAt()).isNotNull();
-            verify(workoutHeartRateRepository).deleteByWorkoutId(workoutId);
+            assertThat(workout.heartRate()).isNull();
         }
 
         @Test
@@ -421,7 +454,6 @@ class WorkoutServiceTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
             assertThat(workout.getDeletedAt()).isNull();
-            verify(workoutHeartRateRepository, never()).deleteByWorkoutId(workoutId);
         }
     }
 
@@ -430,13 +462,12 @@ class WorkoutServiceTest {
     class DeleteAllOf {
 
         @Test
-        @DisplayName("심박·운동 기록·루틴을 지우고 기록 변경 이벤트를 발행한다")
+        @DisplayName("운동 기록·루틴을 지우고 기록 변경 이벤트를 발행한다")
         void deletesTrainingDataAndPublishesChanged() {
             UUID userId = UUID.randomUUID();
 
             workoutService.deleteAllOf(userId);
 
-            verify(workoutHeartRateRepository).deleteAllByUserId(userId);
             verify(workoutRepository).deleteAllByUserId(userId);
             verify(routineRepository).deleteAllByUserId(userId);
             verify(eventPublisher).publishEvent(new WorkoutChangedEvent(userId));

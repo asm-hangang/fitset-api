@@ -41,10 +41,10 @@ import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(
-        name = "workout_history",
+        name = "workout",
         uniqueConstraints =
                 @UniqueConstraint(
-                        name = "uk_workout_history_client",
+                        name = "uk_workout_client",
                         columnNames = {"user_id", "client_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -64,7 +64,7 @@ public class Workout extends BaseEntity {
     @Column(name = "client_id", nullable = false)
     private UUID clientId;
 
-    @Column(name = "workout_template_id")
+    @Column(name = "routine_id")
     private @Nullable UUID routineId;
 
     @Column(name = "started_at", nullable = false)
@@ -73,7 +73,7 @@ public class Workout extends BaseEntity {
     @Column(name = "ended_at", nullable = false)
     private Instant endedAt;
 
-    @Column(name = "active_duration", nullable = false)
+    @Column(name = "active_duration_seconds", nullable = false)
     private int activeDuration;
 
     @Column(name = "total_volume", nullable = false)
@@ -86,6 +86,11 @@ public class Workout extends BaseEntity {
     @OrderBy("sortOrder asc")
     @BatchSize(size = 100)
     private final List<WorkoutExercise> exercises = new ArrayList<>();
+
+    // 역방향 OneToOne은 목록 한 건마다 심박 조회를 실행한다. 공유 PK로 한 건만 허용하고 배치로 읽는다.
+    @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 100)
+    private final List<WorkoutHeartRate> heartRates = new ArrayList<>();
 
     public Workout(
             UUID userId,
@@ -132,27 +137,31 @@ public class Workout extends BaseEntity {
 
     public void delete() {
         this.deletedAt = Instant.now();
+        heartRates.clear();
     }
 
-    public void unlinkRoutine() {
-        this.routineId = null;
-        markUpdated();
+    public void recordHeartRate(int averageBpm, int maxBpm, List<HeartRateBar> bars, List<Integer> zoneSeconds) {
+        if (!heartRates.isEmpty()) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        heartRates.add(new WorkoutHeartRate(this, averageBpm, maxBpm, bars, zoneSeconds));
     }
 
-    public void replaceWith(Workout source) {
-        this.routineId = source.routineId;
-        this.startedAt = source.startedAt;
-        this.endedAt = source.endedAt;
-        this.activeDuration = source.activeDuration;
-        this.totalVolume = BigDecimal.ZERO;
+    public @Nullable WorkoutHeartRate heartRate() {
+        return heartRates.isEmpty() ? null : heartRates.getFirst();
+    }
+
+    public void reset(
+            @Nullable UUID routineId, Instant startedAt, Instant endedAt, int activeDuration, int exerciseCount) {
+        if (exerciseCount > MAX_EXERCISES) throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        verifyPeriod(startedAt, endedAt, activeDuration);
+        this.routineId = routineId;
+        this.startedAt = startedAt;
+        this.endedAt = endedAt;
+        this.activeDuration = activeDuration;
+        totalVolume = BigDecimal.ZERO;
         exercises.clear();
-        source.exercises.forEach(this::copy);
         markUpdated();
-    }
-
-    private void copy(WorkoutExercise source) {
-        WorkoutExercise added = addExercise(source.getExerciseId());
-        source.getSets().forEach(added::copySet);
     }
 
     public WorkoutExercise addExercise(UUID exerciseId) {

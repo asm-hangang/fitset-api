@@ -1,30 +1,52 @@
 package com.fitset.core.training.domain;
 
-import com.fitset.global.common.BaseEntity;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "workout_heart_rate")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutHeartRate extends BaseEntity {
+public class WorkoutHeartRate {
 
     private static final int BAR_COUNT = 40;
     private static final int ZONE_COUNT = 5;
 
-    @Column(name = "workout_id", nullable = false, unique = true)
-    private UUID workoutId;
+    @Id
+    @Column(name = "workout_id")
+    private @Nullable UUID id;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private @Nullable Instant createdAt;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private @Nullable Instant updatedAt;
+
+    @MapsId
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "workout_id", nullable = false)
+    private Workout workout;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -48,7 +70,7 @@ public class WorkoutHeartRate extends BaseEntity {
         verifyBpm(averageBpm, maxBpm);
         verifyBarCount(bars);
         verifyZoneSeconds(zoneSeconds);
-        this.workoutId = workout.getId();
+        this.workout = workout;
         this.userId = workout.getUserId();
         this.averageBpm = averageBpm;
         this.maxBpm = maxBpm;

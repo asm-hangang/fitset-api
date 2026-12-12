@@ -201,14 +201,11 @@ class RoutineTest {
             routine.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60.00"), 10, 0);
             UUID squatId = UUID.randomUUID();
             UUID plankId = UUID.randomUUID();
-            Routine source = new Routine(UUID.randomUUID(), UUID.randomUUID(), "하체 루틴", true);
-            RoutineExercise squat = source.addExercise(squatId);
+            routine.reset("하체 루틴", true, 2);
+            RoutineExercise squat = routine.addExercise(squatId);
             squat.addSet(new BigDecimal("100.00"), 5, 0);
             squat.addSet(new BigDecimal("90.00"), 8, 0);
-            source.addExercise(plankId).addSet(BigDecimal.ZERO, 0, 60);
-
-            // when
-            routine.replaceWith(source);
+            routine.addExercise(plankId).addSet(BigDecimal.ZERO, 0, 60);
 
             // then
             assertThat(routine.getName()).isEqualTo("하체 루틴");

@@ -2,7 +2,7 @@ package com.fitset.core.training.service;
 
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.training.domain.ExerciseLoad;
 import com.fitset.core.training.domain.MuscleFatigue;
@@ -13,6 +13,8 @@ import com.fitset.core.training.dto.MuscleRecoveryListResponse;
 import com.fitset.core.training.repository.WorkoutExerciseSetRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -24,10 +26,10 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class MuscleRecoveryService {
 
-    private final MuscleCategoryRepository muscleCategoryRepository;
-    private final ExerciseMuscleRepository exerciseMuscleRepository;
-    private final UserProfileRepository userProfileRepository;
     private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
+    private final ExerciseRepository exerciseRepository;
+    private final UserProfileRepository userProfileRepository;
 
     @Transactional(readOnly = true)
     public MuscleRecoveryListResponse getMuscleRecoveries(UUID loginUserId) {
@@ -37,15 +39,24 @@ public class MuscleRecoveryService {
 
         List<ExerciseLoad> loads = workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(
                 loginUserId, window.from(), window.to());
-        List<UUID> exerciseIds = loads.stream().map(ExerciseLoad::exerciseId).toList();
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIdsOf(loads)));
 
-        UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
+        UserProfile profile = getMyProfile(loginUserId);
         RecoveryCapacity capacity = RecoveryCapacity.of(profile.getLevel());
 
         List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(loads, exerciseMuscles, muscles, now);
         List<MuscleRecovery> recoveries = MuscleRecovery.ofAll(fatigues, capacity, now);
 
         return MuscleRecoveryListResponse.of(recoveries, muscles);
+    }
+
+    private static List<UUID> exerciseIdsOf(List<ExerciseLoad> loads) {
+        return loads.stream().map(ExerciseLoad::exerciseId).toList();
+    }
+
+    private UserProfile getMyProfile(UUID loginUserId) {
+        return userProfileRepository
+                .findByUserId(loginUserId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND));
     }
 }

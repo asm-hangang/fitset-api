@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -19,7 +18,6 @@ import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.social.FeedFixture;
-import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.Optional;
@@ -34,10 +32,17 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("피드 좋아요 서비스")
 class FeedLikeServiceTest {
+    @org.junit.jupiter.api.BeforeEach
+    void existingReferences() {
+        org.mockito.Mockito.lenient()
+                .when(userProfileRepository.existsByUserId(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(true);
+    }
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     FeedRepository feedRepository;
@@ -67,6 +72,7 @@ class FeedLikeServiceTest {
         private final Feed feed = FeedFixture.benchFeed(author);
 
         private void feedVisible() {
+            ReflectionTestUtils.setField(feed, "id", feedId);
             given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
         }
 
@@ -107,9 +113,7 @@ class FeedLikeServiceTest {
         @Test
         @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void profileNotFoundAndNotSaved() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
-                    .given(userProfileRepository)
-                    .verifyMyProfileExists(liker);
+            given(userProfileRepository.existsByUserId(liker)).willReturn(false);
 
             assertThatThrownBy(() -> feedLikeService.likeFeed(liker, feedId))
                     .isInstanceOf(FitsetErrorResponseException.class)

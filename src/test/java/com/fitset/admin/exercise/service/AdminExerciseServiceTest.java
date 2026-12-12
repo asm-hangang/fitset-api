@@ -20,11 +20,9 @@ import com.fitset.core.exercise.domain.Difficulty;
 import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.ExerciseMuscle;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.domain.MuscleRole;
 import com.fitset.core.exercise.repository.EquipmentCategoryRepository;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.fixture.exercise.EquipmentCategoryFixture;
@@ -45,7 +43,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -55,9 +52,6 @@ class AdminExerciseServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     ExerciseRepository exerciseRepository;
-
-    @Mock
-    ExerciseMuscleRepository exerciseMuscleRepository;
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     MuscleCategoryRepository muscleCategoryRepository;
@@ -80,7 +74,6 @@ class AdminExerciseServiceTest {
     void setUp() {
         adminExerciseService = new AdminExerciseService(
                 exerciseRepository,
-                exerciseMuscleRepository,
                 muscleCategoryRepository,
                 equipmentCategoryRepository,
                 new MediaProperties(ExerciseFixture.CDN_BASE_URL, ExerciseFixture.MEDIA_BUCKET),
@@ -294,12 +287,8 @@ class AdminExerciseServiceTest {
             UUID squatId = UUID.randomUUID();
             given(exerciseRepository.findAll())
                     .willReturn(List.of(
-                            ExerciseFixture.benchPressEntity(benchPressId, barbellId),
+                            ExerciseFixture.benchPressWithMuscles(benchPressId, barbellId, chestId, tricepsId),
                             ExerciseFixture.squatEntity(squatId, barbellId)));
-            given(exerciseMuscleRepository.findByExerciseIdIn(any()))
-                    .willReturn(new ExerciseMuscles(List.of(
-                            new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY),
-                            new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY))));
             given(muscleCategoryRepository.findAll())
                     .willReturn(List.of(
                             MuscleCategoryFixture.chestEntity(chestId),
@@ -343,7 +332,8 @@ class AdminExerciseServiceTest {
 
         private void benchPressExists() {
             given(exerciseRepository.findById(benchPressId))
-                    .willReturn(Optional.of(ExerciseFixture.benchPressEntity(benchPressId, barbellId)));
+                    .willReturn(Optional.of(
+                            ExerciseFixture.benchPressWithMuscles(benchPressId, barbellId, chestId, tricepsId)));
         }
 
         @Test
@@ -376,10 +366,6 @@ class AdminExerciseServiceTest {
             benchPressExists();
             given(equipmentCategoryRepository.findById(barbellId))
                     .willReturn(Optional.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
-            given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchPressId)))
-                    .willReturn(new ExerciseMuscles(List.of(
-                            new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY),
-                            new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY))));
             given(muscleCategoryRepository.findAllByIdIn(any()))
                     .willReturn(List.of(
                             MuscleCategoryFixture.chestEntity(chestId),
@@ -424,8 +410,8 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        @DisplayName("종목을 갱신하고 근육 매핑을 지운 뒤 다시 만든다")
-        void updatesAndRebuildsMuscleMappings() {
+        @DisplayName("종목을 갱신하고 근육 매핑을 요청대로 바꾼다")
+        void updatesAndReplacesMuscleMappings() {
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.of(bench));
             given(equipmentCategoryRepository.existsById(barbellId)).willReturn(true);
             given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId)))
@@ -437,10 +423,7 @@ class AdminExerciseServiceTest {
             assertThat(bench.getName()).isEqualTo("인클라인 벤치프레스");
             assertThat(bench.getDifficulty()).isEqualTo(Difficulty.ADVANCED);
             assertThat(bench.getInstructions()).extracting("content").containsExactly("벤치를 세우고 민다.");
-            verify(exerciseMuscleRepository).deleteAllByExerciseId(benchPressId);
-            ArgumentCaptor<ExerciseMuscles> captor = ArgumentCaptor.captor();
-            verify(exerciseMuscleRepository).saveAll(captor.capture());
-            assertThat(captor.getValue().values())
+            assertThat(bench.getMuscles())
                     .extracting(ExerciseMuscle::getMuscleId, ExerciseMuscle::getRole)
                     .containsExactly(tuple(chestId, MuscleRole.PRIMARY), tuple(tricepsId, MuscleRole.SECONDARY));
         }
@@ -482,7 +465,7 @@ class AdminExerciseServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.MUSCLE_NOT_FOUND);
-            verify(exerciseMuscleRepository, never()).deleteAllByExerciseId(any());
+            assertThat(bench.getMuscles()).isEmpty();
         }
 
         @Test

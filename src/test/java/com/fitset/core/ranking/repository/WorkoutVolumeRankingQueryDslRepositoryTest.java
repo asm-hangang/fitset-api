@@ -225,7 +225,7 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
             saveWorkout(followee, "2026-06-30T09:00:00Z");
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
             workoutRepository
-                    .getByIdAndDeletedAtIsNull(workoutRepository
+                    .findByIdAndDeletedAtIsNull(workoutRepository
                             .save(WorkoutFixture.benchWorkoutEntity(
                                     followee,
                                     null,
@@ -233,6 +233,7 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
                                     Instant.parse("2026-07-01T09:00:00Z"),
                                     Instant.parse("2026-07-01T10:05:00Z")))
                             .getId())
+                    .orElseThrow()
                     .delete();
             RankingAudience audience = RankingAudience.followingOf(EARLIER_ID, List.of(followee));
 

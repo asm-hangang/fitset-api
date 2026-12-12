@@ -9,9 +9,10 @@ import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.social.service.FeedSummaryReader;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -23,10 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class ReportService {
 
     private final ReportRepository reportRepository;
+    private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final UserProfileRepository userProfileRepository;
-    private final FeedRepository feedRepository;
-    private final FeedSummaryReader feedSummaryReader;
     private final SlackReportNotifier slackReportNotifier;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -37,13 +37,7 @@ public class ReportService {
             return;
         }
 
-        Report report =
-                switch (request.targetType()) {
-                    case FEED -> reportOnFeed(loginUserId, request);
-                    case COMMENT -> reportOnComment(loginUserId, request);
-                    case USER -> reportOnUser(loginUserId, request);
-                };
-
+        Report report = buildReport(loginUserId, request);
         reportRepository.save(report);
         eventPublisher.publishEvent(new ReportCreatedEvent(report));
     }
@@ -52,25 +46,49 @@ public class ReportService {
         slackReportNotifier.notify(report);
     }
 
+    private Report buildReport(UUID loginUserId, CreateReportRequest request) {
+        return switch (request.targetType()) {
+            case FEED -> reportOnFeed(loginUserId, request);
+            case COMMENT -> reportOnComment(loginUserId, request);
+            case USER -> reportOnUser(loginUserId, request);
+        };
+    }
+
     private Report reportOnFeed(UUID loginUserId, CreateReportRequest request) {
-        Feed feed = feedRepository.getById(request.targetId());
-        UserProfile author = userProfileRepository.getByUserId(feed.getUserId());
+        Feed feed = requireFeed(request.targetId());
+        UserProfile author = requireUserProfile(feed.getUserId());
 
-        String title = feedSummaryReader.read(feed).title();
-
-        return request.toReport(loginUserId, author, title, feed.getContent());
+        return request.toReport(loginUserId, author, feed.getTitle(), feed.getContent());
     }
 
     private Report reportOnComment(UUID loginUserId, CreateReportRequest request) {
-        FeedComment comment = feedCommentRepository.getById(request.targetId());
-        UserProfile author = userProfileRepository.getByUserId(comment.getUserId());
+        FeedComment comment = requireFeedComment(request.targetId());
+        UserProfile author = requireUserProfile(comment.getUserId());
 
         return request.toReport(loginUserId, author, null, comment.getContent());
     }
 
     private Report reportOnUser(UUID loginUserId, CreateReportRequest request) {
-        UserProfile user = userProfileRepository.getByUserId(request.targetId());
+        UserProfile user = requireUserProfile(request.targetId());
 
         return request.toReport(loginUserId, user, null, null);
+    }
+
+    private UserProfile requireUserProfile(UUID userId) {
+        return userProfileRepository
+                .findByUserId(userId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+    }
+
+    private Feed requireFeed(UUID id) {
+        return feedRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+    }
+
+    private FeedComment requireFeedComment(UUID id) {
+        return feedCommentRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
     }
 }

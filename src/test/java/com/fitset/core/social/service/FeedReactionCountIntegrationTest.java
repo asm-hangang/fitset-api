@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.core.auth.service.AccountService;
+import com.fitset.core.auth.facade.AccountFacade;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.social.repository.FeedReactionCountRedisRepository;
 import com.fitset.core.support.AcceptanceTestSupport;
@@ -33,7 +33,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
 
     @Autowired
-    AccountService accountService;
+    AccountFacade accountFacade;
 
     @Autowired
     TransactionTemplate transactionTemplate;
@@ -66,13 +66,10 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
 
     @AfterEach
     void cleanUp() {
-        accountService.withdraw(author);
-        accountService.withdraw(fan);
-        accountService.withdraw(other);
+        accountFacade.withdraw(author);
+        accountFacade.withdraw(fan);
+        accountFacade.withdraw(other);
         transactionTemplate.executeWithoutResult(status -> {
-            exerciseMuscleRepository.deleteAll(exerciseMuscleRepository.findAll().stream()
-                    .filter(mapping -> mapping.getExerciseId().equals(bench.getId()))
-                    .toList());
             exerciseRepository.delete(bench);
             muscleCategoryRepository.deleteAll(muscleCategoryRepository.findAll().stream()
                     .filter(muscle -> List.of("가슴", "삼두").contains(muscle.getName()))

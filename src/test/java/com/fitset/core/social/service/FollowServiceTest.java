@@ -7,7 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -22,7 +22,6 @@ import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
@@ -32,6 +31,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -42,6 +42,12 @@ import org.springframework.data.domain.SliceImpl;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("팔로우 서비스")
 class FollowServiceTest {
+    @org.junit.jupiter.api.BeforeEach
+    void existingReferences() {
+        org.mockito.Mockito.lenient()
+                .when(userProfileRepository.existsByUserId(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(true);
+    }
 
     @Mock
     FollowRepository followRepository;
@@ -126,9 +132,7 @@ class FollowServiceTest {
         @Test
         @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void profileNotFoundAndNotSaved() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
-                    .given(userProfileRepository)
-                    .verifyMyProfileExists(me);
+            given(userProfileRepository.existsByUserId(me)).willReturn(false);
 
             assertThatThrownBy(() -> followService.createFollow(me, target))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -149,7 +153,7 @@ class FollowServiceTest {
 
             followService.deleteFollow(me, target);
 
-            verify(userProfileRepository).verifyExistsByUserId(target);
+            verify(userProfileRepository).existsByUserId(target);
             verify(userProfileRepository).addFollowerCount(target, -1);
             verify(eventPublisher).publishEvent(new UnfollowedEvent(me, target));
         }
@@ -168,9 +172,7 @@ class FollowServiceTest {
         @Test
         @DisplayName("상대가 없으면 USER_NOT_FOUND 예외가 발생하고 지우지 않는다")
         void userNotFoundAndNotDeleted() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
-                    .given(userProfileRepository)
-                    .verifyExistsByUserId(target);
+            given(userProfileRepository.existsByUserId(target)).willReturn(false);
 
             assertThatThrownBy(() -> followService.deleteFollow(me, target))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -336,6 +338,24 @@ class FollowServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
+        }
+    }
+
+    @Nested
+    @DisplayName("탈퇴 이벤트를 받을 때")
+    class DeleteAllOf {
+
+        @Test
+        @DisplayName("팔로우를 지우기 전에 팔로워 수를 줄이고 차단도 지운다")
+        void subtractsFollowerCountBeforeDeletingFollows() {
+            UUID userId = UUID.randomUUID();
+
+            followService.deleteAllOf(userId);
+
+            InOrder order = inOrder(userProfileRepository, followRepository);
+            order.verify(userProfileRepository).subtractFollowerCountOfFolloweesOf(userId);
+            order.verify(followRepository).deleteAllInvolvingUser(userId);
+            verify(blockRepository).deleteAllInvolvingUser(userId);
         }
     }
 }

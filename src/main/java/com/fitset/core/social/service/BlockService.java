@@ -8,6 +8,8 @@ import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -28,23 +30,20 @@ public class BlockService {
     @Transactional(readOnly = true)
     public BlockListResponse getBlocks(UUID loginUserId, PageQuery pageQuery) {
         Slice<Block> blocks = blockRepository.findPageByBlockerId(loginUserId, pageQuery.toPageRequest());
-
-        List<UUID> blockedIds =
-                blocks.getContent().stream().map(Block::getBlockedId).toList();
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIds);
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIdsOf(blocks));
 
         return BlockListResponse.of(blocks, profiles);
     }
 
     @Transactional
     public void createBlock(UUID loginUserId, UUID userId) {
-        userProfileRepository.verifyExistsByUserId(userId);
-
+        verifyUserExists(userId);
         if (blockRepository.existsByBlockerIdAndBlockedId(loginUserId, userId)) {
             return;
         }
 
         blockRepository.save(new Block(loginUserId, userId));
+
         unfollow(loginUserId, userId);
         unfollow(userId, loginUserId);
     }
@@ -56,8 +55,18 @@ public class BlockService {
 
     private void unfollow(UUID followerId, UUID followeeId) {
         if (followRepository.deleteByFollowerIdAndFolloweeId(followerId, followeeId) > 0) {
-            userProfileRepository.addFollowerCount(followeeId, -1);
             eventPublisher.publishEvent(new UnfollowedEvent(followerId, followeeId));
+            userProfileRepository.addFollowerCount(followeeId, -1);
+        }
+    }
+
+    private static List<UUID> blockedIdsOf(Slice<Block> blocks) {
+        return blocks.getContent().stream().map(Block::getBlockedId).toList();
+    }
+
+    private void verifyUserExists(UUID userId) {
+        if (!userProfileRepository.existsByUserId(userId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
         }
     }
 }

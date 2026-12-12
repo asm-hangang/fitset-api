@@ -15,7 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "workout_exercise_set_template")
+@Table(name = "routine_set")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class RoutineSet extends BaseEntity {
@@ -25,7 +25,7 @@ public class RoutineSet extends BaseEntity {
     private static final int MAX_SECONDS = 86_400;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "workout_exercise_template_id", nullable = false)
+    @JoinColumn(name = "routine_exercise_id", nullable = false)
     private RoutineExercise routineExercise;
 
     @Column(name = "sort_order", nullable = false)
@@ -37,7 +37,7 @@ public class RoutineSet extends BaseEntity {
     @Column(name = "target_reps", nullable = false)
     private int targetReps;
 
-    @Column(name = "target_duration", nullable = false)
+    @Column(name = "target_duration_seconds", nullable = false)
     private int targetDuration;
 
     RoutineSet(

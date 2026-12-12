@@ -13,6 +13,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @DisplayName("피드")
 class FeedTest {
@@ -146,8 +147,11 @@ class FeedTest {
         void createdWithFiveHundredChars() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
-            assertThatCode(() ->
-                            new Feed(workout, "가".repeat(500), new FeedSharing(FeedVisibility.PUBLIC, false, false)))
+            assertThatCode(() -> new Feed(
+                            workout,
+                            FeedFixture.BENCH_FEED_TITLE,
+                            "가".repeat(500),
+                            new FeedSharing(FeedVisibility.PUBLIC, false, false)))
                     .doesNotThrowAnyException();
         }
 
@@ -156,7 +160,8 @@ class FeedTest {
         void storesNullWhenContentBlank() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
-            Feed feed = new Feed(workout, "   ", new FeedSharing(FeedVisibility.PUBLIC, false, false));
+            Feed feed = new Feed(
+                    workout, FeedFixture.BENCH_FEED_TITLE, "   ", new FeedSharing(FeedVisibility.PUBLIC, false, false));
 
             assertThat(feed.getContent()).isNull();
         }
@@ -166,11 +171,90 @@ class FeedTest {
         void invalidRequestWhenOverFiveHundredChars() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
-            assertThatThrownBy(() ->
-                            new Feed(workout, "가".repeat(501), new FeedSharing(FeedVisibility.PUBLIC, false, false)))
+            assertThatThrownBy(() -> new Feed(
+                            workout,
+                            FeedFixture.BENCH_FEED_TITLE,
+                            "가".repeat(501),
+                            new FeedSharing(FeedVisibility.PUBLIC, false, false)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    @Nested
+    @DisplayName("좋아요를 받을 때")
+    class LikeBy {
+
+        private final UUID author = UUID.randomUUID();
+        private final UUID liker = UUID.randomUUID();
+
+        @Test
+        @DisplayName("볼 수 있는 사람이 누르면 이 피드와 누른 사람의 좋아요를 만든다")
+        void createsLikeOfFeedAndUser() {
+            Feed feed = FeedFixture.benchFeed(author);
+            UUID feedId = UUID.randomUUID();
+            ReflectionTestUtils.setField(feed, "id", feedId);
+
+            FeedLike like = feed.likeBy(liker, false);
+
+            assertThat(like.getFeedId()).isEqualTo(feedId);
+            assertThat(like.getUserId()).isEqualTo(liker);
+        }
+
+        @Test
+        @DisplayName("차단 관계면 FEED_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenBlocked() {
+            Feed feed = FeedFixture.benchFeed(author);
+
+            assertThatThrownBy(() -> feed.likeBy(liker, true))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("남의 비공개 피드면 FEED_FORBIDDEN 예외가 발생한다")
+        void forbiddenWhenPrivateFeedOfOther() {
+            Feed feed = FeedFixture.benchFeed(author, FeedVisibility.PRIVATE, false);
+
+            assertThatThrownBy(() -> feed.likeBy(liker, false))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
+        }
+    }
+
+    @Nested
+    @DisplayName("댓글을 받을 때")
+    class CommentBy {
+
+        private final UUID author = UUID.randomUUID();
+        private final UUID writer = UUID.randomUUID();
+
+        @Test
+        @DisplayName("볼 수 있는 사람이 쓰면 이 피드에 그 내용의 댓글을 만든다")
+        void createsCommentOfFeedAndWriter() {
+            Feed feed = FeedFixture.benchFeed(author);
+            UUID feedId = UUID.randomUUID();
+            ReflectionTestUtils.setField(feed, "id", feedId);
+
+            FeedComment comment = feed.commentBy(writer, false, FeedFixture.COMMENT_CONTENT);
+
+            assertThat(comment.getFeedId()).isEqualTo(feedId);
+            assertThat(comment.getUserId()).isEqualTo(writer);
+            assertThat(comment.getContent()).isEqualTo(FeedFixture.COMMENT_CONTENT);
+        }
+
+        @Test
+        @DisplayName("남의 비공개 피드면 FEED_FORBIDDEN 예외가 발생한다")
+        void forbiddenWhenPrivateFeedOfOther() {
+            Feed feed = FeedFixture.benchFeed(author, FeedVisibility.PRIVATE, false);
+
+            assertThatThrownBy(() -> feed.commentBy(writer, false, FeedFixture.COMMENT_CONTENT))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
         }
     }
 }

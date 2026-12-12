@@ -4,11 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.core.exercise.domain.ExerciseMuscle;
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.domain.MuscleRole;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.exception.FitsetErrorResponseException;
@@ -123,12 +122,9 @@ class WorkoutTest {
             Workout workout = emptyWorkout();
             workout.addExercise(UUID.randomUUID())
                     .addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60"), 10, null, 90);
-            Workout source = emptyWorkout();
-            source.addExercise(UUID.randomUUID())
+            workout.reset(null, workout.getStartedAt(), workout.getEndedAt(), workout.getActiveDuration(), 1);
+            workout.addExercise(UUID.randomUUID())
                     .addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("100"), 5, null, 90);
-
-            // when
-            workout.replaceWith(source);
 
             // then
             assertThat(workout.getTotalVolume()).isEqualByComparingTo("500");
@@ -137,7 +133,7 @@ class WorkoutTest {
 
     @Nested
     @DisplayName("다른 기록으로 바꿀 때")
-    class ReplaceWith {
+    class Reset {
 
         private Workout emptyWorkout() {
             return new Workout(
@@ -154,15 +150,34 @@ class WorkoutTest {
         void keepsRecordValueOfReplacedSets() {
             // given
             Workout workout = emptyWorkout();
-            Workout source = emptyWorkout();
-            source.addExercise(UUID.randomUUID()).addSet(ExerciseType.REPS_ONLY, null, 12, 40, 60);
-
-            // when
-            workout.replaceWith(source);
+            workout.reset(null, workout.getStartedAt(), workout.getEndedAt(), workout.getActiveDuration(), 1);
+            workout.addExercise(UUID.randomUUID()).addSet(ExerciseType.REPS_ONLY, null, 12, 40, 60);
 
             // then
             assertThat(workout.getExercises().getFirst().getSets().getFirst().getRecordValue())
                     .isEqualByComparingTo("12");
+        }
+    }
+
+    @Nested
+    @DisplayName("심박 요약을 기록할 때")
+    class HeartRate {
+        @Test
+        @DisplayName("두 번째 요약은 저장 전에 거절한다")
+        void rejectsDuplicateSummary() {
+            Workout workout = new Workout(
+                    UUID.randomUUID(),
+                    UUID.randomUUID(),
+                    null,
+                    WorkoutFixture.STARTED_AT,
+                    WorkoutFixture.ENDED_AT,
+                    WorkoutFixture.ACTIVE_DURATION_SECONDS);
+            var first = WorkoutFixture.heartRate(workout);
+            assertThatThrownBy(() -> WorkoutFixture.heartRate(workout))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            assertThat(workout.heartRate()).isSameAs(first);
         }
     }
 
@@ -196,30 +211,6 @@ class WorkoutTest {
     }
 
     @Nested
-    @DisplayName("루틴 연결을 풀 때")
-    class UnlinkRoutine {
-
-        @Test
-        @DisplayName("루틴 참조가 비고 수정 시각이 찍힌다")
-        void clearsRoutineAndMarksUpdatedAt() {
-            // given
-            Workout workout = WorkoutFixture.benchWorkoutEntity(
-                    UUID.randomUUID(),
-                    UUID.randomUUID(),
-                    UUID.randomUUID(),
-                    Instant.parse("2026-07-03T09:00:00Z"),
-                    Instant.parse("2026-07-03T10:05:00Z"));
-
-            // when
-            workout.unlinkRoutine();
-
-            // then
-            assertThat(workout.getRoutineId()).isNull();
-            assertThat(workout.getUpdatedAt()).isNotNull();
-        }
-    }
-
-    @Nested
     @DisplayName("근육을 접을 때")
     class Muscles {
 
@@ -237,12 +228,9 @@ class WorkoutTest {
                     UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
             workout.addExercise(benchId).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
             workout.addExercise(dipsId).addSet(ExerciseType.REPS_ONLY, null, 12, null, 0);
-            ExerciseMuscles exerciseMuscles = new ExerciseMuscles(List.of(
-                    new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(benchId, tricepsId, MuscleRole.SECONDARY),
-                    new ExerciseMuscle(benchId, shoulderId, MuscleRole.SECONDARY),
-                    new ExerciseMuscle(dipsId, tricepsId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(dipsId, chestId, MuscleRole.SECONDARY)));
+            ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(List.of(
+                    ExerciseFixture.withMuscles(benchId, List.of(chestId), List.of(tricepsId, shoulderId)),
+                    ExerciseFixture.withMuscles(dipsId, List.of(tricepsId), List.of(chestId))));
             List<MuscleCategory> muscles = List.of(
                     MuscleCategoryFixture.chestEntity(chestId),
                     MuscleCategoryFixture.tricepsEntity(tricepsId),
@@ -279,12 +267,9 @@ class WorkoutTest {
             bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
             bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
             workout.addExercise(dipsId).addSet(ExerciseType.REPS_ONLY, null, 12, null, 0);
-            ExerciseMuscles exerciseMuscles = new ExerciseMuscles(List.of(
-                    new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(benchId, tricepsId, MuscleRole.SECONDARY),
-                    new ExerciseMuscle(benchId, shoulderId, MuscleRole.SECONDARY),
-                    new ExerciseMuscle(dipsId, tricepsId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(dipsId, chestId, MuscleRole.SECONDARY)));
+            ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(List.of(
+                    ExerciseFixture.withMuscles(benchId, List.of(chestId), List.of(tricepsId, shoulderId)),
+                    ExerciseFixture.withMuscles(dipsId, List.of(tricepsId), List.of(chestId))));
 
             // when
             Map<UUID, Integer> activations = workout.muscleActivations(exerciseMuscles);
@@ -325,9 +310,8 @@ class WorkoutTest {
         })
         @DisplayName("KST 기준 요일과 시간대를 붙인다")
         void attachesKstWeekdayAndTimeOfDay(String startedAt, String expected) {
-            ExerciseMuscles exerciseMuscles = new ExerciseMuscles(List.of(
-                    new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(benchId, tricepsId, MuscleRole.PRIMARY)));
+            ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(
+                    List.of(ExerciseFixture.withMuscles(benchId, List.of(chestId, tricepsId), List.of())));
             List<MuscleCategory> muscles =
                     List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId));
 

@@ -17,6 +17,7 @@ import com.fitset.admin.metrics.service.AdminDashboardService;
 import com.fitset.admin.metrics.service.AdminMetricsService;
 import com.fitset.admin.report.service.AdminReportService;
 import com.fitset.admin.social.service.AdminContentService;
+import com.fitset.admin.social.service.AdminFanOutDeadLetterService;
 import com.fitset.admin.user.service.AdminUserService;
 import com.fitset.global.security.token.JwtProvider;
 import com.fitset.global.security.web.JwtAuthenticationFilter;
@@ -69,6 +70,9 @@ public abstract class ApiDocumentTestSupport {
 
     @MockitoBean
     protected AdminContentService adminContentService;
+
+    @MockitoBean
+    protected AdminFanOutDeadLetterService adminFanOutDeadLetterService;
 
     @MockitoBean
     protected AdminDashboardService adminDashboardService;

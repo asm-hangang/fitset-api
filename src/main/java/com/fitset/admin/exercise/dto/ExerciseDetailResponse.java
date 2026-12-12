@@ -6,7 +6,6 @@ import static java.util.stream.Collectors.toMap;
 import com.fitset.core.exercise.domain.Difficulty;
 import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.core.exercise.domain.Instruction;
 import com.fitset.core.exercise.domain.MuscleCategory;
@@ -37,7 +36,6 @@ public record ExerciseDetailResponse(
 
     public static ExerciseDetailResponse of(
             Exercise exercise,
-            ExerciseMuscles exerciseMuscles,
             List<MuscleCategory> muscles,
             EquipmentCategory equipment,
             MediaProperties mediaProperties) {
@@ -48,8 +46,8 @@ public record ExerciseDetailResponse(
                 exercise.getName(),
                 exercise.getDifficulty(),
                 exercise.getExerciseType(),
-                toMuscles(exerciseMuscles.muscleIdsOf(exercise.getId(), MuscleRole.PRIMARY), muscleById),
-                toMuscles(exerciseMuscles.muscleIdsOf(exercise.getId(), MuscleRole.SECONDARY), muscleById),
+                toMuscles(exercise.muscleIdsOf(MuscleRole.PRIMARY), muscleById),
+                toMuscles(exercise.muscleIdsOf(MuscleRole.SECONDARY), muscleById),
                 new EquipmentResponse(
                         equipment.getId(), equipment.getName(), mediaProperties.url(equipment.getThumbnailKey())),
                 exercise.getInstructions().stream()

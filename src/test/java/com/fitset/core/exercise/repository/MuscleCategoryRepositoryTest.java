@@ -30,11 +30,11 @@ class MuscleCategoryRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        @DisplayName("종목 근육 매핑을 지우면 더는 오지 않는다")
+        @DisplayName("종목의 근육 매핑을 비우면 더는 오지 않는다")
         void excludesAfterMappingDeleted() {
             Exercise bench = saveBenchPress();
 
-            exerciseMuscleRepository.deleteAllByExerciseId(bench.getId());
+            bench.replaceMuscles(List.of(), List.of());
 
             assertThat(muscleCategoryRepository.findAllByExerciseIdIn(List.of(bench.getId())))
                     .isEmpty();

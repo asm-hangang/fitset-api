@@ -44,14 +44,18 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
             UUID elsewhere = feedCommentRepository
                     .save(new FeedComment(anotherFeed, other, FeedFixture.COMMENT_CONTENT))
                     .getId();
-            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(comment), me));
-            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(comment), other));
-            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(another), other));
-            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(elsewhere), me));
+            feedCommentLikeRepository.save(
+                    new FeedCommentLike(feedCommentRepository.findById(comment).orElseThrow(), me));
+            feedCommentLikeRepository.save(
+                    new FeedCommentLike(feedCommentRepository.findById(comment).orElseThrow(), other));
+            feedCommentLikeRepository.save(
+                    new FeedCommentLike(feedCommentRepository.findById(another).orElseThrow(), other));
+            feedCommentLikeRepository.save(new FeedCommentLike(
+                    feedCommentRepository.findById(elsewhere).orElseThrow(), me));
 
-            CommentLikeCounts counts = feedCommentLikeRepository.countAllByFeedId(feed);
+            CommentLikeCounts counts = new CommentLikeCounts(feedCommentLikeRepository.countAllByFeedId(feed));
 
-            assertThat(counts).hasSize(2);
+            assertThat(counts.values()).hasSize(2);
             assertThat(counts.countOf(comment)).isEqualTo(2);
             assertThat(counts.countOf(another)).isEqualTo(1);
         }
@@ -70,9 +74,12 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
             UUID elsewhere = feedCommentRepository
                     .save(new FeedComment(anotherFeed, other, FeedFixture.COMMENT_CONTENT))
                     .getId();
-            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(liked), me));
-            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(likedByOther), other));
-            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(elsewhere), me));
+            feedCommentLikeRepository.save(
+                    new FeedCommentLike(feedCommentRepository.findById(liked).orElseThrow(), me));
+            feedCommentLikeRepository.save(new FeedCommentLike(
+                    feedCommentRepository.findById(likedByOther).orElseThrow(), other));
+            feedCommentLikeRepository.save(new FeedCommentLike(
+                    feedCommentRepository.findById(elsewhere).orElseThrow(), me));
 
             assertThat(feedCommentLikeRepository.findCommentIdsLikedBy(feed, me))
                     .containsExactly(liked);
@@ -98,16 +105,20 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
                     .save(new FeedComment(otherFeed, other, FeedFixture.COMMENT_CONTENT))
                     .getId();
             UUID stranger = UUID.randomUUID();
-            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(onMyFeed), stranger));
-            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(myComment), stranger));
-            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(otherComment), me));
-            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(otherComment), stranger));
+            feedCommentLikeRepository.save(
+                    new FeedCommentLike(feedCommentRepository.findById(onMyFeed).orElseThrow(), stranger));
+            feedCommentLikeRepository.save(new FeedCommentLike(
+                    feedCommentRepository.findById(myComment).orElseThrow(), stranger));
+            feedCommentLikeRepository.save(new FeedCommentLike(
+                    feedCommentRepository.findById(otherComment).orElseThrow(), me));
+            feedCommentLikeRepository.save(new FeedCommentLike(
+                    feedCommentRepository.findById(otherComment).orElseThrow(), stranger));
 
             feedCommentLikeRepository.deleteAllInvolvingUser(me);
 
             assertThat(feedCommentLikeRepository.countAllByFeedId(myFeed)).isEmpty();
-            CommentLikeCounts left = feedCommentLikeRepository.countAllByFeedId(otherFeed);
-            assertThat(left).hasSize(1);
+            CommentLikeCounts left = new CommentLikeCounts(feedCommentLikeRepository.countAllByFeedId(otherFeed));
+            assertThat(left.values()).hasSize(1);
             assertThat(left.countOf(otherComment)).isEqualTo(1);
         }
     }

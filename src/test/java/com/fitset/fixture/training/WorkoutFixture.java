@@ -6,12 +6,14 @@ import com.fitset.core.training.domain.HeartRateBar;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutHeartRate;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
+import com.fitset.core.training.dto.WorkoutExerciseRequest;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -39,7 +41,9 @@ public final class WorkoutFixture {
         List<HeartRateBar> bars = new ArrayList<>(Collections.nCopies(40, new HeartRateBar(120, 150)));
         bars.set(39, null);
 
-        return new WorkoutHeartRate(workout, AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
+        workout.recordHeartRate(AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
+
+        return Objects.requireNonNull(workout.heartRate());
     }
 
     public static CreateWorkoutRequest benchWorkoutRequest(UUID routineId, UUID exerciseId) {
@@ -91,11 +95,11 @@ public final class WorkoutFixture {
                 startedAt,
                 endedAt,
                 ACTIVE_DURATION_SECONDS,
-                List.of(new CreateWorkoutRequest.ExerciseRequest(
+                List.of(new WorkoutExerciseRequest(
                         exerciseId,
                         List.of(
-                                new CreateWorkoutRequest.SetRequest(new BigDecimal("60.00"), 10, 45, 90),
-                                new CreateWorkoutRequest.SetRequest(new BigDecimal("60.00"), 8, 40, 0)))),
+                                new WorkoutExerciseRequest.SetRequest(new BigDecimal("60.00"), 10, 45, 90),
+                                new WorkoutExerciseRequest.SetRequest(new BigDecimal("60.00"), 8, 40, 0)))),
                 heartRate,
                 feed);
     }

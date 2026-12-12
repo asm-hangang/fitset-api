@@ -95,7 +95,8 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
             saveWorkout(EARLIER_ID, "2026-07-05T15:00:00Z");
             saveWorkout(EARLIER_ID, "2026-06-28T14:59:00Z");
             workoutRepository
-                    .getByIdAndDeletedAtIsNull(saveWorkout(LATER_ID, "2026-06-30T09:00:00Z"))
+                    .findByIdAndDeletedAtIsNull(saveWorkout(LATER_ID, "2026-06-30T09:00:00Z"))
+                    .orElseThrow()
                     .delete();
 
             assertThat(findPage(RankingAudience.everyone(), 0, 20).getContent()).isEmpty();

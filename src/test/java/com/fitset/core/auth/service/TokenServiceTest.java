@@ -2,9 +2,12 @@ package com.fitset.core.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.core.auth.domain.AuthToken;
 import com.fitset.core.auth.domain.RefreshToken;
 import com.fitset.core.auth.dto.TokenRefreshRequest;
 import com.fitset.core.auth.dto.TokenResponse;
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -48,6 +52,47 @@ class TokenServiceTest {
     TokenService tokenService;
 
     private final UUID userId = UUID.randomUUID();
+
+    @Nested
+    @DisplayName("토큰을 발급할 때")
+    class Issue {
+
+        @Test
+        @DisplayName("처음 발급이면 새로 저장한다")
+        void savesNewWhenFirstIssue() {
+            given(refreshTokenGenerator.generate()).willReturn("refresh-opaque");
+            given(refreshTokenGenerator.expiresAt()).willReturn(Instant.now().plus(30, ChronoUnit.DAYS));
+            given(jwtProvider.createAccessToken(userId)).willReturn("access-jwt");
+            given(jwtProvider.getAccessTokenTtlSeconds()).willReturn(900L);
+            given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
+
+            AuthToken issued = tokenService.issue(userId);
+
+            ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
+            verify(refreshTokenRepository).save(captor.capture());
+            assertThat(captor.getValue().getUserId()).isEqualTo(userId);
+            assertThat(captor.getValue().getTokenValue()).isEqualTo("refresh-opaque");
+            assertThat(issued.refreshToken()).isEqualTo("refresh-opaque");
+            assertThat(issued.accessToken()).isEqualTo("access-jwt");
+        }
+
+        @Test
+        @DisplayName("이미 있으면 저장하지 않고 회전한다")
+        void rotatesWithoutSavingWhenExists() {
+            RefreshToken existing =
+                    new RefreshToken(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
+            given(refreshTokenGenerator.generate()).willReturn("refresh-opaque");
+            given(refreshTokenGenerator.expiresAt()).willReturn(Instant.now().plus(30, ChronoUnit.DAYS));
+            given(jwtProvider.createAccessToken(userId)).willReturn("access-jwt");
+            given(jwtProvider.getAccessTokenTtlSeconds()).willReturn(900L);
+            given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.of(existing));
+
+            tokenService.issue(userId);
+
+            assertThat(existing.getTokenValue()).isEqualTo("refresh-opaque");
+            verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
+        }
+    }
 
     @Nested
     @DisplayName("액세스 토큰을 재발급할 때")

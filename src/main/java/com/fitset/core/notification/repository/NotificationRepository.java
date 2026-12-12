@@ -1,8 +1,6 @@
 package com.fitset.core.notification.repository;
 
 import com.fitset.core.notification.domain.Notification;
-import com.fitset.global.exception.FitsetClientErrorException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -15,10 +13,6 @@ import org.springframework.data.repository.query.Param;
 public interface NotificationRepository extends JpaRepository<Notification, UUID> {
 
     Slice<Notification> findAllByRecipientIdOrderByCreatedAtDescIdDesc(UUID recipientId, Pageable pageable);
-
-    default Notification getById(UUID id) {
-        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.NOTIFICATION_NOT_FOUND));
-    }
 
     long countByRecipientIdAndReadAtIsNull(UUID recipientId);
 

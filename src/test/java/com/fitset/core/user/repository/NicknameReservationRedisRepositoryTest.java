@@ -1,13 +1,9 @@
 package com.fitset.core.user.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.core.user.domain.Nickname;
 import com.fitset.global.config.RedisTestContainerConfig;
-import com.fitset.global.exception.FitsetErrorResponseException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
@@ -117,27 +113,25 @@ class NicknameReservationRedisRepositoryTest {
     class VerifyNotReservedByOther {
 
         @Test
-        @DisplayName("다른 사람이 선점했으면 NICKNAME_DUPLICATED 예외가 발생한다")
+        @DisplayName("다른 사람이 선점했으면 true를 반환한다")
         void duplicatedWhenReservedByOther() {
             Nickname nickname = new Nickname("남의선점7");
             nicknameReservationRedisRepository.reserve(nickname, other);
 
-            assertThatThrownBy(() -> nicknameReservationRedisRepository.verifyNotReservedByOther(nickname, me))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, me))
+                    .isTrue();
         }
 
         @Test
-        @DisplayName("본인이 선점했거나 아무도 선점하지 않았으면 예외 없이 지나간다")
+        @DisplayName("본인이 선점했거나 아무도 선점하지 않았으면 false를 반환한다")
         void passesWhenMineOrFree() {
             Nickname mine = new Nickname("내선점8");
             nicknameReservationRedisRepository.reserve(mine, me);
 
-            assertThatCode(() -> nicknameReservationRedisRepository.verifyNotReservedByOther(mine, me))
-                    .doesNotThrowAnyException();
-            assertThatCode(() -> nicknameReservationRedisRepository.verifyNotReservedByOther(new Nickname("빈닉네임8"), me))
-                    .doesNotThrowAnyException();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(mine, me))
+                    .isFalse();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(new Nickname("빈닉네임8"), me))
+                    .isFalse();
         }
     }
 }

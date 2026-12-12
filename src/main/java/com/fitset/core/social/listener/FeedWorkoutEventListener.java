@@ -16,12 +16,12 @@ public class FeedWorkoutEventListener {
 
     @EventListener
     public void createFeed(WorkoutRecordedEvent event) {
-        feedService.createFeed(event.workout(), event.share());
+        feedService.createFeed(event.workout(), event.title(), event.share());
     }
 
     @EventListener
-    public void notifyFeedChanged(WorkoutUpdatedEvent event) {
-        feedService.notifyFeedChanged(event.workoutId());
+    public void retitleFeed(WorkoutUpdatedEvent event) {
+        feedService.retitleFeed(event.workoutId(), event.title());
     }
 
     @EventListener

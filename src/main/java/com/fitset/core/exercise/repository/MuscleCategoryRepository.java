@@ -1,8 +1,6 @@
 package com.fitset.core.exercise.repository;
 
 import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.global.exception.FitsetClientErrorException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -17,18 +15,8 @@ public interface MuscleCategoryRepository extends JpaRepository<MuscleCategory, 
     @Query(
             """
             select m from MuscleCategory m
-            where m.id in (select em.muscleId from ExerciseMuscle em where em.exerciseId in :exerciseIds)""")
+            where m.id in (select em.muscleId from ExerciseMuscle em where em.exercise.id in :exerciseIds)""")
     List<MuscleCategory> findAllByExerciseIdIn(@Param("exerciseIds") Collection<UUID> exerciseIds);
 
     long countByIdIn(Collection<UUID> ids);
-
-    default void verifyAllExistByIdIn(Collection<UUID> ids) {
-        if (countByIdIn(ids) != ids.size()) {
-            throw new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
-        }
-    }
-
-    default MuscleCategory getById(UUID id) {
-        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND));
-    }
 }

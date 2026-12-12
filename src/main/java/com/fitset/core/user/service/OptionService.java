@@ -10,7 +10,10 @@ import com.fitset.core.user.dto.UpdateUserSettingRequest;
 import com.fitset.core.user.dto.UserSettingResponse;
 import com.fitset.core.user.repository.UserAvoidedMuscleRepository;
 import com.fitset.core.user.repository.UserSettingRepository;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,14 +24,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class OptionService {
 
     private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
-    private final MuscleCategoryRepository muscleCategoryRepository;
     private final UserSettingRepository userSettingRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
 
     @Transactional(readOnly = true)
     public AvoidedMuscleListResponse getAvoidedMuscles(UUID loginUserId) {
-        List<UserAvoidedMuscle> avoidedMuscles = userAvoidedMuscleRepository.findAllByUserId(loginUserId);
-        List<UUID> muscleIds =
-                avoidedMuscles.stream().map(UserAvoidedMuscle::getMuscleId).toList();
+        List<UUID> muscleIds = userAvoidedMuscleRepository.findAllByUserId(loginUserId).stream()
+                .map(UserAvoidedMuscle::getMuscleId)
+                .toList();
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);
 
         return AvoidedMuscleListResponse.from(muscles);
@@ -36,7 +39,7 @@ public class OptionService {
 
     @Transactional
     public void updateAvoidedMuscles(UUID loginUserId, UpdateAvoidedMusclesRequest request) {
-        muscleCategoryRepository.verifyAllExistByIdIn(request.distinctMuscleIds());
+        verifyMuscleCategoryIds(request.distinctMuscleIds());
 
         userAvoidedMuscleRepository.deleteAllByUserId(loginUserId);
         userAvoidedMuscleRepository.saveAll(request.toAvoidedMuscles(loginUserId));
@@ -44,10 +47,12 @@ public class OptionService {
 
     @Transactional(readOnly = true)
     public UserSettingResponse getSetting(UUID loginUserId) {
-        UserSetting userSetting =
-                userSettingRepository.findByUserId(loginUserId).orElseGet(() -> UserSetting.defaultOf(loginUserId));
+        return UserSettingResponse.from(getUserSettingOrDefault(loginUserId));
+    }
 
-        return UserSettingResponse.from(userSetting);
+    @Transactional(readOnly = true)
+    public UserSetting getUserSettingOrDefault(UUID userId) {
+        return userSettingRepository.findByUserId(userId).orElseGet(() -> UserSetting.defaultOf(userId));
     }
 
     @Transactional
@@ -62,5 +67,11 @@ public class OptionService {
                 request.commentNotificationEnabled(),
                 request.followNotificationEnabled(),
                 request.defaultRest());
+    }
+
+    private void verifyMuscleCategoryIds(Set<UUID> ids) {
+        if (muscleCategoryRepository.countByIdIn(ids) != ids.size()) {
+            throw new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
+        }
     }
 }

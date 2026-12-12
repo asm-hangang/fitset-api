@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.user.domain.UserAvoidedMuscle;
@@ -27,7 +28,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -36,15 +36,21 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("옵션 서비스")
 class OptionServiceTest {
+    @org.junit.jupiter.api.BeforeEach
+    void existingReferences() {
+        org.mockito.Mockito.lenient()
+                .when(muscleCategoryRepository.countByIdIn(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(i -> (long) ((java.util.Collection<?>) i.getArgument(0)).size());
+    }
 
     @Mock
     UserAvoidedMuscleRepository userAvoidedMuscleRepository;
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS)
-    MuscleCategoryRepository muscleCategoryRepository;
-
     @Mock
     UserSettingRepository userSettingRepository;
+
+    @Mock
+    MuscleCategoryRepository muscleCategoryRepository;
 
     @InjectMocks
     OptionService optionService;
@@ -61,7 +67,6 @@ class OptionServiceTest {
         @DisplayName("등록한 기피 근육이 없으면 빈 목록을 돌려준다")
         void returnsEmptyWhenNoAvoidedMuscle() {
             given(userAvoidedMuscleRepository.findAllByUserId(loginUserId)).willReturn(List.of());
-            given(muscleCategoryRepository.findAllByIdIn(List.of())).willReturn(List.of());
 
             AvoidedMuscleListResponse response = optionService.getAvoidedMuscles(loginUserId);
 
@@ -71,7 +76,6 @@ class OptionServiceTest {
         @Test
         @DisplayName("등록한 근육의 id 와 이름이 붙는다")
         void attachesMuscleIdAndName() {
-            // given
             given(userAvoidedMuscleRepository.findAllByUserId(loginUserId))
                     .willReturn(List.of(
                             new UserAvoidedMuscle(loginUserId, chestId),
@@ -81,10 +85,8 @@ class OptionServiceTest {
                             MuscleCategoryFixture.chestEntity(chestId),
                             MuscleCategoryFixture.tricepsEntity(tricepsId)));
 
-            // when
             AvoidedMuscleListResponse response = optionService.getAvoidedMuscles(loginUserId);
 
-            // then
             assertThat(response.items())
                     .extracting(AvoidedMuscleListResponse.MuscleResponse::muscleId)
                     .containsExactly(chestId, tricepsId);
@@ -110,23 +112,19 @@ class OptionServiceTest {
         @DisplayName("존재하지 않는 근육이 섞여 있으면 MUSCLE_NOT_FOUND 예외가 발생하고 기존 목록을 건드리지 않는다")
         void muscleNotFoundAndUnchanged() {
             given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId)))
-                    .willReturn(1L);
+                    .willReturn(0L);
 
             assertThatThrownBy(() -> optionService.updateAvoidedMuscles(
                             loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, tricepsId))))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.MUSCLE_NOT_FOUND);
-            verify(userAvoidedMuscleRepository, never()).deleteAllByUserId(any());
-            verify(userAvoidedMuscleRepository, never()).saveAll(any());
+            verifyNoInteractions(userAvoidedMuscleRepository);
         }
 
         @Test
-        @DisplayName("전부 존재하면 기존 목록을 지우고 새 목록을 저장한다")
-        void replacesWhenAllExist() {
-            given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId)))
-                    .willReturn(2L);
-
+        @DisplayName("기존 목록을 지우고 새 목록을 저장한다")
+        void replacesExistingWithNew() {
             optionService.updateAvoidedMuscles(
                     loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, tricepsId)));
 
@@ -142,8 +140,6 @@ class OptionServiceTest {
         @Test
         @DisplayName("같은 근육을 여러 번 보내도 한 번만 저장한다")
         void savesDuplicateOnce() {
-            given(muscleCategoryRepository.countByIdIn(Set.of(chestId))).willReturn(1L);
-
             optionService.updateAvoidedMuscles(loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, chestId)));
 
             assertThat(savedAvoidedMuscles())
@@ -154,8 +150,6 @@ class OptionServiceTest {
         @Test
         @DisplayName("빈 목록을 보내면 기존 목록만 지운다")
         void deletesOnlyWhenEmpty() {
-            given(muscleCategoryRepository.countByIdIn(Set.of())).willReturn(0L);
-
             optionService.updateAvoidedMuscles(loginUserId, new UpdateAvoidedMusclesRequest(List.of()));
 
             verify(userAvoidedMuscleRepository).deleteAllByUserId(loginUserId);

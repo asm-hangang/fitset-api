@@ -74,7 +74,8 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
         void excludesDeletedAndOthers() {
             workoutOf(me, "2026-07-03T09:00:00Z");
             workoutRepository
-                    .getByIdAndDeletedAtIsNull(workoutOf(me, "2026-07-04T09:00:00Z"))
+                    .findByIdAndDeletedAtIsNull(workoutOf(me, "2026-07-04T09:00:00Z"))
+                    .orElseThrow()
                     .delete();
             workoutOf(other, "2026-07-05T09:00:00Z");
 
@@ -95,7 +96,8 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
             routineWorkoutOf(me, routine, "2026-07-03T09:00:00Z");
             routineWorkoutOf(me, routine, "2026-07-05T09:00:00Z");
             workoutRepository
-                    .getByIdAndDeletedAtIsNull(routineWorkoutOf(me, routine, "2026-07-07T09:00:00Z"))
+                    .findByIdAndDeletedAtIsNull(routineWorkoutOf(me, routine, "2026-07-07T09:00:00Z"))
+                    .orElseThrow()
                     .delete();
             routineWorkoutOf(me, unselected, "2026-07-08T09:00:00Z");
 
@@ -104,7 +106,7 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        @DisplayName("그 루틴으로 한 기록만 읽는다")
+        @DisplayName("해당 루틴으로 한 기록만 연결을 끊고 동기화 시각을 갱신한다")
         void readsOnlyWorkoutsOfRoutine() {
             UUID routine = UUID.randomUUID();
             UUID kept = UUID.randomUUID();
@@ -112,9 +114,11 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
             routineWorkoutOf(me, kept, "2026-07-04T09:00:00Z");
             workoutOf(me, "2026-07-05T09:00:00Z");
 
-            assertThat(workoutRepository.findAllByRoutineId(routine))
-                    .extracting(Workout::getId)
-                    .containsExactly(linkedId);
+            Instant now = Instant.parse("2026-10-01T00:00:00Z");
+            assertThat(workoutRepository.unlinkRoutine(routine, now)).isEqualTo(1);
+            Workout updated = workoutRepository.findById(linkedId).orElseThrow();
+            assertThat(updated.getRoutineId()).isNull();
+            assertThat(updated.getUpdatedAt()).isEqualTo(now);
         }
     }
 }

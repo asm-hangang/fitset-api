@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -19,10 +18,8 @@ import com.fitset.core.report.infra.SlackReportNotifier;
 import com.fitset.core.report.repository.ReportRepository;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
-import com.fitset.core.social.domain.FeedSummary;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.social.service.FeedSummaryReader;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.report.ReportFixture;
@@ -54,9 +51,6 @@ class ReportServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     FeedRepository feedRepository;
-
-    @Mock
-    FeedSummaryReader feedSummaryReader;
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     FeedCommentRepository feedCommentRepository;
@@ -98,14 +92,11 @@ class ReportServiceTest {
     @DisplayName("피드를 신고할 때")
     class CreateFeedReport {
 
+        private final Workout workout = FeedFixture.benchWorkout(author);
+
         private Feed feedExists() {
-            Workout workout = FeedFixture.benchWorkout(author);
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
-            lenient()
-                    .when(feedSummaryReader.read(feed))
-                    .thenReturn(new FeedSummary(
-                            feed.getId(), feed.getUserId(), workout.getId(), "금요일 저녁 운동", feed.getContent()));
 
             return feed;
         }
@@ -164,7 +155,7 @@ class ReportServiceTest {
             assertThat(saved.getTargetId()).isEqualTo(targetId);
             assertThat(saved.getTargetUserId()).isEqualTo(author);
             assertThat(saved.getTargetNickname()).isEqualTo("작성자");
-            assertThat(saved.getTargetTitle()).isEqualTo("금요일 저녁 운동");
+            assertThat(saved.getTargetTitle()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
             assertThat(saved.getTargetContent()).isEqualTo(feed.getContent());
             assertThat(saved.getReason()).isEqualTo(ReportReason.SPAM);
             assertThat(saved.getDetail()).isEqualTo(DETAIL);

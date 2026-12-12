@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedVisibility;
-import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutHeartRate;
+import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -36,12 +36,12 @@ class CreateWorkoutRequestTest {
     private static final Instant STARTED = Instant.parse("2026-07-03T09:00:00Z");
     private static final Instant ENDED = Instant.parse("2026-07-03T10:05:00Z");
 
-    private static CreateWorkoutRequest request(List<CreateWorkoutRequest.ExerciseRequest> exercises) {
+    private static CreateWorkoutRequest request(List<WorkoutExerciseRequest> exercises) {
         return request(exercises, feed(null, FeedVisibility.PUBLIC, false));
     }
 
     private static CreateWorkoutRequest request(
-            List<CreateWorkoutRequest.ExerciseRequest> exercises, CreateWorkoutRequest.FeedRequest feed) {
+            List<WorkoutExerciseRequest> exercises, CreateWorkoutRequest.FeedRequest feed) {
         return new CreateWorkoutRequest(UUID.randomUUID(), null, STARTED, ENDED, 3600, exercises, null, feed);
     }
 
@@ -76,16 +76,16 @@ class CreateWorkoutRequestTest {
         return new CreateWorkoutRequest.FeedRequest(content, visibility, hideWeight, hideHeartRate);
     }
 
-    private static CreateWorkoutRequest.ExerciseRequest exercise(List<CreateWorkoutRequest.SetRequest> sets) {
-        return new CreateWorkoutRequest.ExerciseRequest(UUID.randomUUID(), sets);
+    private static WorkoutExerciseRequest exercise(List<WorkoutExerciseRequest.SetRequest> sets) {
+        return new WorkoutExerciseRequest(UUID.randomUUID(), sets);
     }
 
-    private static CreateWorkoutRequest.SetRequest set(String weight, Integer reps, Integer duration, Integer rest) {
-        return new CreateWorkoutRequest.SetRequest(
+    private static WorkoutExerciseRequest.SetRequest set(String weight, Integer reps, Integer duration, Integer rest) {
+        return new WorkoutExerciseRequest.SetRequest(
                 weight == null ? null : new BigDecimal(weight), reps, duration, rest);
     }
 
-    private static CreateWorkoutRequest.SetRequest defaultSet() {
+    private static WorkoutExerciseRequest.SetRequest defaultSet() {
         return set("60.00", 10, 45, 90);
     }
 
@@ -121,8 +121,7 @@ class CreateWorkoutRequestTest {
         @Test
         @DisplayName("종목 ID 가 없으면 거른다")
         void rejectsMissingExerciseId() {
-            assertThat(VALIDATOR.validate(
-                            request(List.of(new CreateWorkoutRequest.ExerciseRequest(null, List.of(defaultSet()))))))
+            assertThat(VALIDATOR.validate(request(List.of(new WorkoutExerciseRequest(null, List.of(defaultSet()))))))
                     .isNotEmpty();
         }
 
@@ -231,10 +230,10 @@ class CreateWorkoutRequestTest {
             UUID userId = UUID.randomUUID();
             CreateWorkoutRequest request =
                     requestWithHeartRate(heartRate(135, 190, bars, List.of(0, 600, 1800, 900, 300)));
-            Workout workout = WorkoutFixture.toWorkout(userId, request);
 
             // when
-            WorkoutHeartRate heartRate = request.toHeartRate(workout).orElseThrow();
+            WorkoutHeartRate heartRate =
+                    WorkoutFixture.toWorkout(userId, request).heartRate();
 
             // then
             assertThat(heartRate.getUserId()).isEqualTo(userId);
@@ -250,8 +249,8 @@ class CreateWorkoutRequestTest {
         void emptyWhenNoWatch() {
             CreateWorkoutRequest request = requestWithHeartRate(null);
 
-            assertThat(request.toHeartRate(WorkoutFixture.toWorkout(UUID.randomUUID(), request)))
-                    .isEmpty();
+            assertThat(WorkoutFixture.toWorkout(UUID.randomUUID(), request).heartRate())
+                    .isNull();
         }
     }
 
@@ -268,7 +267,8 @@ class CreateWorkoutRequestTest {
                     request(List.of(exercise(List.of(defaultSet()))), feed("오운완", FeedVisibility.PRIVATE, true));
 
             // when
-            Feed feed = Feed.of(WorkoutFixture.toWorkout(userId, request), request.toShare());
+            Feed feed =
+                    Feed.of(WorkoutFixture.toWorkout(userId, request), FeedFixture.BENCH_FEED_TITLE, request.toShare());
 
             // then
             assertThat(feed.getUserId()).isEqualTo(userId);
@@ -283,7 +283,10 @@ class CreateWorkoutRequestTest {
             CreateWorkoutRequest request =
                     request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null));
 
-            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare())
+            assertThat(Feed.of(
+                                    WorkoutFixture.toWorkout(UUID.randomUUID(), request),
+                                    FeedFixture.BENCH_FEED_TITLE,
+                                    request.toShare())
                             .getSharing()
                             .isHideWeight())
                     .isFalse();
@@ -295,7 +298,10 @@ class CreateWorkoutRequestTest {
             CreateWorkoutRequest request =
                     request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null, null));
 
-            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare())
+            assertThat(Feed.of(
+                                    WorkoutFixture.toWorkout(UUID.randomUUID(), request),
+                                    FeedFixture.BENCH_FEED_TITLE,
+                                    request.toShare())
                             .getSharing()
                             .isHideHeartRate())
                     .isTrue();
@@ -307,7 +313,10 @@ class CreateWorkoutRequestTest {
             CreateWorkoutRequest request =
                     request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null, false));
 
-            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare())
+            assertThat(Feed.of(
+                                    WorkoutFixture.toWorkout(UUID.randomUUID(), request),
+                                    FeedFixture.BENCH_FEED_TITLE,
+                                    request.toShare())
                             .getSharing()
                             .isHideHeartRate())
                     .isFalse();
