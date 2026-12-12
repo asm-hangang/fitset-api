@@ -23,11 +23,26 @@ jobs:
         run: ./gradlew spotlessCheck
 
       - name: Build & test
-        run: ./gradlew test
+        run: ./gradlew test bootJar
+
+      - name: Verify packaged OpenAPI
+        run: |
+          test -s build/api-spec/openapi3.yaml
+          jar_path=$(find build/libs -name "*.jar" ! -name "*-plain.jar")
+          unzip -p "$jar_path" BOOT-INF/classes/static/api/docs/openapi3.yaml | cmp - build/api-spec/openapi3.yaml
 
       - name: Verify withdrawal against schema.sql foreign keys
         env:
           SPRING_JPA_HIBERNATE_DDL_AUTO: none
           SPRING_SQL_INIT_MODE: always
           SPRING_SQL_INIT_SCHEMA_LOCATIONS: classpath:db/schema.sql
-        run: ./gradlew cleanTest test --tests 'com.fitset.core.auth.controller.WithdrawalAcceptanceTest' -x jacocoTestReport
+        run: ./gradlew acceptanceTest --rerun --tests 'com.fitset.core.auth.controller.WithdrawalAcceptanceTest'
+
+      - name: Keep failed test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: build/reports/tests/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.core.auth.service.AuthenticationService;
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.social.repository.FeedReactionCountRedisRepository;
+import com.fitset.core.social.store.RedisFeedReactionCountStore;
 import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.jayway.jsonpath.JsonPath;
@@ -19,6 +19,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -30,6 +31,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @DisplayName("좋아요·댓글 수 write-back (실제 커밋)")
+@Tag("integration")
 class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
 
     @Autowired
@@ -42,7 +44,7 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     StringRedisTemplate redisTemplate;
 
     @Autowired
-    FeedReactionCountRedisRepository feedReactionCountRedisRepository;
+    RedisFeedReactionCountStore redisFeedReactionCountStore;
 
     private final UUID author = UUID.randomUUID();
     private final UUID fan = UUID.randomUUID();
@@ -56,6 +58,7 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
                 "feed-reaction:{dirty}:pending",
                 "feed-reaction:{dirty}:flushing",
                 "feed-reaction:touched",
+                "feed-reaction:reconciling",
                 "feed-reaction:lock"));
         userProfileRepository.save(UserProfileFixture.profile(author, "작성자"));
         userProfileRepository.save(UserProfileFixture.profile(fan, "팬이에요"));
@@ -107,6 +110,17 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     }
 
     @Test
+    @DisplayName("변경 목록까지 잃어도 전체 보정은 커밋된 원본에서 복구한다")
+    void reconcilesAllWithoutTracking() throws Exception {
+        like(fan);
+        redisTemplate.delete(List.of("feed-reaction:touched", "feed-reaction:count:" + feedId));
+        mockMvc.perform(put("/internal/v1/feed-reaction-counts").param("all", "true"))
+                .andExpect(status().isNoContent());
+        assertThat(persistedLikeCount()).isEqualTo(1);
+        assertLikeCount(1);
+    }
+
+    @Test
     @DisplayName("Redis 의 수를 잃어도 보정하면 원본 좋아요 수로 돌아온다")
     void reconcileRecoversLostCounts() throws Exception {
         // given
@@ -128,10 +142,12 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     void flushIsIdempotentAfterCleanupFailure() throws Exception {
         // given
         like(fan);
-        feedReactionCountRedisRepository
-                .startFlush()
-                .forEach(count -> transactionTemplate.executeWithoutResult(status ->
-                        feedRepository.updateReactionCounts(count.feedId(), count.likeCount(), count.commentCount())));
+        try (var batch = redisFeedReactionCountStore.beginFlush().orElseThrow()) {
+            batch.items()
+                    .forEach(count ->
+                            transactionTemplate.executeWithoutResult(status -> feedRepository.updateReactionCounts(
+                                    count.feedId(), count.likeCount(), count.commentCount())));
+        }
         like(other);
 
         // when

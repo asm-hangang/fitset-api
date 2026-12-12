@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.admin.metrics.domain.MetricsPeriod;
 import com.fitset.admin.metrics.dto.DashboardResponse;
-import com.fitset.admin.support.ApiDocumentTestSupport;
+import com.fitset.global.support.ApiDocumentTestSupport;
 import java.time.Instant;
 import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;

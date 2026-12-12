@@ -111,6 +111,20 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
+        @DisplayName("다음 페이지에서도 월 조건을 적용하고 마지막 페이지에는 다음 기록이 없다")
+        void pagesWithinMonth() {
+            UUID older = workoutOf(me, null, "2026-07-03T09:00:00Z");
+            workoutOf(me, null, "2026-07-04T09:00:00Z");
+            workoutOf(me, null, "2026-08-03T09:00:00Z");
+            WorkoutMonth july = WorkoutMonth.of(YearMonth.of(2026, 7));
+
+            Slice<Workout> page = workoutQueryDslRepository.findPage(me, july, null, null, PageQuery.of(1, 1));
+
+            assertThat(page.getContent()).extracting(Workout::getId).containsExactly(older);
+            assertThat(page.hasNext()).isFalse();
+        }
+
+        @Test
         @DisplayName("루틴을 고르면 그 루틴으로 한 기록만 준다")
         void returnsOnlySelectedRoutine() {
             UUID routine = UUID.randomUUID();

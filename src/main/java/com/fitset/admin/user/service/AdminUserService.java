@@ -35,7 +35,8 @@ public class AdminUserService {
     @Transactional(readOnly = true)
     public UserListResponse getUsers(@Nullable String keyword, PageQuery pageQuery) {
         Slice<SocialUser> users = userRepository.findPageByKeyword(keyword, pageQuery.toPageRequest());
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIdsOf(users));
+        List<UUID> userIds = users.getContent().stream().map(SocialUser::getId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return UserListResponse.of(users, profiles);
     }
@@ -53,10 +54,6 @@ public class AdminUserService {
 
         return UserDetailResponse.of(
                 user, profile, workoutCount, feedCount, followerCount, followingCount, reportedCount);
-    }
-
-    private static List<UUID> userIdsOf(Slice<SocialUser> users) {
-        return users.getContent().stream().map(SocialUser::getId).toList();
     }
 
     private SocialUser requireUser(UUID id) {

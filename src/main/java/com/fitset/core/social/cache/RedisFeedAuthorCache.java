@@ -1,4 +1,4 @@
-package com.fitset.core.social.repository;
+package com.fitset.core.social.cache;
 
 import com.fitset.core.social.domain.FeedAuthor;
 import java.nio.charset.StandardCharsets;
@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Slf4j
 @Repository
 @RequiredArgsConstructor
-public class FeedAuthorRedisRepository {
+public class RedisFeedAuthorCache {
 
     private static final String KEY_PREFIX = "feed-author:v1:";
     private static final Duration TTL = Duration.ofDays(1);
@@ -53,7 +53,7 @@ public class FeedAuthorRedisRepository {
         try {
             List<String> values = redisTemplate
                     .opsForValue()
-                    .multiGet(ids.stream().map(FeedAuthorRedisRepository::keyOf).toList());
+                    .multiGet(ids.stream().map(RedisFeedAuthorCache::keyOf).toList());
             return values == null ? List.of() : values;
         } catch (DataAccessException e) {
             log.warn("FeedAuthor 캐시를 읽지 못해 DB 로 채운다: {}", e.getMessage());

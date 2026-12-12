@@ -13,12 +13,13 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class FeedTimelineEventListener {
 
+    private final com.fitset.core.social.service.FeedFanOutService feedFanOutService;
     private final FeedTimelineService feedTimelineService;
 
     @Async
     @TransactionalEventListener
     public void relayFanOut(FeedCreatedEvent event) {
-        feedTimelineService.relayFanOut(event.feedId());
+        feedFanOutService.relayFanOut(event.feedId());
     }
 
     @TransactionalEventListener

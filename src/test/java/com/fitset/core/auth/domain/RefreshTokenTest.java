@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 @DisplayName("리프레시 토큰")
 class RefreshTokenTest {
+    private static final Instant NOW = Instant.parse("2026-07-01T00:00:00Z");
 
     private static RefreshToken token(Instant expiresAt) {
         return new RefreshToken(UUID.randomUUID(), "refresh-token-value", expiresAt);
@@ -28,11 +29,10 @@ class RefreshTokenTest {
         @DisplayName("만료 시각이 지났으면 AUTH_REFRESH_TOKEN_EXPIRED 예외가 발생한다")
         void expiredWhenPastExpiry() {
             // given
-            Instant now = Instant.now();
-            RefreshToken token = token(now.minus(1, ChronoUnit.SECONDS));
+            RefreshToken token = token(NOW.minus(1, ChronoUnit.SECONDS));
 
             // when & then
-            assertThatThrownBy(() -> token.verifyNotExpired(now))
+            assertThatThrownBy(() -> token.verifyNotExpired(NOW))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
@@ -42,11 +42,10 @@ class RefreshTokenTest {
         @DisplayName("만료 시각 이전이면 예외 없이 통과한다")
         void passesBeforeExpiry() {
             // given
-            Instant now = Instant.now();
-            RefreshToken token = token(now.plus(1, ChronoUnit.DAYS));
+            RefreshToken token = token(NOW.plus(1, ChronoUnit.DAYS));
 
             // when & then
-            assertThatCode(() -> token.verifyNotExpired(now)).doesNotThrowAnyException();
+            assertThatCode(() -> token.verifyNotExpired(NOW)).doesNotThrowAnyException();
         }
     }
 
@@ -58,12 +57,11 @@ class RefreshTokenTest {
         @DisplayName("만료 전이면 값과 만료 시각을 새것으로 바꾼다")
         void replacesValueAndExpiry() {
             // given
-            Instant now = Instant.now();
-            RefreshToken token = token(now.plus(1, ChronoUnit.DAYS));
-            Instant rotatedExpiresAt = now.plus(14, ChronoUnit.DAYS);
+            RefreshToken token = token(NOW.plus(1, ChronoUnit.DAYS));
+            Instant rotatedExpiresAt = NOW.plus(14, ChronoUnit.DAYS);
 
             // when
-            token.rotate("rotated-token-value", rotatedExpiresAt, now);
+            token.rotate("rotated-token-value", rotatedExpiresAt, NOW);
 
             // then
             assertThat(token.getTokenValue()).isEqualTo("rotated-token-value");
@@ -74,15 +72,15 @@ class RefreshTokenTest {
         @DisplayName("만료됐으면 AUTH_REFRESH_TOKEN_EXPIRED 예외가 발생하고 값을 바꾸지 않는다")
         void expiredAndNotReplaced() {
             // given
-            Instant now = Instant.now();
-            RefreshToken token = token(now.minus(1, ChronoUnit.SECONDS));
+            RefreshToken token = token(NOW.minus(1, ChronoUnit.SECONDS));
 
             // when & then
-            assertThatThrownBy(() -> token.rotate("rotated-token-value", now.plus(14, ChronoUnit.DAYS), now))
+            assertThatThrownBy(() -> token.rotate("rotated-token-value", NOW.plus(14, ChronoUnit.DAYS), NOW))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
             assertThat(token.getTokenValue()).isEqualTo("refresh-token-value");
+            assertThat(token.getExpiresAt()).isEqualTo(NOW.minusSeconds(1));
         }
     }
 }

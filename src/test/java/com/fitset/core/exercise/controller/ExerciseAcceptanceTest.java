@@ -62,23 +62,13 @@ class ExerciseAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
-    @DisplayName("조회하면 ETag 헤더가 붙는다")
-    void getExercisesWithETag() throws Exception {
-        // given
-        saveBenchPress();
-
-        // when & then
-        mockMvc.perform(get("/api/v1/exercises"))
-                .andExpect(status().isOk())
-                .andExpect(header().exists(HttpHeaders.ETAG));
-    }
-
-    @Test
     @DisplayName("If-None-Match 가 ETag 와 같으면 304와 빈 본문을 응답한다")
     void getExercisesWithMatchingIfNoneMatch() throws Exception {
         // given
         saveBenchPress();
         String etag = mockMvc.perform(get("/api/v1/exercises"))
+                .andExpect(status().isOk())
+                .andExpect(header().exists(HttpHeaders.ETAG))
                 .andReturn()
                 .getResponse()
                 .getHeader(HttpHeaders.ETAG);

@@ -46,19 +46,13 @@ public class PushNotificationService {
 
     private PushMessage buildPushMessage(Notification notification) {
         UserProfile actor = profileService.getByUserId(notification.getActorId());
-        @Nullable FeedComment comment = findComment(notification.getCommentId());
-        @Nullable Feed feed = findFeed(notification.getFeedId());
+        @Nullable UUID commentId = notification.getCommentId();
+        @Nullable FeedComment comment = commentId == null ? null : commentService.findById(commentId);
+        @Nullable UUID feedId = notification.getFeedId();
+        @Nullable Feed feed = feedId == null ? null : feedService.findById(feedId);
         @Nullable UUID workoutId = feed == null ? null : feed.getWorkoutId();
         @Nullable String title = feed == null ? null : feed.getTitle();
 
         return PushMessage.of(notification, actor, workoutId, title, comment);
-    }
-
-    private @Nullable FeedComment findComment(@Nullable UUID commentId) {
-        return commentId == null ? null : commentService.findById(commentId);
-    }
-
-    private @Nullable Feed findFeed(@Nullable UUID feedId) {
-        return feedId == null ? null : feedService.findById(feedId);
     }
 }

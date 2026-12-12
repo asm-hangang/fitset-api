@@ -37,6 +37,7 @@ import com.fitset.fixture.training.WorkoutFixture;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -50,6 +51,7 @@ import org.springframework.context.annotation.Import;
     WorkoutDurationRankingQueryDslRepository.class,
     WorkoutVolumeRankingQueryDslRepository.class,
 })
+@Tag("integration")
 public abstract class RepositoryTestSupport {
 
     @Autowired

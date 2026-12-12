@@ -1,4 +1,4 @@
-package com.fitset.core.ranking.repository;
+package com.fitset.core.ranking.cache;
 
 import com.fitset.core.ranking.domain.RankingAudience;
 import com.fitset.core.ranking.domain.RankingBoard;
@@ -29,7 +29,7 @@ import org.springframework.stereotype.Repository;
 @Slf4j
 @Repository
 @RequiredArgsConstructor
-public class RankingBoardRedisRepository {
+public class RedisRankingBoardCache {
 
     private static final Duration TTL_AFTER_WINDOW = Duration.ofDays(1);
 
@@ -113,7 +113,7 @@ public class RankingBoardRedisRepository {
         if (tuples == null) {
             return List.of();
         }
-        return tuples.stream().map(RankingBoardRedisRepository::toEntry).toList();
+        return tuples.stream().map(RedisRankingBoardCache::toEntry).toList();
     }
 
     private List<RankingEntry> rankedEntriesOf(String key, Collection<UUID> userIds) {

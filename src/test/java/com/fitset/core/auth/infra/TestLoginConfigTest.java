@@ -10,12 +10,14 @@ import com.fitset.core.auth.service.TokenService;
 import com.fitset.global.exception.FitsetInitializationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.context.ConfigurationPropertiesAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 @DisplayName("테스트 로그인 설정")
+@Tag("integration")
 class TestLoginConfigTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()

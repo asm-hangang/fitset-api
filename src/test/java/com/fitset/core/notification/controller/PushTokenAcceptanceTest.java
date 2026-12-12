@@ -66,7 +66,9 @@ class PushTokenAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // then
-        assertThat(pushTokens()).hasSize(1);
+        assertThat(pushTokens())
+                .extracting(PushToken::getUserId, PushToken::getToken)
+                .containsExactly(tuple(me, "fcm-token-1"));
     }
 
     @Test
@@ -85,7 +87,9 @@ class PushTokenAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // then
-        assertThat(pushTokens()).extracting(PushToken::getUserId).containsExactly(me);
+        assertThat(pushTokens())
+                .extracting(PushToken::getUserId, PushToken::getToken)
+                .containsExactly(tuple(me, "fcm-token-1"));
     }
 
     @Test

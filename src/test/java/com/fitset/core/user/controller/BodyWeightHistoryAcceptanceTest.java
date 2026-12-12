@@ -27,19 +27,7 @@ class BodyWeightHistoryAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
-    @DisplayName("체중을 기록하면 201과 만들어진 식별자만 응답한다")
-    void createBodyWeightHistory() throws Exception {
-        mockMvc.perform(post("/api/v1/body-weight-logs")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createBody()))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.bodyWeightHistoryId").exists())
-                .andExpect(jsonPath("$.weight").doesNotExist());
-    }
-
-    @Test
-    @DisplayName("기록한 체중은 목록으로 다시 읽힌다")
+    @DisplayName("체중을 기록하면 식별자만 반환하고 목록에서 기록을 읽을 수 있다")
     void readCreatedBodyWeightHistory() throws Exception {
         // given
         UUID userId = UUID.randomUUID();
@@ -47,7 +35,9 @@ class BodyWeightHistoryAcceptanceTest extends AcceptanceTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createBody()))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.bodyWeightHistoryId").exists())
+                .andExpect(jsonPath("$.weight").doesNotExist());
 
         // when & then
         mockMvc.perform(get("/api/v1/body-weight-logs").header(HttpHeaders.AUTHORIZATION, bearer(userId)))

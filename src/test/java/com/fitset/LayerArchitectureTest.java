@@ -14,11 +14,13 @@ import com.tngtech.archunit.library.dependencies.SliceIdentifier;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RestController;
 
 @DisplayName("계층 규칙")
+@Tag("architecture")
 class LayerArchitectureTest {
 
     private static JavaClasses allClasses;
@@ -37,7 +39,7 @@ class LayerArchitectureTest {
     void repositoriesDoNotChooseClientErrors() {
         noClasses()
                 .that()
-                .resideInAPackage("..repository..")
+                .resideInAnyPackage("..repository..", "..cache..", "..store..")
                 .should()
                 .dependOnClassesThat()
                 .haveFullyQualifiedName("com.fitset.global.exception.FitsetClientErrorException")
@@ -159,7 +161,7 @@ class LayerArchitectureTest {
                 .resideInAPackage("..controller..")
                 .should()
                 .dependOnClassesThat()
-                .resideInAPackage("..repository..")
+                .resideInAnyPackage("..repository..", "..cache..", "..store..")
                 .check(classes);
     }
 
@@ -171,7 +173,14 @@ class LayerArchitectureTest {
                 .resideInAPackage("..domain..")
                 .should()
                 .dependOnClassesThat()
-                .resideInAnyPackage("..controller..", "..service..", "..dto..", "..listener..", "..infra..")
+                .resideInAnyPackage(
+                        "..controller..",
+                        "..service..",
+                        "..dto..",
+                        "..listener..",
+                        "..infra..",
+                        "..cache..",
+                        "..store..")
                 .check(classes);
     }
 
@@ -208,5 +217,50 @@ class LayerArchitectureTest {
                 .dependOnClassesThat()
                 .resideInAPackage("io.jsonwebtoken..")
                 .check(allClasses);
+    }
+
+    @Test
+    @DisplayName("Redis 클라이언트는 캐시와 저장소 구현에서만 사용한다")
+    void redisBoundaries() {
+        noClasses()
+                .that()
+                .resideOutsideOfPackages("..cache..", "..store..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage("org.springframework.data.redis..")
+                .check(allClasses);
+        noClasses()
+                .that()
+                .resideInAnyPackage("..cache..", "..store..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage("..service..")
+                .check(classes);
+        noClasses()
+                .that()
+                .resideInAPackage("..store..")
+                .and()
+                .areInterfaces()
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage("org.springframework.data.redis..")
+                .allowEmptyShould(true)
+                .check(classes);
+        classes()
+                .that()
+                .resideInAPackage("..cache..")
+                .and()
+                .areTopLevelClasses()
+                .should()
+                .haveSimpleNameEndingWith("Cache")
+                .check(classes);
+        classes()
+                .that()
+                .resideInAPackage("..store..")
+                .and()
+                .areTopLevelClasses()
+                .should()
+                .haveSimpleNameEndingWith("Store")
+                .check(classes);
     }
 }

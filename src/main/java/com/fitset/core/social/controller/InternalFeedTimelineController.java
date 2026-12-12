@@ -1,6 +1,6 @@
 package com.fitset.core.social.controller;
 
-import com.fitset.core.social.service.FeedTimelineService;
+import com.fitset.core.social.service.FeedFanOutService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,11 +11,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class InternalFeedTimelineController {
 
-    private final FeedTimelineService feedTimelineService;
+    private final FeedFanOutService feedFanOutService;
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/internal/v1/feed-fan-out-relays")
     public void relayLeftFanOuts() {
-        feedTimelineService.relayLeftFanOuts();
+        feedFanOutService.relayLeftFanOuts();
     }
 }

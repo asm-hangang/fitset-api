@@ -27,13 +27,13 @@ public class FeedQueryService {
     private final FeedAuthorService feedAuthorService;
     private final FeedReactionCountService feedReactionCountService;
     private final FeedLikeService feedLikeService;
-    private final FeedCardQueryService feedCardQueryService;
+
     private final ProfileService profileService;
 
     public FeedListResponse getFeeds(UUID loginUserId, PageQuery pageQuery) {
         HomeTimelineSlice timeline = feedTimelineService.readHomeTimeline(loginUserId, pageQuery);
         FeedCards cards = readTimelineCards(loginUserId, timeline);
-        FeedAuthors authors = readFeedAuthors(cards.authorIds());
+        FeedAuthors authors = feedAuthorService.getAuthors(cards.authorIds());
 
         FeedReactionCounts reactionCounts = feedReactionCountService.readAll(cards.feedIds());
         List<UUID> likedFeedIds = feedLikeService.findFeedIdsLikedBy(loginUserId, cards.feedIds());
@@ -45,7 +45,7 @@ public class FeedQueryService {
     public FeedListResponse getUserFeeds(UUID loginUserId, UUID userId, PageQuery pageQuery) {
         UserProfile author = profileService.getByUserId(userId);
         Slice<UUID> feedIds = feedService.getUserFeedIdPage(loginUserId, userId, pageQuery);
-        FeedCards cards = readFeedCards(feedIds.getContent());
+        FeedCards cards = feedCardService.getCards(feedIds.getContent());
 
         FeedReactionCounts reactionCounts = feedReactionCountService.readAll(cards.feedIds());
         List<UUID> likedFeedIds = feedLikeService.findFeedIdsLikedBy(loginUserId, cards.feedIds());
@@ -62,8 +62,8 @@ public class FeedQueryService {
     public FeedDetailResponse getFeed(UUID loginUserId, UUID feedId) {
         Feed feed = feedService.getVisibleFeed(loginUserId, feedId);
 
-        FeedCards cards = readFeedCards(List.of(feedId));
-        FeedAuthors authors = readFeedAuthors(List.of(feed.getUserId()));
+        FeedCards cards = feedCardService.getCards(List.of(feedId));
+        FeedAuthors authors = feedAuthorService.getAuthors(List.of(feed.getUserId()));
         FeedReactionCounts reactionCounts = feedReactionCountService.readAll(List.of(feedId));
         boolean likedByMe = feedLikeService.isLikedBy(feedId, loginUserId);
 
@@ -72,35 +72,11 @@ public class FeedQueryService {
     }
 
     private FeedCards readTimelineCards(UUID loginUserId, HomeTimelineSlice timeline) {
-        FeedCards timelineCards = readFeedCards(timeline.feedIds());
+        FeedCards timelineCards = feedCardService.getCards(timeline.feedIds());
         if (timeline.hasStaleAuthorIn(timelineCards)) {
             feedTimelineService.resetFollowerTimeline(loginUserId);
         }
 
         return timeline.cardsVisibleTo(loginUserId, timelineCards);
-    }
-
-    private FeedCards readFeedCards(List<UUID> feedIds) {
-        FeedCards cachedCards = new FeedCards(feedCardService.findCached(feedIds));
-        List<UUID> missingFeedIds = cachedCards.missingIdsAmong(feedIds);
-        if (missingFeedIds.isEmpty()) {
-            return cachedCards;
-        }
-        FeedCards builtCards = feedCardQueryService.buildFeedCards(missingFeedIds);
-        feedCardService.cacheIfAbsent(builtCards.values());
-
-        return cachedCards.mergedInOrderOf(feedIds, builtCards);
-    }
-
-    private FeedAuthors readFeedAuthors(List<UUID> userIds) {
-        FeedAuthors cachedAuthors = new FeedAuthors(feedAuthorService.findCached(userIds));
-        List<UUID> missingUserIds = cachedAuthors.missingIdsAmong(userIds);
-        if (missingUserIds.isEmpty()) {
-            return cachedAuthors;
-        }
-        FeedAuthors loadedAuthors = FeedAuthors.from(profileService.getProfilesByUserIds(missingUserIds));
-        feedAuthorService.cacheIfAbsent(loadedAuthors.values());
-
-        return cachedAuthors.mergedWith(loadedAuthors);
     }
 }

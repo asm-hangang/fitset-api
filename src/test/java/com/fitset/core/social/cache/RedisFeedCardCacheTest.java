@@ -1,4 +1,4 @@
-package com.fitset.core.social.repository;
+package com.fitset.core.social.cache;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,6 +18,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -28,13 +29,14 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @DataRedisTest
-@Import({RedisTestContainerConfig.class, FeedCardRedisRepository.class})
+@Import({RedisTestContainerConfig.class, RedisFeedCardCache.class})
 @ImportAutoConfiguration(JacksonAutoConfiguration.class)
-@DisplayName("피드 카드 캐시 리포지토리")
-class FeedCardRedisRepositoryTest {
+@DisplayName("피드 카드 캐시 캐시")
+@Tag("integration")
+class RedisFeedCardCacheTest {
 
     @Autowired
-    FeedCardRedisRepository feedCardRedisRepository;
+    RedisFeedCardCache redisFeedCardCache;
 
     @Autowired
     StringRedisTemplate redisTemplate;
@@ -57,9 +59,9 @@ class FeedCardRedisRepositoryTest {
         void readsSavedCardsOnly() {
             FeedCard saved = cardOf("오운완");
 
-            feedCardRedisRepository.saveAllIfAbsent(List.of(saved));
+            redisFeedCardCache.saveAllIfAbsent(List.of(saved));
 
-            assertThat(feedCardRedisRepository.findAllByFeedIdIn(List.of(saved.feedId(), UUID.randomUUID())))
+            assertThat(redisFeedCardCache.findAllByFeedIdIn(List.of(saved.feedId(), UUID.randomUUID())))
                     .containsExactly(saved);
         }
 
@@ -87,9 +89,9 @@ class FeedCardRedisRepositoryTest {
                     Instant.parse("2026-11-01T10:15:30.123456Z"),
                     workout);
 
-            feedCardRedisRepository.saveAllIfAbsent(List.of(card));
+            redisFeedCardCache.saveAllIfAbsent(List.of(card));
 
-            assertThat(feedCardRedisRepository.findAllByFeedIdIn(List.of(card.feedId())))
+            assertThat(redisFeedCardCache.findAllByFeedIdIn(List.of(card.feedId())))
                     .containsExactly(card);
         }
 
@@ -99,8 +101,7 @@ class FeedCardRedisRepositoryTest {
             UUID feedId = UUID.randomUUID();
             redisTemplate.opsForValue().set("feed-card:v1:" + feedId, "{\"feedId\":1}");
 
-            assertThat(feedCardRedisRepository.findAllByFeedIdIn(List.of(feedId)))
-                    .isEmpty();
+            assertThat(redisFeedCardCache.findAllByFeedIdIn(List.of(feedId))).isEmpty();
         }
 
         @Test
@@ -117,10 +118,10 @@ class FeedCardRedisRepositoryTest {
                     first.createdAt(),
                     first.workout());
 
-            feedCardRedisRepository.saveAllIfAbsent(List.of(first));
-            feedCardRedisRepository.saveAllIfAbsent(List.of(later));
+            redisFeedCardCache.saveAllIfAbsent(List.of(first));
+            redisFeedCardCache.saveAllIfAbsent(List.of(later));
 
-            assertThat(feedCardRedisRepository.findAllByFeedIdIn(List.of(first.feedId())))
+            assertThat(redisFeedCardCache.findAllByFeedIdIn(List.of(first.feedId())))
                     .containsExactly(first);
             assertThat(redisTemplate.getExpire("feed-card:v1:" + first.feedId(), TimeUnit.SECONDS))
                     .isBetween(
@@ -137,11 +138,11 @@ class FeedCardRedisRepositoryTest {
         @DisplayName("무효화한 카드는 없는 것으로 읽힌다")
         void invalidatedCardIsMissing() {
             FeedCard card = cardOf("오운완");
-            feedCardRedisRepository.saveAllIfAbsent(List.of(card));
+            redisFeedCardCache.saveAllIfAbsent(List.of(card));
 
-            feedCardRedisRepository.invalidateAll(List.of(card.feedId()));
+            redisFeedCardCache.invalidateAll(List.of(card.feedId()));
 
-            assertThat(feedCardRedisRepository.findAllByFeedIdIn(List.of(card.feedId())))
+            assertThat(redisFeedCardCache.findAllByFeedIdIn(List.of(card.feedId())))
                     .isEmpty();
         }
 
@@ -150,10 +151,10 @@ class FeedCardRedisRepositoryTest {
         void staleFillIsBlockedRightAfterInvalidation() {
             FeedCard stale = cardOf("수정 전");
 
-            feedCardRedisRepository.invalidateAll(List.of(stale.feedId()));
-            feedCardRedisRepository.saveAllIfAbsent(List.of(stale));
+            redisFeedCardCache.invalidateAll(List.of(stale.feedId()));
+            redisFeedCardCache.saveAllIfAbsent(List.of(stale));
 
-            assertThat(feedCardRedisRepository.findAllByFeedIdIn(List.of(stale.feedId())))
+            assertThat(redisFeedCardCache.findAllByFeedIdIn(List.of(stale.feedId())))
                     .isEmpty();
             assertThat(redisTemplate.getExpire("feed-card:v1:" + stale.feedId(), TimeUnit.SECONDS))
                     .isBetween(25L, 30L);

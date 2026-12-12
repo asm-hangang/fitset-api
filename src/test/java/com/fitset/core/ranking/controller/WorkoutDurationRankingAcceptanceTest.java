@@ -5,10 +5,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.support.AcceptanceTestSupport;
+import com.fitset.core.ranking.RankingAcceptanceSupport;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.fixture.user.UserProfileFixture;
-import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
 @DisplayName("운동 시간 랭킹 관련 기능")
-class WorkoutDurationRankingAcceptanceTest extends AcceptanceTestSupport {
+class WorkoutDurationRankingAcceptanceTest extends RankingAcceptanceSupport {
 
     private UUID ownerId;
     private UUID otherId;
@@ -29,11 +28,10 @@ class WorkoutDurationRankingAcceptanceTest extends AcceptanceTestSupport {
         bench = saveBenchPress();
     }
 
-    // 기간은 서버가 지금 시각에서 끊으므로, 기록도 지금 시각에 남겨야 이번 주에 든다. 한 번에 3600초.
     private void saveWorkoutJustNow(UUID userId) {
-        Instant now = Instant.now();
+
         workoutRepository.save(
-                WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), now.minusSeconds(3600), now));
+                WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), clock.instant(), workoutEnd()));
     }
 
     @Test
@@ -41,9 +39,9 @@ class WorkoutDurationRankingAcceptanceTest extends AcceptanceTestSupport {
     void rankingExcludesDeletedWorkout() throws Exception {
         // given
         userProfileRepository.save(UserProfileFixture.profile(ownerId, "본인"));
-        Instant now = Instant.now();
+
         UUID workoutId = workoutRepository
-                .save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), now.minusSeconds(3600), now))
+                .save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), clock.instant(), workoutEnd()))
                 .getId();
         workoutRepository.findByIdAndDeletedAtIsNull(workoutId).orElseThrow().deleteBy(ownerId);
 

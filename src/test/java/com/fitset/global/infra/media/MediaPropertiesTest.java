@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset.global.exception.FitsetInitializationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.context.ConfigurationPropertiesAutoConfiguration;
@@ -59,6 +60,7 @@ class MediaPropertiesTest {
 
     @Nested
     @DisplayName("스프링 컨텍스트를 띄울 때")
+    @Tag("integration")
     class ContextStartup {
 
         @Test

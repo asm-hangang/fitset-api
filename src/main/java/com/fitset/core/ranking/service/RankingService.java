@@ -1,5 +1,6 @@
 package com.fitset.core.ranking.service;
 
+import com.fitset.core.ranking.cache.RedisRankingBoardCache;
 import com.fitset.core.ranking.domain.RankingAudience;
 import com.fitset.core.ranking.domain.RankingBoard;
 import com.fitset.core.ranking.domain.RankingEntry;
@@ -13,7 +14,6 @@ import com.fitset.core.ranking.dto.MyWorkoutDurationRankResponse;
 import com.fitset.core.ranking.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.core.ranking.dto.WorkoutDurationRankingResponse;
 import com.fitset.core.ranking.dto.WorkoutVolumeRankingResponse;
-import com.fitset.core.ranking.repository.RankingBoardRedisRepository;
 import com.fitset.core.ranking.repository.WorkoutDurationRankingQueryDslRepository;
 import com.fitset.core.ranking.repository.WorkoutVolumeRankingQueryDslRepository;
 import com.fitset.core.social.repository.FollowRepository;
@@ -21,7 +21,7 @@ import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -33,25 +33,28 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class RankingService {
 
+    private final Clock clock;
     private final WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
     private final WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
-    private final RankingBoardRedisRepository rankingBoardRedisRepository;
+    private final RedisRankingBoardCache redisRankingBoardCache;
     private final FollowRepository followRepository;
     private final UserProfileRepository userProfileRepository;
 
     public WorkoutVolumeRankingResponse getWorkoutVolumeRanking(
             UUID loginUserId, RankingPeriod period, RankingScope scope, PageQuery pageQuery) {
-        RankingWindow window = RankingWindow.of(period, Instant.now());
+        RankingWindow window = RankingWindow.of(period, clock.instant());
         RankingAudience audience = audienceOf(scope, loginUserId);
         Slice<UserVolume> volumes = readVolumePage(window, audience, pageQuery);
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(volumeUserIdsOf(volumes));
+        List<UUID> userIds =
+                volumes.getContent().stream().map(UserVolume::userId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return WorkoutVolumeRankingResponse.of(volumes, profiles, pageQuery.firstRank());
     }
 
     public MyWorkoutVolumeRankResponse getMyWorkoutVolumeRank(
             UUID loginUserId, RankingPeriod period, RankingScope scope) {
-        RankingWindow window = RankingWindow.of(period, Instant.now());
+        RankingWindow window = RankingWindow.of(period, clock.instant());
         RankingAudience audience = audienceOf(scope, loginUserId);
         RankingStanding standing = readVolumeStanding(loginUserId, window, audience);
 
@@ -60,17 +63,19 @@ public class RankingService {
 
     public WorkoutDurationRankingResponse getWorkoutDurationRanking(
             UUID loginUserId, RankingPeriod period, RankingScope scope, PageQuery pageQuery) {
-        RankingWindow window = RankingWindow.of(period, Instant.now());
+        RankingWindow window = RankingWindow.of(period, clock.instant());
         RankingAudience audience = audienceOf(scope, loginUserId);
         Slice<UserDuration> durations = readDurationPage(window, audience, pageQuery);
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(durationUserIdsOf(durations));
+        List<UUID> userIds =
+                durations.getContent().stream().map(UserDuration::userId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return WorkoutDurationRankingResponse.of(durations, profiles, pageQuery.firstRank());
     }
 
     public MyWorkoutDurationRankResponse getMyWorkoutDurationRank(
             UUID loginUserId, RankingPeriod period, RankingScope scope) {
-        RankingWindow window = RankingWindow.of(period, Instant.now());
+        RankingWindow window = RankingWindow.of(period, clock.instant());
         RankingAudience audience = audienceOf(scope, loginUserId);
         RankingStanding standing = readDurationStanding(loginUserId, window, audience);
 
@@ -78,13 +83,13 @@ public class RankingService {
     }
 
     public void updateBoards(UUID userId) {
-        for (RankingWindow window : RankingWindow.allOf(Instant.now())) {
+        for (RankingWindow window : RankingWindow.allOf(clock.instant())) {
             updateBoard(userId, window);
         }
     }
 
     public void rebuildBoards() {
-        for (RankingWindow window : RankingWindow.allOf(Instant.now())) {
+        for (RankingWindow window : RankingWindow.allOf(clock.instant())) {
             rebuildBoard(window);
         }
     }
@@ -100,27 +105,27 @@ public class RankingService {
     }
 
     private Slice<UserVolume> readVolumePage(RankingWindow window, RankingAudience audience, PageQuery pageQuery) {
-        return rankingBoardRedisRepository
+        return redisRankingBoardCache
                 .findPage(RankingBoard.WORKOUT_VOLUME, window, audience, pageQuery)
                 .map(entries -> entries.map(UserVolume::from))
                 .orElseGet(() -> workoutVolumeRankingQueryDslRepository.findPage(window, audience, pageQuery));
     }
 
     private Slice<UserDuration> readDurationPage(RankingWindow window, RankingAudience audience, PageQuery pageQuery) {
-        return rankingBoardRedisRepository
+        return redisRankingBoardCache
                 .findPage(RankingBoard.WORKOUT_DURATION, window, audience, pageQuery)
                 .map(entries -> entries.map(UserDuration::from))
                 .orElseGet(() -> workoutDurationRankingQueryDslRepository.findPage(window, audience, pageQuery));
     }
 
     private RankingStanding readVolumeStanding(UUID loginUserId, RankingWindow window, RankingAudience audience) {
-        return rankingBoardRedisRepository
+        return redisRankingBoardCache
                 .findStanding(RankingBoard.WORKOUT_VOLUME, window, audience, loginUserId)
                 .orElseGet(() -> countVolumeStanding(loginUserId, window, audience));
     }
 
     private RankingStanding readDurationStanding(UUID loginUserId, RankingWindow window, RankingAudience audience) {
-        return rankingBoardRedisRepository
+        return redisRankingBoardCache
                 .findStanding(RankingBoard.WORKOUT_DURATION, window, audience, loginUserId)
                 .orElseGet(() -> countDurationStanding(loginUserId, window, audience));
     }
@@ -154,8 +159,8 @@ public class RankingService {
         @Nullable Long volumeScore = volume == null ? null : UserVolume.scoreOf(volume);
         @Nullable Long durationScore = workoutDurationRankingQueryDslRepository.findDurationOwnedBy(userId, window);
 
-        rankingBoardRedisRepository.save(RankingBoard.WORKOUT_VOLUME, window, userId, volumeScore);
-        rankingBoardRedisRepository.save(RankingBoard.WORKOUT_DURATION, window, userId, durationScore);
+        redisRankingBoardCache.save(RankingBoard.WORKOUT_VOLUME, window, userId, volumeScore);
+        redisRankingBoardCache.save(RankingBoard.WORKOUT_DURATION, window, userId, durationScore);
     }
 
     private void rebuildBoard(RankingWindow window) {
@@ -166,15 +171,7 @@ public class RankingService {
                 .map(UserDuration::toEntry)
                 .toList();
 
-        rankingBoardRedisRepository.replaceAll(RankingBoard.WORKOUT_VOLUME, window, volumeEntries);
-        rankingBoardRedisRepository.replaceAll(RankingBoard.WORKOUT_DURATION, window, durationEntries);
-    }
-
-    private static List<UUID> volumeUserIdsOf(Slice<UserVolume> volumes) {
-        return volumes.getContent().stream().map(UserVolume::userId).toList();
-    }
-
-    private static List<UUID> durationUserIdsOf(Slice<UserDuration> durations) {
-        return durations.getContent().stream().map(UserDuration::userId).toList();
+        redisRankingBoardCache.replaceAll(RankingBoard.WORKOUT_VOLUME, window, volumeEntries);
+        redisRankingBoardCache.replaceAll(RankingBoard.WORKOUT_DURATION, window, durationEntries);
     }
 }

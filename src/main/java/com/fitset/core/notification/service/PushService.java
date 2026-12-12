@@ -29,7 +29,9 @@ public class PushService {
 
     @Transactional(readOnly = true)
     public List<String> getTokens(UUID userId) {
-        return tokenValuesOf(pushTokenRepository.findAllByUserId(userId));
+        return pushTokenRepository.findAllByUserId(userId).stream()
+                .map(PushToken::getToken)
+                .toList();
     }
 
     public List<String> send(List<String> tokens, PushMessage message) {
@@ -44,9 +46,5 @@ public class PushService {
     @Transactional
     public void deletePushTokens(UUID userId) {
         pushTokenRepository.deleteAllByUserId(userId);
-    }
-
-    private static List<String> tokenValuesOf(List<PushToken> pushTokens) {
-        return pushTokens.stream().map(PushToken::getToken).toList();
     }
 }
