@@ -14,14 +14,15 @@ import com.fitset.core.social.domain.FeedReactionCounts;
 import com.fitset.core.social.domain.FeedSharing;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.domain.SharedWorkout;
-import com.fitset.core.social.dto.WorkoutDetailResponse;
 import com.fitset.core.social.dto.WorkoutDetailV2Response;
+import com.fitset.core.social.legacy.facade.LegacyWorkoutFeedFacade;
 import com.fitset.core.social.service.CommentService;
 import com.fitset.core.social.service.FeedLikeService;
 import com.fitset.core.social.service.FeedReactionCountService;
 import com.fitset.core.social.service.FeedService;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutExerciseSet;
+import com.fitset.core.training.legacy.dto.WorkoutDetailResponse;
 import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.service.BodyWeightService;
 import com.fitset.core.user.service.ProfileService;
@@ -73,6 +74,9 @@ class WorkoutFacadeTest {
     @InjectMocks
     WorkoutFacade workoutFacade;
 
+    @InjectMocks
+    LegacyWorkoutFeedFacade legacyWorkoutFeedFacade;
+
     private final UUID owner = UUID.randomUUID();
     private final UUID stranger = UUID.randomUUID();
     private final UUID workoutId = UUID.randomUUID();
@@ -120,7 +124,8 @@ class WorkoutFacadeTest {
             workoutExists();
             given(feedService.getSharedWorkout(workout, owner)).willReturn(new SharedWorkout(workout, null));
 
-            WorkoutDetailResponse response = workoutFacade.getWorkout(owner, workoutId);
+            WorkoutDetailResponse response =
+                    legacyWorkoutFeedFacade.withFeed(owner, workoutFacade.getWorkoutDetail(owner, workoutId));
 
             assertThat(response.id()).isEqualTo(workoutId);
             assertThat(response.feed()).isNull();
@@ -128,7 +133,7 @@ class WorkoutFacadeTest {
             assertThat(response.exercises()).singleElement().satisfies(exercise -> {
                 assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
                 assertThat(exercise.sets())
-                        .extracting(WorkoutDetailResponse.SetResponse::weight)
+                        .extracting(WorkoutDetailV2Response.SetResponse::weight)
                         .containsExactly(new BigDecimal("60.00"), new BigDecimal("60.00"));
             });
         }
@@ -146,11 +151,12 @@ class WorkoutFacadeTest {
                     .willReturn(List.of(firstSet.getId()));
             WorkoutFixture.heartRate(workout);
 
-            WorkoutDetailResponse response = workoutFacade.getWorkout(owner, workoutId);
+            WorkoutDetailResponse response =
+                    legacyWorkoutFeedFacade.withFeed(owner, workoutFacade.getWorkoutDetail(owner, workoutId));
 
             assertThat(response.calories()).isEqualTo(245);
             assertThat(response.exercises().getFirst().sets())
-                    .extracting(WorkoutDetailResponse.SetResponse::personalRecord)
+                    .extracting(WorkoutDetailV2Response.SetResponse::personalRecord)
                     .containsExactly(true, false);
             assertThat(response.heartRate().maxBpm()).isEqualTo(WorkoutFixture.MAX_BPM);
         }
@@ -161,7 +167,8 @@ class WorkoutFacadeTest {
             workoutExists();
             feedExists(stranger, FeedVisibility.PUBLIC, true, true);
 
-            WorkoutDetailResponse response = workoutFacade.getWorkout(stranger, workoutId);
+            WorkoutDetailResponse response =
+                    legacyWorkoutFeedFacade.withFeed(stranger, workoutFacade.getWorkoutDetail(stranger, workoutId));
 
             assertThat(response.exercises().getFirst().sets()).allSatisfy(set -> {
                 assertThat(set.weight()).isNull();
@@ -177,7 +184,8 @@ class WorkoutFacadeTest {
             feedExists(stranger, FeedVisibility.PUBLIC, false, false);
             WorkoutFixture.heartRate(workout);
 
-            WorkoutDetailResponse response = workoutFacade.getWorkout(stranger, workoutId);
+            WorkoutDetailResponse response =
+                    legacyWorkoutFeedFacade.withFeed(stranger, workoutFacade.getWorkoutDetail(stranger, workoutId));
 
             assertThat(response.heartRate().averageBpm()).isEqualTo(WorkoutFixture.AVERAGE_BPM);
             assertThat(response.heartRate().maxBpm()).isNull();

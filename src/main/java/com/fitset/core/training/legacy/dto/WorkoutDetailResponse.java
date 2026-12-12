@@ -1,24 +1,20 @@
-package com.fitset.core.social.dto;
+package com.fitset.core.training.legacy.dto;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedVisibility;
-import com.fitset.core.training.domain.HeartRateBar;
+import com.fitset.core.social.dto.WorkoutDetailV2Response;
+import com.fitset.core.social.dto.WorkoutDetailV2Response.ExerciseResponse;
+import com.fitset.core.social.dto.WorkoutDetailV2Response.HeartRateResponse;
 import com.fitset.core.training.domain.Workout;
-import com.fitset.core.training.domain.WorkoutExercise;
-import com.fitset.core.training.domain.WorkoutExerciseSet;
-import com.fitset.core.training.domain.WorkoutHeartRate;
 import com.fitset.core.user.domain.UserProfile;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -37,29 +33,6 @@ public record WorkoutDetailResponse(
         List<ExerciseResponse> exercises,
         @Nullable HeartRateResponse heartRate,
         @Nullable FeedResponse feed) {
-
-    public record ExerciseResponse(
-            UUID id,
-            UUID exerciseId,
-            String exerciseName,
-            ExerciseType exerciseType,
-            int sortOrder,
-            List<SetResponse> sets) {}
-
-    public record SetResponse(
-            UUID id,
-            int sortOrder,
-            @Nullable BigDecimal weight,
-            @Nullable Integer reps,
-            @Nullable Integer duration,
-            int rest,
-            @Nullable BigDecimal oneRepMax,
-            boolean personalRecord) {}
-
-    public record HeartRateResponse(
-            int averageBpm, @Nullable Integer maxBpm, List<BarResponse> bars, List<Integer> zoneSeconds) {}
-
-    public record BarResponse(int min, int max) {}
 
     public record FeedResponse(
             UUID id,
@@ -150,73 +123,17 @@ public record WorkoutDetailResponse(
     public record CommentResponse(
             UUID id, AuthorResponse author, String content, long likeCount, boolean likedByMe, Instant createdAt) {}
 
-    public static WorkoutDetailResponse of(
-            Workout workout,
-            List<Exercise> exercises,
-            List<UUID> personalRecordIds,
-            @Nullable BigDecimal bodyWeight,
-            @Nullable WorkoutHeartRate heartRate,
-            @Nullable FeedResponse feed,
-            boolean weightHidden,
-            UUID viewerId) {
-        Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
-        Set<UUID> personalRecordSetIds = Set.copyOf(personalRecordIds);
-
+    public static WorkoutDetailResponse of(WorkoutDetailV2Response detail, @Nullable FeedResponse feed) {
         return new WorkoutDetailResponse(
-                workout.getId(),
-                workout.getRoutineId(),
-                workout.getStartedAt(),
-                workout.getEndedAt(),
-                workout.pause(),
-                workout.getActiveDuration(),
-                bodyWeight == null ? null : workout.calories(bodyWeight),
-                workout.getExercises().stream()
-                        .map(workoutExercise -> toExercise(
-                                workoutExercise,
-                                requireNonNull(exerciseById.get(workoutExercise.getExerciseId())),
-                                personalRecordSetIds,
-                                weightHidden))
-                        .toList(),
-                heartRate == null ? null : toHeartRate(heartRate, viewerId),
+                detail.id(),
+                detail.routineId(),
+                detail.startedAt(),
+                detail.endedAt(),
+                detail.pause(),
+                detail.activeDuration(),
+                detail.calories(),
+                detail.exercises(),
+                detail.heartRate(),
                 feed);
-    }
-
-    private static ExerciseResponse toExercise(
-            WorkoutExercise workoutExercise, Exercise exercise, Set<UUID> personalRecordSetIds, boolean weightHidden) {
-        return new ExerciseResponse(
-                workoutExercise.getId(),
-                exercise.getId(),
-                exercise.getName(),
-                exercise.getExerciseType(),
-                workoutExercise.getSortOrder(),
-                workoutExercise.getSets().stream()
-                        .map(set -> toSet(set, personalRecordSetIds.contains(set.getId()), weightHidden))
-                        .toList());
-    }
-
-    private static SetResponse toSet(WorkoutExerciseSet set, boolean personalRecord, boolean weightHidden) {
-        return new SetResponse(
-                set.getId(),
-                set.getSortOrder(),
-                weightHidden ? null : set.getWeight(),
-                set.getReps(),
-                set.getDuration(),
-                set.getRest(),
-                weightHidden ? null : set.oneRepMax(),
-                personalRecord);
-    }
-
-    private static HeartRateResponse toHeartRate(WorkoutHeartRate heartRate, UUID viewerId) {
-        return new HeartRateResponse(
-                heartRate.getAverageBpm(),
-                heartRate.isMaxBpmHiddenFrom(viewerId) ? null : heartRate.getMaxBpm(),
-                toBars(heartRate.getBars()),
-                heartRate.getZoneSeconds());
-    }
-
-    private static List<BarResponse> toBars(List<HeartRateBar> bars) {
-        return bars.stream()
-                .map(bar -> bar == null ? null : new BarResponse(bar.min(), bar.max()))
-                .toList();
     }
 }

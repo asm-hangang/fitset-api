@@ -1,8 +1,6 @@
 package com.fitset.core.training.controller;
 
-import com.fitset.core.social.dto.WorkoutDetailResponse;
 import com.fitset.core.social.dto.WorkoutDetailV2Response;
-import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.dto.UpdateWorkoutRequest;
 import com.fitset.core.training.dto.WorkoutListResponse;
 import com.fitset.core.training.facade.WorkoutFacade;
@@ -14,13 +12,10 @@ import java.time.YearMonth;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
-import org.springframework.resilience.annotation.Retryable;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -46,25 +41,9 @@ public class WorkoutController {
     }
 
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping("/api/v1/workouts/{workoutId}")
-    public WorkoutDetailResponse getWorkout(@LoginUser UUID loginUserId, @PathVariable UUID workoutId) {
-        return workoutFacade.getWorkout(loginUserId, workoutId);
-    }
-
-    @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v2/workouts/{workoutId}")
     public WorkoutDetailV2Response getWorkoutV2(@LoginUser UUID loginUserId, @PathVariable UUID workoutId) {
         return workoutFacade.getWorkoutV2(loginUserId, workoutId);
-    }
-
-    @Retryable(includes = DataIntegrityViolationException.class, maxRetries = 1, delay = 0)
-    @ResponseStatus(HttpStatus.CREATED)
-    @PostMapping("/api/v1/workouts")
-    public WorkoutDetailResponse createWorkout(
-            @LoginUser UUID loginUserId, @Valid @RequestBody CreateWorkoutRequest request) {
-        UUID workoutId = workoutFacade.createWorkout(loginUserId, request).workoutId();
-
-        return workoutFacade.getWorkout(loginUserId, workoutId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)

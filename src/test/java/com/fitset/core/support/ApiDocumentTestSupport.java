@@ -19,6 +19,7 @@ import com.fitset.core.notification.service.PushService;
 import com.fitset.core.ranking.service.RankingService;
 import com.fitset.core.report.service.ReportService;
 import com.fitset.core.social.facade.FeedFacade;
+import com.fitset.core.social.legacy.facade.LegacyWorkoutFeedFacade;
 import com.fitset.core.social.service.BlockService;
 import com.fitset.core.social.service.CommentService;
 import com.fitset.core.social.service.FeedLikeService;
@@ -123,6 +124,9 @@ public abstract class ApiDocumentTestSupport {
 
     @MockitoBean
     protected WorkoutFacade workoutFacade;
+
+    @MockitoBean
+    protected LegacyWorkoutFeedFacade legacyWorkoutFeedFacade;
 
     @MockitoBean
     protected RoutineService routineService;
