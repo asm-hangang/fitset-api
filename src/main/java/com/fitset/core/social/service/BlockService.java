@@ -36,7 +36,9 @@ public class BlockService {
     @Transactional(readOnly = true)
     public BlockListResponse getBlocks(UUID loginUserId, PageQuery pageQuery) {
         Slice<Block> blocks = blockRepository.findPageByBlockerId(loginUserId, pageQuery.toPageRequest());
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIdsOf(blocks));
+        List<UUID> blockedIds =
+                blocks.getContent().stream().map(Block::getBlockedId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIds);
 
         return BlockListResponse.of(blocks, profiles);
     }
@@ -64,10 +66,6 @@ public class BlockService {
             eventPublisher.publishEvent(new UnfollowedEvent(followerId, followeeId));
             userProfileRepository.addFollowerCount(followeeId, -1);
         }
-    }
-
-    private static List<UUID> blockedIdsOf(Slice<Block> blocks) {
-        return blocks.getContent().stream().map(Block::getBlockedId).toList();
     }
 
     private void verifyUserExists(UUID userId) {

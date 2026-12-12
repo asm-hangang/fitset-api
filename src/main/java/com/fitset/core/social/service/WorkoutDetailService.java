@@ -3,6 +3,7 @@ package com.fitset.core.social.service;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.service.ExerciseService;
 import com.fitset.core.social.domain.SharedWorkout;
+import com.fitset.core.social.dto.SharedWorkoutDetailResponse;
 import com.fitset.core.social.dto.WorkoutDetailV2Response;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.service.WorkoutService;
@@ -28,16 +29,14 @@ public class WorkoutDetailService {
         return load(loginUserId, workoutId).response();
     }
 
-    public record WorkoutDetail(SharedWorkout shared, WorkoutDetailV2Response response) {}
-
-    public WorkoutDetail load(UUID loginUserId, UUID workoutId) {
+    public SharedWorkoutDetailResponse load(UUID loginUserId, UUID workoutId) {
         Workout workout = workoutService.getWorkoutById(workoutId);
         SharedWorkout sharedWorkout = feedService.getSharedWorkout(workout, loginUserId);
         List<Exercise> exercises = exerciseService.getExercisesByIds(workout.exerciseIds());
         List<UUID> personalRecordIds = workoutService.getPersonalRecordIds(workout.getUserId(), workout.exerciseIds());
         BigDecimal bodyWeight = bodyWeightService.findWeightAt(workout.getUserId(), workout.getStartedAt());
 
-        return new WorkoutDetail(
+        return new SharedWorkoutDetailResponse(
                 sharedWorkout,
                 WorkoutDetailV2Response.of(
                         workout,

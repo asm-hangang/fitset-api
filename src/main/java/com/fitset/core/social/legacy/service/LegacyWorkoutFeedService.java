@@ -8,11 +8,11 @@ import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedComments;
 import com.fitset.core.social.domain.SharedWorkout;
+import com.fitset.core.social.dto.SharedWorkoutDetailResponse;
 import com.fitset.core.social.service.CommentService;
 import com.fitset.core.social.service.FeedLikeService;
 import com.fitset.core.social.service.FeedReactionCountService;
 import com.fitset.core.social.service.WorkoutDetailService;
-import com.fitset.core.social.service.WorkoutDetailService.WorkoutDetail;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.legacy.dto.WorkoutDetailResponse;
 import com.fitset.core.user.domain.UserProfile;
@@ -36,7 +36,7 @@ public class LegacyWorkoutFeedService {
     private final CommentService commentService;
 
     public WorkoutDetailResponse getWorkout(UUID loginUserId, UUID workoutId) {
-        WorkoutDetail detail = workoutDetailService.load(loginUserId, workoutId);
+        SharedWorkoutDetailResponse detail = workoutDetailService.load(loginUserId, workoutId);
         SharedWorkout shared = detail.shared();
         return WorkoutDetailResponse.of(detail.response(), feedOf(shared.feed(), shared.workout(), loginUserId));
     }

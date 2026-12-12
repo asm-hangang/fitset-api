@@ -44,7 +44,9 @@ public class RankingService {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
         Slice<UserVolume> volumes = readVolumePage(window, audience, pageQuery);
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(volumeUserIdsOf(volumes));
+        List<UUID> userIds =
+                volumes.getContent().stream().map(UserVolume::userId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return WorkoutVolumeRankingResponse.of(volumes, profiles, pageQuery.firstRank());
     }
@@ -63,7 +65,9 @@ public class RankingService {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
         Slice<UserDuration> durations = readDurationPage(window, audience, pageQuery);
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(durationUserIdsOf(durations));
+        List<UUID> userIds =
+                durations.getContent().stream().map(UserDuration::userId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return WorkoutDurationRankingResponse.of(durations, profiles, pageQuery.firstRank());
     }
@@ -168,13 +172,5 @@ public class RankingService {
 
         redisRankingBoardCache.replaceAll(RankingBoard.WORKOUT_VOLUME, window, volumeEntries);
         redisRankingBoardCache.replaceAll(RankingBoard.WORKOUT_DURATION, window, durationEntries);
-    }
-
-    private static List<UUID> volumeUserIdsOf(Slice<UserVolume> volumes) {
-        return volumes.getContent().stream().map(UserVolume::userId).toList();
-    }
-
-    private static List<UUID> durationUserIdsOf(Slice<UserDuration> durations) {
-        return durations.getContent().stream().map(UserDuration::userId).toList();
     }
 }
