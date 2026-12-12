@@ -31,6 +31,12 @@ class RedisFeedReactionCountStoreTest {
     private final UUID feed = UUID.randomUUID();
     private final UUID other = UUID.randomUUID();
 
+    private List<FeedReactionCount> readPending() {
+        try (var batch = redisFeedReactionCountStore.beginFlush().orElseThrow()) {
+            return batch.items();
+        }
+    }
+
     @BeforeEach
     void clear() {
         redisTemplate.delete(List.of(
@@ -64,7 +70,7 @@ class RedisFeedReactionCountStoreTest {
                 like.get();
                 comment.get();
             }
-            assertThat(store.startFlush()).containsExactly(new FeedReactionCount(feed, 11, 4));
+            assertThat(readPending()).containsExactly(new FeedReactionCount(feed, 11, 4));
             assertThat(store.claimTouched(store.lock().orElseThrow(), 10)).containsExactly(feed);
         }
 
@@ -91,10 +97,10 @@ class RedisFeedReactionCountStoreTest {
         void addsOnlyOnHit() {
             var store = redisFeedReactionCountStore;
             assertThat(store.addIfCached(feed, FeedReaction.LIKE, 1)).isFalse();
-            assertThat(store.startFlush()).isEmpty();
+            assertThat(readPending()).isEmpty();
             store.saveAllIfAbsent(List.of(new FeedReactionCount(feed, 5, 3)));
             assertThat(store.addIfCached(feed, FeedReaction.COMMENT, -1)).isTrue();
-            assertThat(store.startFlush()).containsExactly(new FeedReactionCount(feed, 5, 2));
+            assertThat(readPending()).containsExactly(new FeedReactionCount(feed, 5, 2));
             assertThat(store.claimTouched(store.lock().orElseThrow(), 1)).containsExactly(feed);
         }
 
@@ -155,36 +161,38 @@ class RedisFeedReactionCountStoreTest {
             redisFeedReactionCountStore.add(new FeedReactionCount(feed, 10, 0), FeedReaction.LIKE, 2);
             redisFeedReactionCountStore.saveAllIfAbsent(List.of(new FeedReactionCount(other, 7, 2)));
 
-            List<FeedReactionCount> flushing = redisFeedReactionCountStore.startFlush();
+            List<FeedReactionCount> flushing = readPending();
             redisFeedReactionCountStore.add(new FeedReactionCount(other, 7, 2), FeedReaction.COMMENT, 1);
-            redisFeedReactionCountStore.finishFlush(
-                    redisFeedReactionCountStore.lock().orElseThrow());
+            try (var batch = redisFeedReactionCountStore.beginFlush().orElseThrow()) {
+                batch.complete();
+            }
 
             assertThat(flushing).containsExactly(new FeedReactionCount(feed, 12, 0));
-            assertThat(redisFeedReactionCountStore.startFlush()).containsExactly(new FeedReactionCount(other, 7, 3));
+            assertThat(readPending()).containsExactly(new FeedReactionCount(other, 7, 3));
         }
 
         @Test
         @DisplayName("지난 반영의 정리가 안 됐으면 새로 옮기지 않고 남은 피드를 지금 수로 다시 돌려준다")
         void retriesUnfinishedFlush() {
             redisFeedReactionCountStore.add(new FeedReactionCount(feed, 0, 0), FeedReaction.LIKE, 2);
-            redisFeedReactionCountStore.startFlush();
+            readPending();
             redisFeedReactionCountStore.add(new FeedReactionCount(feed, 0, 0), FeedReaction.LIKE, 1);
             redisFeedReactionCountStore.add(new FeedReactionCount(other, 0, 0), FeedReaction.LIKE, 1);
 
-            List<FeedReactionCount> retried = redisFeedReactionCountStore.startFlush();
-            redisFeedReactionCountStore.finishFlush(
-                    redisFeedReactionCountStore.lock().orElseThrow());
+            List<FeedReactionCount> retried = readPending();
+            try (var batch = redisFeedReactionCountStore.beginFlush().orElseThrow()) {
+                batch.complete();
+            }
 
             assertThat(retried).containsExactly(new FeedReactionCount(feed, 3, 0));
-            assertThat(redisFeedReactionCountStore.startFlush())
+            assertThat(readPending())
                     .containsExactlyInAnyOrder(new FeedReactionCount(feed, 3, 0), new FeedReactionCount(other, 1, 0));
         }
 
         @Test
         @DisplayName("수가 바뀐 피드가 없으면 반영할 것이 없다")
         void emptyWhenNothingDirty() {
-            assertThat(redisFeedReactionCountStore.startFlush()).isEmpty();
+            assertThat(readPending()).isEmpty();
         }
 
         @Test
@@ -194,7 +202,7 @@ class RedisFeedReactionCountStoreTest {
             redisFeedReactionCountStore.add(new FeedReactionCount(other, 0, 0), FeedReaction.LIKE, 1);
             redisFeedReactionCountStore.deleteAllByFeedIdIn(List.of(other));
 
-            assertThat(redisFeedReactionCountStore.startFlush()).containsExactly(new FeedReactionCount(feed, 1, 0));
+            assertThat(readPending()).containsExactly(new FeedReactionCount(feed, 1, 0));
         }
     }
 
@@ -202,12 +210,26 @@ class RedisFeedReactionCountStoreTest {
     @DisplayName("락과 보정 대상을 다룰 때")
     class LockAndTouched {
         @Test
+        @DisplayName("반영 목록을 읽지 못해도 락이 남지 않는다")
+        void releasesAfterReadFailure() {
+            String key = "feed-reaction:{dirty}:flushing";
+            redisTemplate.opsForValue().set(key, "invalid");
+            try {
+                org.assertj.core.api.Assertions.assertThatThrownBy(redisFeedReactionCountStore::beginFlush)
+                        .isInstanceOf(org.springframework.dao.DataAccessException.class);
+                assertThat(redisTemplate.hasKey("feed-reaction:lock")).isFalse();
+            } finally {
+                redisTemplate.delete(key);
+            }
+        }
+
+        @Test
         @DisplayName("만료된 작업은 후속 작업의 락과 반영 목록을 지우지 못한다")
         void rejectsExpiredOwner() {
             var store = redisFeedReactionCountStore;
             store.add(new FeedReactionCount(feed, 1, 0), FeedReaction.LIKE, 1);
             String old = store.lock().orElseThrow();
-            var pending = store.startFlush();
+            var pending = store.startFlush(old);
             redisTemplate.delete("feed-reaction:lock");
             String current = store.lock().orElseThrow();
             org.assertj.core.api.Assertions.assertThatThrownBy(() -> store.finishFlush(old))
@@ -216,7 +238,7 @@ class RedisFeedReactionCountStoreTest {
             store.verifyOwnership(current);
             org.assertj.core.api.Assertions.assertThatThrownBy(() -> store.verifyOwnership(old))
                     .isInstanceOf(IllegalStateException.class);
-            assertThat(store.startFlush()).isEqualTo(pending).isNotEmpty();
+            assertThat(store.startFlush(current)).isEqualTo(pending).isNotEmpty();
         }
 
         @Test
