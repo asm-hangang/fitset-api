@@ -17,11 +17,8 @@ class RoutinesTest {
         UUID owner = UUID.randomUUID();
         UUID bench = UUID.randomUUID();
         UUID squat = UUID.randomUUID();
-        Routine chestDay = RoutineFixture.routine(owner, "가슴");
-        chestDay.addExercise(bench);
-        Routine fullBody = RoutineFixture.routine(owner, "전신");
-        fullBody.addExercise(bench);
-        fullBody.addExercise(squat);
+        Routine chestDay = RoutineFixture.routineWithExercises(owner, "가슴", List.of(bench));
+        Routine fullBody = RoutineFixture.routineWithExercises(owner, "전신", List.of(bench, squat));
 
         assertThat(new Routines(List.of(chestDay, fullBody)).exerciseIds()).containsExactlyInAnyOrder(bench, squat);
     }

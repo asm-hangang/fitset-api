@@ -58,16 +58,12 @@ public class Routine extends BaseEntity {
     @BatchSize(size = 100)
     private final List<RoutineExercise> exercises = new ArrayList<>();
 
-    public Routine(UUID userId, UUID clientId, String name, boolean aiGenerated) {
+    public Routine(UUID userId, UUID clientId, String name, boolean aiGenerated, List<RoutineExercise.Spec> exercises) {
         verifyName(name);
         this.userId = userId;
         this.clientId = clientId;
         this.name = name;
         this.aiGenerated = aiGenerated;
-    }
-
-    public Routine(UUID userId, UUID clientId, String name, boolean aiGenerated, List<RoutineExercise.Spec> exercises) {
-        this(userId, clientId, name, aiGenerated);
         replaceExercises(exercises);
     }
 
@@ -121,16 +117,6 @@ public class Routine extends BaseEntity {
         }
         exercises.clear();
         exercises.addAll(updated);
-    }
-
-    public RoutineExercise addExercise(UUID exerciseId) {
-        if (exercises.size() >= MAX_EXERCISES) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
-        RoutineExercise exercise = new RoutineExercise(this, exerciseId, exercises.size());
-        exercises.add(exercise);
-
-        return exercise;
     }
 
     public Set<UUID> exerciseIds() {

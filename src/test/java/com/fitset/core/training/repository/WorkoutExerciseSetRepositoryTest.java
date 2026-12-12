@@ -7,6 +7,7 @@ import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.core.training.domain.ExerciseLoad;
 import com.fitset.core.training.domain.RecoveryWindow;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutExercise;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import java.math.BigDecimal;
@@ -125,9 +126,11 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
                     null,
                     Instant.parse("2026-09-19T09:00:00Z"),
                     Instant.parse("2026-09-19T10:05:00Z"),
-                    3600);
-            workout.addExercise(exercise.getId())
-                    .addSet(exercise.getExerciseType(), new BigDecimal(weight), reps, null, 60);
+                    3600,
+                    List.of(new WorkoutExercise.Spec(
+                            exercise.getId(),
+                            exercise.getExerciseType(),
+                            List.of(new WorkoutExercise.SetSpec(new BigDecimal(weight), reps, null, 60)))));
             return workoutRepository.save(workout);
         }
 

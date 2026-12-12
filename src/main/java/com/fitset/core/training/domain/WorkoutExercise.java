@@ -52,48 +52,21 @@ public class WorkoutExercise extends BaseEntity {
 
     public record Spec(UUID exerciseId, ExerciseType exerciseType, List<SetSpec> sets) {
         public Spec {
-            if (sets.isEmpty()) throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+            if (sets.isEmpty() || sets.size() > MAX_SETS) {
+                throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+            }
             sets = List.copyOf(sets);
         }
     }
 
     WorkoutExercise(Workout workout, Spec spec, int sortOrder) {
-        this(workout, spec.exerciseId(), sortOrder);
-        for (SetSpec set : spec.sets()) {
-            appendSet(spec.exerciseType(), set.weight(), set.reps(), set.duration(), set.rest());
-        }
-    }
-
-    WorkoutExercise(Workout workout, UUID exerciseId, int sortOrder) {
         this.workout = workout;
-        this.exerciseId = exerciseId;
+        this.exerciseId = spec.exerciseId();
         this.sortOrder = sortOrder;
-    }
-
-    public WorkoutExerciseSet addSet(
-            ExerciseType exerciseType,
-            @Nullable BigDecimal weight,
-            @Nullable Integer reps,
-            @Nullable Integer duration,
-            int rest) {
-        WorkoutExerciseSet set = appendSet(exerciseType, weight, reps, duration, rest);
-        workout.addVolume(set.volume());
-        return set;
-    }
-
-    private WorkoutExerciseSet appendSet(
-            ExerciseType exerciseType,
-            @Nullable BigDecimal weight,
-            @Nullable Integer reps,
-            @Nullable Integer duration,
-            int rest) {
-        if (sets.size() >= MAX_SETS) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        for (SetSpec set : spec.sets()) {
+            sets.add(new WorkoutExerciseSet(
+                    this, sets.size(), spec.exerciseType(), set.weight(), set.reps(), set.duration(), set.rest()));
         }
-        WorkoutExerciseSet set = new WorkoutExerciseSet(this, sets.size(), exerciseType, weight, reps, duration, rest);
-        sets.add(set);
-
-        return set;
     }
 
     public List<WorkoutExerciseSet> getSets() {

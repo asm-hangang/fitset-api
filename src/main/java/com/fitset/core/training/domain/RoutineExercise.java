@@ -50,32 +50,20 @@ public class RoutineExercise extends BaseEntity {
 
     public record Spec(UUID exerciseId, List<SetSpec> sets) {
         public Spec {
-            if (sets.isEmpty()) throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+            if (sets.isEmpty() || sets.size() > MAX_SETS) {
+                throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+            }
             sets = List.copyOf(sets);
         }
     }
 
     RoutineExercise(Routine routine, Spec spec, int sortOrder) {
-        this(routine, spec.exerciseId(), sortOrder);
-        for (SetSpec set : spec.sets()) {
-            addSet(set.defaultWeight(), set.targetReps(), set.targetDuration());
-        }
-    }
-
-    RoutineExercise(Routine routine, UUID exerciseId, int sortOrder) {
         this.routine = routine;
-        this.exerciseId = exerciseId;
+        this.exerciseId = spec.exerciseId();
         this.sortOrder = sortOrder;
-    }
-
-    public RoutineSet addSet(BigDecimal defaultWeight, int targetReps, int targetDuration) {
-        if (sets.size() >= MAX_SETS) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        for (SetSpec set : spec.sets()) {
+            sets.add(new RoutineSet(this, sets.size(), set.defaultWeight(), set.targetReps(), set.targetDuration()));
         }
-        RoutineSet set = new RoutineSet(this, sets.size(), defaultWeight, targetReps, targetDuration);
-        sets.add(set);
-
-        return set;
     }
 
     public List<RoutineSet> getSets() {

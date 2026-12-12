@@ -1,6 +1,7 @@
 package com.fitset.fixture.training;
 
 import com.fitset.core.training.domain.Routine;
+import com.fitset.core.training.domain.RoutineExercise;
 import com.fitset.core.training.dto.CreateRoutineRequest;
 import com.fitset.core.training.dto.RoutineExerciseRequest;
 import java.math.BigDecimal;
@@ -15,7 +16,17 @@ public final class RoutineFixture {
     private RoutineFixture() {}
 
     public static Routine routine(UUID userId, String name) {
-        return new Routine(userId, UUID.randomUUID(), name, false);
+        return routineWithExercises(userId, name, List.of(UUID.randomUUID()));
+    }
+
+    public static Routine routineWithExercises(UUID userId, String name, List<UUID> ids) {
+        var sets = List.of(new RoutineExercise.SetSpec(BigDecimal.TEN, 10, 0));
+        return new Routine(
+                userId,
+                UUID.randomUUID(),
+                name,
+                false,
+                ids.stream().map(id -> new RoutineExercise.Spec(id, sets)).toList());
     }
 
     public static CreateRoutineRequest chestTemplateRequest(UUID exerciseId) {
