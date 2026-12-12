@@ -78,13 +78,11 @@ public class Notification extends BaseEntity {
         return readAt != null;
     }
 
-    public void verifyRecipient(UUID userId) {
+    public void readBy(UUID userId, Instant now) {
         if (!recipientId.equals(userId)) {
             throw new FitsetClientErrorException(ClientErrorCode.NOTIFICATION_FORBIDDEN);
         }
-    }
 
-    public void read(Instant now) {
         if (readAt == null) {
             readAt = now;
         }

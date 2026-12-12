@@ -16,7 +16,7 @@ import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class NotificationService {
 
+    private final Clock clock;
     private final NotificationRepository notificationRepository;
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
@@ -57,14 +58,12 @@ public class NotificationService {
     @Transactional
     public void readNotification(UUID loginUserId, UUID notificationId) {
         Notification notification = requireNotification(notificationId);
-        notification.verifyRecipient(loginUserId);
-
-        notification.read(Instant.now());
+        notification.readBy(loginUserId, clock.instant());
     }
 
     @Transactional
     public void readAllNotifications(UUID loginUserId) {
-        notificationRepository.readAllByRecipientId(loginUserId, Instant.now());
+        notificationRepository.readAllByRecipientId(loginUserId, clock.instant());
     }
 
     @Transactional

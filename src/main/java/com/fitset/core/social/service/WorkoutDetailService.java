@@ -10,6 +10,7 @@ import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.service.BodyWeightService;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,26 +27,19 @@ public class WorkoutDetailService {
     private final FeedService feedService;
 
     public WorkoutDetailV2Response getWorkoutV2(UUID loginUserId, UUID workoutId) {
-        return load(loginUserId, workoutId).response();
+        return getSharedWorkoutDetail(loginUserId, workoutId).response();
     }
 
-    public SharedWorkoutDetailResponse load(UUID loginUserId, UUID workoutId) {
+    public SharedWorkoutDetailResponse getSharedWorkoutDetail(UUID loginUserId, UUID workoutId) {
         Workout workout = workoutService.getWorkoutById(workoutId);
         SharedWorkout sharedWorkout = feedService.getSharedWorkout(workout, loginUserId);
-        List<Exercise> exercises = exerciseService.getExercisesByIds(workout.exerciseIds());
-        List<UUID> personalRecordIds = workoutService.getPersonalRecordIds(workout.getUserId(), workout.exerciseIds());
+        Set<UUID> exerciseIds = workout.exerciseIds();
+        List<Exercise> exercises = exerciseService.getExercisesByIds(exerciseIds);
+        List<UUID> personalRecordIds = workoutService.getPersonalRecordIds(workout.getUserId(), exerciseIds);
         BigDecimal bodyWeight = bodyWeightService.findWeightAt(workout.getUserId(), workout.getStartedAt());
 
         return new SharedWorkoutDetailResponse(
                 sharedWorkout,
-                WorkoutDetailV2Response.of(
-                        workout,
-                        exercises,
-                        personalRecordIds,
-                        bodyWeight,
-                        sharedWorkout.heartRateVisibleTo(loginUserId),
-                        sharedWorkout.feedId(),
-                        sharedWorkout.isWeightHiddenFrom(loginUserId),
-                        loginUserId));
+                WorkoutDetailV2Response.of(sharedWorkout, exercises, personalRecordIds, bodyWeight, loginUserId));
     }
 }
