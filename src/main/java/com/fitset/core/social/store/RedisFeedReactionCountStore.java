@@ -4,11 +4,14 @@ import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.domain.FeedReactionCount;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisCallback;
@@ -18,7 +21,10 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class RedisFeedReactionCountStore {
+public class RedisFeedReactionCountStore implements FeedReactionCountStore {
+    private static final int RECONCILE_CHUNK_SIZE = 500;
+    private static final int LOCK_ATTEMPTS = 100;
+    private static final Duration LOCK_RETRY_INTERVAL = Duration.ofMillis(100);
 
     private static final String COUNT_KEY_PREFIX = "feed-reaction:count:";
     private static final String DIRTY_KEY = "feed-reaction:{dirty}:pending";
@@ -61,6 +67,7 @@ public class RedisFeedReactionCountStore {
 
     private final StringRedisTemplate redisTemplate;
 
+    @Override
     public boolean addIfCached(UUID feedId, FeedReaction reaction, long delta) {
         return Long.valueOf(1)
                 .equals(redisTemplate.execute(
@@ -72,6 +79,7 @@ public class RedisFeedReactionCountStore {
                         feedId.toString()));
     }
 
+    @Override
     public void add(FeedReactionCount persisted, FeedReaction reaction, long delta) {
         UUID feedId = persisted.feedId();
         redisTemplate.execute(
@@ -90,6 +98,7 @@ public class RedisFeedReactionCountStore {
     }
 
     @SuppressWarnings("NullAway")
+    @Override
     public void saveAllIfAbsent(Collection<FeedReactionCount> counts) {
         redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
             counts.forEach(count -> {
@@ -105,6 +114,7 @@ public class RedisFeedReactionCountStore {
     }
 
     @SuppressWarnings("NullAway")
+    @Override
     public List<FeedReactionCount> findAllByFeedIdIn(Collection<UUID> feedIds) {
         List<UUID> ids = List.copyOf(feedIds);
         List<Object> values = redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
@@ -122,25 +132,34 @@ public class RedisFeedReactionCountStore {
                 .toList();
     }
 
-    public void deleteAllByFeedIdIn(Collection<UUID> feedIds) {
+    void deleteAllByFeedIdIn(Collection<UUID> feedIds) {
         redisTemplate.delete(
                 feedIds.stream().map(RedisFeedReactionCountStore::keyOf).toList());
     }
 
-    public Optional<String> lock() {
+    Optional<String> lock() {
         String token = UUID.randomUUID().toString();
         Boolean locked = redisTemplate.opsForValue().setIfAbsent(LOCK_KEY, token, LOCK_TTL);
         return Boolean.TRUE.equals(locked) ? Optional.of(token) : Optional.empty();
     }
 
-    public void unlock(String token) {
+    void unlock(String token) {
         redisTemplate.execute(UNLOCK, List.of(LOCK_KEY), token);
     }
 
-    public List<FeedReactionCount> startFlush() {
-        if (Boolean.TRUE.equals(redisTemplate.hasKey(DIRTY_KEY))) {
-            redisTemplate.renameIfAbsent(DIRTY_KEY, FLUSHING_KEY);
-        }
+    private static final RedisScript<Long> START_FLUSH = RedisScript.of(
+            """
+            if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+            if redis.call('EXISTS', KEYS[2]) == 1 then
+                redis.call('RENAMENX', KEYS[2], KEYS[3])
+            end
+            return 1
+            """,
+            Long.class);
+
+    List<FeedReactionCount> startFlush(String token) {
+        requireOwner(Long.valueOf(1)
+                .equals(redisTemplate.execute(START_FLUSH, List.of(LOCK_KEY, DIRTY_KEY, FLUSHING_KEY), token)));
         Set<String> feedIds = redisTemplate.opsForSet().members(FLUSHING_KEY);
         if (feedIds == null) {
             return List.of();
@@ -182,7 +201,7 @@ public class RedisFeedReactionCountStore {
             """,
             Long.class);
 
-    public void verifyOwnership(String token) {
+    void verifyOwnership(String token) {
         requireOwner(token.equals(redisTemplate.opsForValue().get(LOCK_KEY)));
     }
 
@@ -192,12 +211,12 @@ public class RedisFeedReactionCountStore {
         }
     }
 
-    public void finishFlush(String token) {
+    void finishFlush(String token) {
         requireOwner(
                 Long.valueOf(1).equals(redisTemplate.execute(FINISH_FLUSH, List.of(LOCK_KEY, FLUSHING_KEY), token)));
     }
 
-    public List<UUID> claimTouched(String token, int count) {
+    List<UUID> claimTouched(String token, int count) {
         requireOwner(Long.valueOf(1)
                 .equals(redisTemplate.execute(
                         CLAIM, List.of(LOCK_KEY, TOUCHED_KEY, RECONCILING_KEY), token, Integer.toString(count))));
@@ -208,9 +227,9 @@ public class RedisFeedReactionCountStore {
         return members.stream().map(UUID::fromString).toList();
     }
 
-    public void finishReconcile(String token, List<UUID> feedIds) {
-        List<String> keys = new java.util.ArrayList<>(List.of(LOCK_KEY, RECONCILING_KEY, TOUCHED_KEY));
-        List<String> args = new java.util.ArrayList<>(List.of(token));
+    void finishReconcile(String token, List<UUID> feedIds) {
+        List<String> keys = new ArrayList<>(List.of(LOCK_KEY, RECONCILING_KEY, TOUCHED_KEY));
+        List<String> args = new ArrayList<>(List.of(token));
         for (UUID id : feedIds) {
             keys.add(keyOf(id));
             args.add(id.toString());
@@ -218,6 +237,7 @@ public class RedisFeedReactionCountStore {
         requireOwner(Long.valueOf(1).equals(redisTemplate.execute(FINISH_RECONCILE, keys, args.toArray())));
     }
 
+    @Override
     public void touchAll(Collection<UUID> feedIds) {
         if (feedIds.isEmpty()) {
             return;
@@ -225,6 +245,73 @@ public class RedisFeedReactionCountStore {
         redisTemplate
                 .opsForSet()
                 .add(TOUCHED_KEY, feedIds.stream().map(UUID::toString).toArray(String[]::new));
+    }
+
+    @Override
+    public Optional<Batch<FeedReactionCount>> beginFlush() {
+        return lock().map(token -> openBatch(token, () -> startFlush(token), items -> finishFlush(token)));
+    }
+
+    @Override
+    public Batch<UUID> beginReconcile() {
+        String token = waitForLock();
+        return openBatch(token, () -> claimTouched(token, RECONCILE_CHUNK_SIZE), ids -> finishReconcile(token, ids));
+    }
+
+    private <T> Batch<T> openBatch(String token, Supplier<List<T>> load, Consumer<List<T>> finish) {
+        try {
+            return new RedisBatch<>(token, load.get(), finish);
+        } catch (RuntimeException e) {
+            unlock(token);
+            throw e;
+        }
+    }
+
+    @RequiredArgsConstructor
+    private final class RedisBatch<T> implements Batch<T> {
+        private final String token;
+        private final List<T> items;
+        private final Consumer<List<T>> finish;
+
+        @Override
+        public List<T> items() {
+            return items;
+        }
+
+        @Override
+        public void verifyOwnership() {
+            RedisFeedReactionCountStore.this.verifyOwnership(token);
+        }
+
+        @Override
+        public void complete() {
+            finish.accept(items);
+        }
+
+        @Override
+        public void close() {
+            unlock(token);
+        }
+    }
+
+    private String waitForLock() {
+        for (int attempt = 0; attempt < LOCK_ATTEMPTS; attempt++) {
+            String lockToken = lock().orElse(null);
+            if (lockToken != null) {
+                return lockToken;
+            }
+            sleep(LOCK_RETRY_INTERVAL);
+        }
+        throw new IllegalStateException("반응 수 보정 락 획득 실패");
+    }
+
+    private static void sleep(Duration duration) {
+        try {
+            Thread.sleep(duration);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("반응 수 보정 락 획득 실패");
+        }
     }
 
     private static FeedReactionCount toCount(UUID feedId, List<?> values) {

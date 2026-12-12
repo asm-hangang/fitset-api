@@ -140,10 +140,12 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     void flushIsIdempotentAfterCleanupFailure() throws Exception {
         // given
         like(fan);
-        redisFeedReactionCountStore
-                .startFlush()
-                .forEach(count -> transactionTemplate.executeWithoutResult(status ->
-                        feedRepository.updateReactionCounts(count.feedId(), count.likeCount(), count.commentCount())));
+        try (var batch = redisFeedReactionCountStore.beginFlush().orElseThrow()) {
+            batch.items()
+                    .forEach(count ->
+                            transactionTemplate.executeWithoutResult(status -> feedRepository.updateReactionCounts(
+                                    count.feedId(), count.likeCount(), count.commentCount())));
+        }
         like(other);
 
         // when
