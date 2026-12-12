@@ -1,4 +1,4 @@
-package com.fitset.core.social.repository;
+package com.fitset.core.social.store;
 
 import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.domain.FeedReactionCount;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class FeedReactionCountRedisRepository {
+public class RedisFeedReactionCountStore {
 
     private static final String COUNT_KEY_PREFIX = "feed-reaction:count:";
     private static final String DIRTY_KEY = "feed-reaction:{dirty}:pending";
@@ -89,7 +89,7 @@ public class FeedReactionCountRedisRepository {
 
     public void deleteAllByFeedIdIn(Collection<UUID> feedIds) {
         redisTemplate.delete(
-                feedIds.stream().map(FeedReactionCountRedisRepository::keyOf).toList());
+                feedIds.stream().map(RedisFeedReactionCountStore::keyOf).toList());
     }
 
     public Optional<String> lock() {

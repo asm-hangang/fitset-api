@@ -27,7 +27,9 @@
 | `dto/` | `{동작}{대상}Request`·`…Response` record |
 | `listener/` | `{대상}EventListener` |
 | `domain/` | JPA 엔티티·enum·값 객체·집계 결과를 담는 작은 record |
-| `repository/` | JPA·QueryDSL(`XxxQueryDslRepository`)·Redis(`XxxRedisRepository`) 리포지토리 |
+| `repository/` | JPA·QueryDSL(`XxxQueryDslRepository`) 리포지토리 |
+| `cache/` | 원본에서 다시 만들 수 있는 조회 캐시(`RedisXxxCache`) |
+| `store/` | 선점·집계처럼 작업 상태를 유지하는 저장소(`RedisXxxStore`) |
 | `event/` | 이 도메인이 발행하는 이벤트 record(`{대상}{과거분사}Event`) |
 | `infra/` | 이 도메인만 쓰는 외부 연동(SDK·외부 API 호출)과 그 설정·프로퍼티 record. 이름 접미어 규칙은 없다(`KakaoTokenVerifier`·`FcmClient`·`ModelUrlSigner`·`FeedFanOutQueue`) |
 
@@ -71,7 +73,7 @@ core/training/
 
 - **도메인을 먼저 나누고, 그 아래는 계층으로 나눈다.** 한 기능의 컨트롤러·서비스·DTO·리스너·엔티티가 `core/{도메인}/` 한 곳에 모여, 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않는다. 도메인 이름은 API 리소스·에러 코드와 같은 말을 쓴다(`/routines`·`ROUTINE_*` → `core.training`).
 - **도메인은 한 단계뿐이다.** `core/` 의 도메인은 바운디드 컨텍스트 아홉이고, 그 아래를 `feed/like`·`training/workout` 같은 하위 도메인으로 다시 나누지 않는다([결정 기록](decisions/2026-11-28-package-structure.md)). 한 도메인에 서비스가 여럿이면 `service/` 에 나란히 둔다(`social/service/` 의 `FeedService`·`FeedLikeService`·`CommentService` …). 컨텍스트 사이 의존 규칙(`BoundedContextArchitectureTest`, 컨트롤러·DTO 에서 나가는 의존은 진입점이라 제외한다)이 이 아홉 단위로 걸린다.
-- **계층 폴더는 클래스 이름의 접미어를 따른다.** `{대상}Controller` 는 `controller/`, `{대상}Service` 는 `service/`, `{대상}Repository` 는 `repository/`, `{대상}Event` 는 `event/`, `{대상}EventListener` 는 `listener/`, `Request`·`Response` 는 `dto/`, 외부 기술을 감싼 클래스는 `infra/`, 나머지 엔티티·enum·값 객체는 `domain/` 이다. `mapper/`·`usecase/`·`component/` 폴더와 `service/` 안의 `@Component` 보조 클래스(Reader·Remover 등)는 두지 않는다. 이름과 위치가 맞지 않으면 `LayerArchitectureTest` 가 빌드를 막는다.
+- **계층 폴더는 클래스 이름의 접미어를 따른다.** `{대상}Controller` 는 `controller/`, `{대상}Service` 는 `service/`, `{대상}Repository` 는 `repository/`, `{대상}Cache` 는 `cache/`, `{대상}Store` 는 `store/`, `{대상}Event` 는 `event/`, `{대상}EventListener` 는 `listener/`, `Request`·`Response` 는 `dto/`, 외부 기술을 감싼 클래스는 `infra/`, 나머지 엔티티·enum·값 객체는 `domain/` 이다. `mapper/`·`usecase/`·`component/` 폴더와 `service/` 안의 `@Component` 보조 클래스(Reader·Remover 등)는 두지 않는다. 이름과 위치가 맞지 않으면 `LayerArchitectureTest` 가 빌드를 막는다.
 - **컨트롤러·리스너·DTO 는 주 도메인에 둔다.** 리스너는 받는 이벤트가 아니라 위임하는 서비스를 따른다 — `NotificationEventListener` 는 소셜 이벤트를 받지만 `NotificationService` 에 위임하므로 `core/notification/listener/` 에 있다. 서비스가 같은 도메인의 `dto/` 를 import 하는 것은 허용한다 — DTO 가 자기 변환을 가지므로 흐름만 남는다.
 - **관리자 쪽은 `admin/{도메인}/` 에 둔다.** 관리자 컨트롤러·서비스·관리자 전용 엔티티·리포지토리·DTO 를 `admin/` 아래 도메인별 계층 폴더로 둔다. 도메인 이름은 `core/` 와 같은 말을 쓰고(`AdminContentService` → `admin/social`, `AdminAppConfigService` → `admin/app`), 지표(대시보드·운동·사용자·소셜·앱 이용)는 관리자에만 있는 `admin/metrics` 다. 관리자 서비스(`Admin{대상}Service`)는 필요한 `admin`·`core` 도메인의 리포지토리를 직접 주입해 여러 도메인을 합치는 관리자 흐름을 조립한다(`AdminUserService`, `AdminContentService`). `core/` 는 `admin/` 을 참조하지 않는다. `admin/` 밖에서 관리자 서비스를 부르는 곳은 접속기록 인터셉터(`AdminAccessLogInterceptor` → `AdminAccessLogService`)뿐이고, cron 진입점 `InternalReportController` 는 `admin/report/controller/` 에 있다. 컨트롤러는 필요한 서비스를 주입해 위임만 한다.
 - 사용자와 관리자 API의 응답은 각각 정의한다. 피드와 댓글의 연쇄 삭제처럼 순서와 이벤트가 같은 작업은 소유 서비스에 위임한다.
@@ -99,14 +101,14 @@ core/training/
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다.**
 - **`@Configuration`은 외부 라이브러리 객체를 만들거나 프로퍼티 record 를 등록할 때만 둔다**(`OAuthClientConfig`의 `RestClient`, `QuerydslConfig` 의 `JPAQueryFactory`, `TestLoginConfig` 의 `TestLoginProperties`).
 
-**참조는 계층 순서로만 흐른다** — `XxxController` → `XxxService` → `XxxRepository`·`XxxClient`.
+**참조는 계층 순서로만 흐른다** — `XxxController` → `XxxService` → `XxxRepository`·`XxxCache`·`XxxStore`·`XxxClient`.
 
 | 계층 | 자리 | 이름 | 책임 |
 | --- | --- | --- | --- |
 | Presentation | `@RestController` | `{대상}Controller` | HTTP ↔ `Request`/`Response` · 입력 데이터 유효성 검증 · 서비스 위임 |
 | Service | `@Service` | `{대상}Service` | 리포지토리·클라이언트를 다루는 흐름 · 교차 도메인 조합 · 트랜잭션 경계 |
 | DTO | `dto/` record | `{동작}{대상}Request` · `{대상}Response` | 바깥과 주고받는 형태와 그 변환(`toXxx`·`from`·`of`) |
-| Repository · Client | 스프링 데이터 · `@Repository` · 클라이언트 | `XxxRepository` · `XxxClient` | 자원 접근 — DB · Redis · 외부 공급자 |
+| Repository · Cache · Store · Client | 스프링 데이터 · `@Repository` · 클라이언트 | `XxxRepository` · `XxxCache` · `XxxStore` · `XxxClient` | 자원 접근 — DB · Redis · 외부 공급자 |
 | Domain | `@Entity` | `domain/` | 비즈니스 규칙 · 불변식 |
 
 - **서비스는 리포지토리·클라이언트를 직접 주입한다.** 다른 도메인의 데이터가 필요하면 그 도메인의 리포지토리를 주입해 서비스 안에서 조합한다(`RoutineService` → `ExerciseRepository`, `MemberService` → `UserProfileRepository`·`WorkoutRepository`). 컨텍스트 사이 의존 방향은 `BoundedContextArchitectureTest` 가 강제한다.
@@ -360,7 +362,7 @@ public class Routine extends BaseEntity {
   - **`Tuple` 을 밖으로 내보내지 않는다.** 조회하는 쪽에서 `Projections.constructor` 로 값 타입에 바로 담는다.
 - **규칙**
   - 인터페이스명 `XxxRepository`, DAO 는 `XxxDao`(`@Repository`).
-  - **Redis 를 쓰는 저장소는 `XxxRedisRepository`**(`FeedCardRedisRepository`·`FeedTimelineRedisRepository`·`RankingBoardRedisRepository`·`NicknameReservationRedisRepository`). JPA 리포지토리와 이름만으로 갈린다 — 트랜잭션에 묶이지 않고, 휘발하거나 장애일 수 있어 부르는 쪽에 대체 경로가 필요한지 이름에서 보인다.
+  - Redis 클라이언트·키·TTL은 `cache/`와 `store/`의 구현체가 관리한다. `RedisXxxCache`는 조회 실패 시 서비스가 DB에서 보충할 수 있도록 미스 또는 빈 결과를 반환한다. 랭킹 갱신·교체 오류는 호출자에게 전파한다. `RedisXxxStore`는 닉네임 선점과 피드 반응 집계 상태를 다루므로 장애를 빈 결과로 처리하지 않는다. 저장소 인터페이스에는 Redis 타입을 노출하지 않는다.
   - 페이지 목록은 **한 건 더 읽어 `hasNext` 를 판단**한다. 스프링 데이터로 읽으면 `Slice<T>` + `Pageable`(`pageQuery.toPageRequest()`), QueryDSL 로 읽으면 `offset`/`limit + 1`. 정렬은 정렬키와 `id`를 함께 걸어 순서를 고정한다.
   - **PK 한 건 조회는 스프링 데이터 리포지토리로 한다.** QueryDSL 로 다시 쓰지 않는다.
   - 단건 조회는 Optional, 존재 여부는 boolean, 개수는 long을 반환한다. 비즈니스 예외는 서비스에서 결정한다.

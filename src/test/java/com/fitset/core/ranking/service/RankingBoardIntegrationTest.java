@@ -12,12 +12,12 @@ import com.fitset.core.auth.service.AuthenticationService;
 import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.ranking.cache.RedisRankingBoardCache;
 import com.fitset.core.ranking.domain.RankingAudience;
 import com.fitset.core.ranking.domain.RankingBoard;
 import com.fitset.core.ranking.domain.RankingPeriod;
 import com.fitset.core.ranking.domain.RankingStanding;
 import com.fitset.core.ranking.domain.RankingWindow;
-import com.fitset.core.ranking.repository.RankingBoardRedisRepository;
 import com.fitset.core.social.domain.Follow;
 import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.exercise.EquipmentCategoryFixture;
@@ -52,7 +52,7 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
             "/api/v1/rankings/workout-duration", "/api/v1/rankings/workout-duration/me");
 
     @Autowired
-    RankingBoardRedisRepository rankingBoardRedisRepository;
+    RedisRankingBoardCache redisRankingBoardCache;
 
     @Autowired
     StringRedisTemplate redisTemplate;
@@ -143,7 +143,7 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
     }
 
     private RankingStanding standingOf(RankingBoard board, UUID userId) {
-        return rankingBoardRedisRepository
+        return redisRankingBoardCache
                 .findStanding(board, currentWeek(), RankingAudience.everyone(), userId)
                 .orElseThrow();
     }

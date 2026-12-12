@@ -1,4 +1,4 @@
-package com.fitset.core.user.repository;
+package com.fitset.core.user.store;
 
 import com.fitset.core.user.domain.Nickname;
 import com.fitset.core.user.domain.NicknameOccupancy;
@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class NicknameReservationRedisRepository {
+public class RedisNicknameReservationStore {
 
     private static final String NICKNAME_KEY_PREFIX = "nickname-reservation:nickname:";
     private static final String USER_KEY_PREFIX = "nickname-reservation:user:";

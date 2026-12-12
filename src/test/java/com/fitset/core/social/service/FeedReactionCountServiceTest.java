@@ -17,8 +17,8 @@ import com.fitset.core.social.domain.FeedReactionCounts;
 import com.fitset.core.social.event.FeedReactionCountsFlushedEvent;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
-import com.fitset.core.social.repository.FeedReactionCountRedisRepository;
 import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.social.store.RedisFeedReactionCountStore;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,7 +48,7 @@ class FeedReactionCountServiceTest {
     FeedCommentRepository feedCommentRepository;
 
     @Mock
-    FeedReactionCountRedisRepository feedReactionCountRedisRepository;
+    RedisFeedReactionCountStore redisFeedReactionCountStore;
 
     @Mock
     ApplicationEventPublisher eventPublisher;
@@ -72,7 +72,7 @@ class FeedReactionCountServiceTest {
         @Test
         @DisplayName("모두 캐시에 있으면 DB 를 읽지 않는다")
         void returnsCachedCountsWithoutDatabase() {
-            given(feedReactionCountRedisRepository.findAllByFeedIdIn(List.of(cachedFeedId)))
+            given(redisFeedReactionCountStore.findAllByFeedIdIn(List.of(cachedFeedId)))
                     .willReturn(List.of(cachedCount));
 
             FeedReactionCounts counts = feedReactionCountService.readAll(List.of(cachedFeedId));
@@ -87,7 +87,7 @@ class FeedReactionCountServiceTest {
         void loadsOnlyMissingCountsAndCachesThem() {
             List<UUID> feedIds = List.of(cachedFeedId, missingFeedId);
             FeedReactionCount persistedCount = new FeedReactionCount(missingFeedId, 5, 1);
-            given(feedReactionCountRedisRepository.findAllByFeedIdIn(feedIds)).willReturn(List.of(cachedCount));
+            given(redisFeedReactionCountStore.findAllByFeedIdIn(feedIds)).willReturn(List.of(cachedCount));
             given(feedRepository.findReactionCountsByIdIn(List.of(missingFeedId)))
                     .willReturn(List.of(persistedCount));
 
@@ -96,7 +96,7 @@ class FeedReactionCountServiceTest {
             assertThat(counts.likeCountOf(cachedFeedId)).isEqualTo(3);
             assertThat(counts.likeCountOf(missingFeedId)).isEqualTo(5);
             assertThat(counts.commentCountOf(missingFeedId)).isEqualTo(1);
-            verify(feedReactionCountRedisRepository).saveAllIfAbsent(List.of(persistedCount));
+            verify(redisFeedReactionCountStore).saveAllIfAbsent(List.of(persistedCount));
         }
     }
 
@@ -108,7 +108,7 @@ class FeedReactionCountServiceTest {
 
         feedReactionCountService.addDelta(feed, FeedReaction.LIKE, 1);
 
-        verify(feedReactionCountRedisRepository).add(persistedCount, FeedReaction.LIKE, 1);
+        verify(redisFeedReactionCountStore).add(persistedCount, FeedReaction.LIKE, 1);
         verify(feedRepository, never()).updateReactionCounts(any(), anyLong(), anyLong());
     }
 
@@ -119,7 +119,7 @@ class FeedReactionCountServiceTest {
 
         feedReactionCountService.addDelta(feed, FeedReaction.LIKE, -1);
 
-        verify(feedReactionCountRedisRepository, never()).add(any(), any(), anyLong());
+        verify(redisFeedReactionCountStore, never()).add(any(), any(), anyLong());
     }
 
     @Nested
@@ -130,8 +130,8 @@ class FeedReactionCountServiceTest {
         @DisplayName("락을 잡고, 수가 바뀐 피드마다 Redis 의 수로 컬럼을 덮어쓴 뒤 정리 이벤트를 발행한다")
         void overwritesColumnsWithCachedCounts() {
             UUID other = UUID.randomUUID();
-            given(feedReactionCountRedisRepository.lock()).willReturn(Optional.of("lock"));
-            given(feedReactionCountRedisRepository.startFlush())
+            given(redisFeedReactionCountStore.lock()).willReturn(Optional.of("lock"));
+            given(redisFeedReactionCountStore.startFlush())
                     .willReturn(List.of(new FeedReactionCount(feed, 13, 2), new FeedReactionCount(other, 1, 0)));
 
             feedReactionCountService.flushReactionCounts();
@@ -144,11 +144,11 @@ class FeedReactionCountServiceTest {
         @Test
         @DisplayName("다른 반영·보정이 락을 쥐고 있으면 이번 반영은 건너뛴다")
         void skipsWhenLocked() {
-            given(feedReactionCountRedisRepository.lock()).willReturn(Optional.empty());
+            given(redisFeedReactionCountStore.lock()).willReturn(Optional.empty());
 
             feedReactionCountService.flushReactionCounts();
 
-            verify(feedReactionCountRedisRepository, never()).startFlush();
+            verify(redisFeedReactionCountStore, never()).startFlush();
             verify(eventPublisher, never()).publishEvent(any());
         }
 
@@ -158,38 +158,38 @@ class FeedReactionCountServiceTest {
             feedReactionCountService.finishFlush("lock");
             feedReactionCountService.releaseFlushLock("lock2");
 
-            verify(feedReactionCountRedisRepository).finishFlush();
-            verify(feedReactionCountRedisRepository).unlock("lock");
-            verify(feedReactionCountRedisRepository).unlock("lock2");
+            verify(redisFeedReactionCountStore).finishFlush();
+            verify(redisFeedReactionCountStore).unlock("lock");
+            verify(redisFeedReactionCountStore).unlock("lock2");
         }
     }
 
     @Test
     @DisplayName("보정은 반응이 있던 피드를 원본으로 다시 세어 컬럼에 쓰고, 캐시의 수를 지워 컬럼에서 다시 읽게 한다")
     void reconcilesTouchedFeedsWithSource() {
-        given(feedReactionCountRedisRepository.popTouched(anyInt())).willReturn(List.of(feed), List.of());
-        given(feedReactionCountRedisRepository.lock()).willReturn(Optional.of("lock"));
+        given(redisFeedReactionCountStore.popTouched(anyInt())).willReturn(List.of(feed), List.of());
+        given(redisFeedReactionCountStore.lock()).willReturn(Optional.of("lock"));
         given(feedLikeRepository.countAllByFeedIdIn(List.of(feed))).willReturn(List.of(new FeedCount(feed, 10)));
         given(feedCommentRepository.countAllByFeedIdIn(List.of(feed))).willReturn(List.of(new FeedCount(feed, 4)));
 
         feedReactionCountService.reconcileReactionCounts(false);
 
         verify(feedRepository).updateReactionCounts(feed, 10, 4);
-        verify(feedReactionCountRedisRepository).deleteAllByFeedIdIn(List.of(feed));
-        verify(feedReactionCountRedisRepository).unlock("lock");
+        verify(redisFeedReactionCountStore).deleteAllByFeedIdIn(List.of(feed));
+        verify(redisFeedReactionCountStore).unlock("lock");
     }
 
     @Test
     @DisplayName("보정에 실패한 피드는 다시 보정 대상으로 돌려놓는다")
     void restoresTouchedOnFailure() {
-        given(feedReactionCountRedisRepository.popTouched(anyInt())).willReturn(List.of(feed));
-        given(feedReactionCountRedisRepository.lock()).willReturn(Optional.of("lock"));
+        given(redisFeedReactionCountStore.popTouched(anyInt())).willReturn(List.of(feed));
+        given(redisFeedReactionCountStore.lock()).willReturn(Optional.of("lock"));
         given(feedLikeRepository.countAllByFeedIdIn(List.of(feed))).willThrow(new IllegalStateException("db down"));
 
         assertThatThrownBy(() -> feedReactionCountService.reconcileReactionCounts(false))
                 .isInstanceOf(IllegalStateException.class);
 
-        verify(feedReactionCountRedisRepository).touchAll(List.of(feed));
-        verify(feedReactionCountRedisRepository).unlock("lock");
+        verify(redisFeedReactionCountStore).touchAll(List.of(feed));
+        verify(redisFeedReactionCountStore).unlock("lock");
     }
 }

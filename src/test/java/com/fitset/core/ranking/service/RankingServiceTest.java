@@ -8,6 +8,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.times;
 
+import com.fitset.core.ranking.cache.RedisRankingBoardCache;
 import com.fitset.core.ranking.domain.RankingAudience;
 import com.fitset.core.ranking.domain.RankingBoard;
 import com.fitset.core.ranking.domain.RankingEntry;
@@ -20,7 +21,6 @@ import com.fitset.core.ranking.dto.MyWorkoutDurationRankResponse;
 import com.fitset.core.ranking.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.core.ranking.dto.WorkoutDurationRankingResponse;
 import com.fitset.core.ranking.dto.WorkoutVolumeRankingResponse;
-import com.fitset.core.ranking.repository.RankingBoardRedisRepository;
 import com.fitset.core.ranking.repository.WorkoutDurationRankingQueryDslRepository;
 import com.fitset.core.ranking.repository.WorkoutVolumeRankingQueryDslRepository;
 import com.fitset.core.social.repository.FollowRepository;
@@ -53,7 +53,7 @@ class RankingServiceTest {
     WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
 
     @Mock
-    RankingBoardRedisRepository rankingBoardRedisRepository;
+    RedisRankingBoardCache redisRankingBoardCache;
 
     @Mock
     FollowRepository followRepository;
@@ -69,12 +69,11 @@ class RankingServiceTest {
     private final UUID userId = UUID.randomUUID();
 
     private void boardMissing(RankingBoard board) {
-        given(rankingBoardRedisRepository.findPage(eq(board), any(), any(), any()))
-                .willReturn(Optional.empty());
+        given(redisRankingBoardCache.findPage(eq(board), any(), any(), any())).willReturn(Optional.empty());
     }
 
     private void standingMissing(RankingBoard board) {
-        given(rankingBoardRedisRepository.findStanding(eq(board), any(), any(), eq(loginUserId)))
+        given(redisRankingBoardCache.findStanding(eq(board), any(), any(), eq(loginUserId)))
                 .willReturn(Optional.empty());
     }
 
@@ -116,7 +115,7 @@ class RankingServiceTest {
         @Test
         @DisplayName("보드가 있으면 보드에서 읽고 DB 집계를 쓰지 않는다")
         void readsFromBoardWithoutDbQuery() {
-            given(rankingBoardRedisRepository.findPage(eq(RankingBoard.WORKOUT_VOLUME), any(), any(), any()))
+            given(redisRankingBoardCache.findPage(eq(RankingBoard.WORKOUT_VOLUME), any(), any(), any()))
                     .willReturn(Optional.of(sliceOf(List.of(new RankingEntry(otherUserId, 108000L)), false)));
             given(userProfileRepository.findAllByUserIdIn(List.of(otherUserId)))
                     .willReturn(List.of(UserProfileFixture.profile(otherUserId, "이등")));
@@ -161,7 +160,7 @@ class RankingServiceTest {
         @Test
         @DisplayName("프로필이 먼저 지워진 사용자는 목록에서 뺀다")
         void skipsUserWithoutProfile() {
-            given(rankingBoardRedisRepository.findPage(eq(RankingBoard.WORKOUT_DURATION), any(), any(), any()))
+            given(redisRankingBoardCache.findPage(eq(RankingBoard.WORKOUT_DURATION), any(), any(), any()))
                     .willReturn(Optional.of(sliceOf(
                             List.of(new RankingEntry(otherUserId, 7200L), new RankingEntry(loginUserId, 3600L)),
                             false)));
@@ -188,8 +187,7 @@ class RankingServiceTest {
         @Test
         @DisplayName("보드에 있으면 보드 결과를 쓰고 DB 집계를 쓰지 않는다")
         void readsMyVolumeRankFromBoard() {
-            given(rankingBoardRedisRepository.findStanding(
-                            eq(RankingBoard.WORKOUT_VOLUME), any(), any(), eq(loginUserId)))
+            given(redisRankingBoardCache.findStanding(eq(RankingBoard.WORKOUT_VOLUME), any(), any(), eq(loginUserId)))
                     .willReturn(Optional.of(RankingStanding.ranked(250050L, 5, 30)));
 
             MyWorkoutVolumeRankResponse response = getMyRank();
@@ -291,10 +289,10 @@ class RankingServiceTest {
 
             rankingService.updateBoards(userId);
 
-            then(rankingBoardRedisRepository)
+            then(redisRankingBoardCache)
                     .should(times(2))
                     .save(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(108050L));
-            then(rankingBoardRedisRepository)
+            then(redisRankingBoardCache)
                     .should(times(2))
                     .save(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(3600L));
         }
@@ -309,7 +307,7 @@ class RankingServiceTest {
 
             rankingService.updateBoards(userId);
 
-            then(rankingBoardRedisRepository)
+            then(redisRankingBoardCache)
                     .should(times(2))
                     .save(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(null));
         }
@@ -324,10 +322,10 @@ class RankingServiceTest {
 
             rankingService.rebuildBoards();
 
-            then(rankingBoardRedisRepository)
+            then(redisRankingBoardCache)
                     .should(times(2))
                     .replaceAll(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(List.of(new RankingEntry(userId, 108050L))));
-            then(rankingBoardRedisRepository)
+            then(redisRankingBoardCache)
                     .should(times(2))
                     .replaceAll(eq(RankingBoard.WORKOUT_DURATION), any(), eq(List.of(new RankingEntry(userId, 3600L))));
         }
