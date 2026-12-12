@@ -17,12 +17,12 @@ public class NicknameReservationService {
         return nicknameReservationRedisRepository.findReservation(nickname);
     }
 
-    public void reserve(Nickname nickname, UUID userId) {
-        nicknameReservationRedisRepository.reserve(nickname, userId);
+    public boolean tryReserve(Nickname nickname, UUID userId) {
+        return nicknameReservationRedisRepository.tryReserve(nickname, userId);
     }
 
-    public void release(Nickname nickname) {
-        nicknameReservationRedisRepository.release(nickname);
+    public void release(Nickname nickname, UUID userId) {
+        nicknameReservationRedisRepository.release(nickname, userId);
     }
 
     public void verifyNotReservedByOther(Nickname nickname, UUID userId) {
