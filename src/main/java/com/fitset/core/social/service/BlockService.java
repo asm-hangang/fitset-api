@@ -27,6 +27,12 @@ public class BlockService {
     private final UserProfileRepository userProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
 
+    void verifyNotBlockedBetween(UUID userId, UUID otherUserId) {
+        if (blockRepository.existsBetween(userId, otherUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
+        }
+    }
+
     @Transactional(readOnly = true)
     public BlockListResponse getBlocks(UUID loginUserId, PageQuery pageQuery) {
         Slice<Block> blocks = blockRepository.findPageByBlockerId(loginUserId, pageQuery.toPageRequest());

@@ -27,6 +27,7 @@ public class FollowService {
 
     private final FollowRepository followRepository;
     private final BlockRepository blockRepository;
+    private final BlockService blockService;
     private final UserProfileRepository userProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -34,7 +35,7 @@ public class FollowService {
     public void createFollow(UUID loginUserId, UUID userId) {
         verifyMyProfileExists(loginUserId);
         verifyUserExists(userId);
-        verifyNotBlockedBetween(loginUserId, userId);
+        blockService.verifyNotBlockedBetween(loginUserId, userId);
         if (followRepository.existsByFollowerIdAndFolloweeId(loginUserId, userId)) {
             return;
         }
@@ -56,7 +57,7 @@ public class FollowService {
     @Transactional(readOnly = true)
     public FollowUserListResponse getFollowers(UUID loginUserId, UUID userId, PageQuery pageQuery) {
         verifyUserExists(userId);
-        verifyNotBlockedBetween(loginUserId, userId);
+        blockService.verifyNotBlockedBetween(loginUserId, userId);
 
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         Slice<Follow> follows =
@@ -71,7 +72,7 @@ public class FollowService {
     @Transactional(readOnly = true)
     public FollowUserListResponse getFollowings(UUID loginUserId, UUID userId, PageQuery pageQuery) {
         verifyUserExists(userId);
-        verifyNotBlockedBetween(loginUserId, userId);
+        blockService.verifyNotBlockedBetween(loginUserId, userId);
 
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         Slice<Follow> follows =
@@ -121,12 +122,6 @@ public class FollowService {
     private void verifyMyProfileExists(UUID loginUserId) {
         if (!userProfileRepository.existsByUserId(loginUserId)) {
             throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
-        }
-    }
-
-    private void verifyNotBlockedBetween(UUID userId, UUID otherUserId) {
-        if (blockRepository.existsBetween(userId, otherUserId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
         }
     }
 }

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.doThrow;
 
 import com.fitset.core.social.domain.Block;
 import com.fitset.core.social.dto.SocialProfileResponse;
@@ -16,6 +17,7 @@ import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
@@ -48,6 +50,9 @@ class MemberServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     BlockRepository blockRepository;
+
+    @Mock
+    BlockService blockService;
 
     @InjectMocks
     MemberService memberService;
@@ -90,7 +95,9 @@ class MemberServiceTest {
             UUID other = UUID.randomUUID();
             given(userProfileRepository.findByUserId(other))
                     .willReturn(java.util.Optional.of(UserProfileFixture.profile(other)));
-            given(blockRepository.existsBetween(me, other)).willReturn(true);
+            doThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
+                    .when(blockService)
+                    .verifyNotBlockedBetween(me, other);
 
             assertThatThrownBy(() -> memberService.getProfile(me, other))
                     .isInstanceOf(FitsetErrorResponseException.class)
