@@ -21,11 +21,11 @@ import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.core.social.domain.FeedVisibility;
-import com.fitset.core.social.dto.WorkoutDetailResponse;
 import com.fitset.core.social.dto.WorkoutDetailV2Response;
 import com.fitset.core.support.ApiDocumentTestSupport;
 import com.fitset.core.training.dto.CreateWorkoutResponse;
 import com.fitset.core.training.dto.WorkoutListResponse;
+import com.fitset.core.training.legacy.dto.WorkoutDetailResponse;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -115,8 +115,8 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                 .optional()
     };
 
-    private static final List<WorkoutDetailResponse.BarResponse> HEART_RATE_BARS =
-            Collections.nCopies(40, new WorkoutDetailResponse.BarResponse(118, 152));
+    private static final List<WorkoutDetailV2Response.BarResponse> HEART_RATE_BARS =
+            Collections.nCopies(40, new WorkoutDetailV2Response.BarResponse(118, 152));
     private static final List<Integer> ZONE_SECONDS = List.of(120, 600, 1800, 660, 120);
 
     private static final String WORKOUT_CREATE_BODY = WORKOUT_BODY
@@ -336,55 +336,13 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                                         60,
                                         null,
                                         false)))),
-                new WorkoutDetailV2Response.HeartRateResponse(
-                        134,
-                        192,
-                        Collections.nCopies(40, new WorkoutDetailV2Response.BarResponse(118, 152)),
-                        ZONE_SECONDS),
+                new WorkoutDetailV2Response.HeartRateResponse(134, 192, HEART_RATE_BARS, ZONE_SECONDS),
                 FEED_ID);
     }
 
     private static WorkoutDetailResponse workoutDetail() {
-        return new WorkoutDetailResponse(
-                WORKOUT_ID,
-                ROUTINE_ID,
-                STARTED_AT,
-                ENDED_AT,
-                300,
-                3300,
-                275,
-                List.of(
-                        new WorkoutDetailResponse.ExerciseResponse(
-                                UUID.fromString("0199a1b2-0000-7000-8000-000000000601"),
-                                BENCH_PRESS_ID,
-                                "벤치 프레스",
-                                ExerciseType.WEIGHT_AND_REPS,
-                                0,
-                                List.of(new WorkoutDetailResponse.SetResponse(
-                                        UUID.fromString("0199a1b2-0000-7000-8000-000000000701"),
-                                        0,
-                                        new BigDecimal("60.00"),
-                                        10,
-                                        null,
-                                        90,
-                                        new BigDecimal("80.00"),
-                                        true))),
-                        new WorkoutDetailResponse.ExerciseResponse(
-                                UUID.fromString("0199a1b2-0000-7000-8000-000000000602"),
-                                PLANK_ID,
-                                "플랭크",
-                                ExerciseType.DURATION,
-                                1,
-                                List.of(new WorkoutDetailResponse.SetResponse(
-                                        UUID.fromString("0199a1b2-0000-7000-8000-000000000702"),
-                                        0,
-                                        null,
-                                        null,
-                                        60,
-                                        60,
-                                        null,
-                                        false)))),
-                new WorkoutDetailResponse.HeartRateResponse(134, 192, HEART_RATE_BARS, ZONE_SECONDS),
+        return WorkoutDetailResponse.of(
+                workoutDetailV2(),
                 new WorkoutDetailResponse.FeedResponse(
                         FEED_ID,
                         AUTHOR,
@@ -500,7 +458,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("운동 기록 상세 조회")
     void getWorkout() throws Exception {
-        given(workoutFacade.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
+        given(legacyWorkoutFeedFacade.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
 
         mockMvc.perform(get("/api/v1/workouts/{workoutId}", WORKOUT_ID).header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isOk())
@@ -547,8 +505,9 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("운동 기록 저장")
     void createWorkout() throws Exception {
-        given(workoutFacade.createWorkout(eq(LOGIN_USER_ID), any())).willReturn(new CreateWorkoutResponse(WORKOUT_ID));
-        given(workoutFacade.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
+        given(legacyWorkoutFeedFacade.createWorkout(eq(LOGIN_USER_ID), any()))
+                .willReturn(new CreateWorkoutResponse(WORKOUT_ID));
+        given(legacyWorkoutFeedFacade.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
 
         mockMvc.perform(post("/api/v1/workouts")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
