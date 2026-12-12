@@ -17,8 +17,8 @@ import com.epages.restdocs.apispec.ParameterDescriptorWithType;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.core.social.domain.FeedVisibility;
-import com.fitset.core.social.dto.FeedDetailResponse;
 import com.fitset.core.social.dto.FeedListResponse;
+import com.fitset.core.social.dto.FeedResponse;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.support.ApiDocumentTestSupport;
 import java.math.BigDecimal;
@@ -41,10 +41,10 @@ class FeedApiDocumentTest extends ApiDocumentTestSupport {
     private static final UUID TRICEPS_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000802");
     private static final String PROFILE_IMAGE_URL = "https://lh3.googleusercontent.com/a/fitset-sample";
 
-    private static final FeedListResponse.FeedResponse FEED = new FeedListResponse.FeedResponse(
+    private static final FeedResponse FEED = new FeedResponse(
             FEED_ID,
             WORKOUT_ID,
-            new FeedListResponse.AuthorResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL),
+            new FeedResponse.AuthorResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL),
             "토요일 아침 가슴 운동",
             "오늘 벤치 PR 갱신",
             FeedVisibility.PUBLIC,
@@ -56,8 +56,8 @@ class FeedApiDocumentTest extends ApiDocumentTestSupport {
             true,
             new BigDecimal("5240.00"),
             new BigDecimal("80.00"),
-            List.of(new FeedListResponse.MuscleResponse(CHEST_ID, "가슴", 100)),
-            List.of(new FeedListResponse.MuscleResponse(TRICEPS_ID, "삼두", 50)),
+            List.of(new FeedResponse.MuscleResponse(CHEST_ID, "가슴", 100)),
+            List.of(new FeedResponse.MuscleResponse(TRICEPS_ID, "삼두", 50)),
             12,
             true,
             3,
@@ -176,28 +176,7 @@ class FeedApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("피드 조회")
     void getFeed() throws Exception {
-        given(feedQueryService.getFeed(LOGIN_USER_ID, FEED_ID))
-                .willReturn(new FeedDetailResponse(
-                        FEED_ID,
-                        WORKOUT_ID,
-                        new FeedDetailResponse.AuthorResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL),
-                        "토요일 아침 가슴 운동",
-                        "오늘 벤치 PR 갱신",
-                        FeedVisibility.PUBLIC,
-                        Instant.parse("2026-09-26T23:30:00Z"),
-                        3600,
-                        4,
-                        16,
-                        false,
-                        true,
-                        new BigDecimal("5240.00"),
-                        new BigDecimal("80.00"),
-                        List.of(new FeedDetailResponse.MuscleResponse(CHEST_ID, "가슴", 100)),
-                        List.of(new FeedDetailResponse.MuscleResponse(TRICEPS_ID, "삼두", 50)),
-                        12,
-                        true,
-                        3,
-                        Instant.parse("2026-09-27T00:40:00Z")));
+        given(feedQueryService.getFeed(LOGIN_USER_ID, FEED_ID)).willReturn(FEED);
 
         mockMvc.perform(get("/api/v1/feeds/{feedId}", FEED_ID).header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isOk())

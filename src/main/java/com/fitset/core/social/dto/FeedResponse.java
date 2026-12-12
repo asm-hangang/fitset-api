@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-public record FeedDetailResponse(
+public record FeedResponse(
         UUID id,
         UUID workoutId,
         AuthorResponse author,
@@ -47,12 +47,12 @@ public record FeedDetailResponse(
         }
     }
 
-    public static FeedDetailResponse of(
+    public static FeedResponse of(
             UUID viewerId, FeedCard card, FeedAuthor author, FeedReactionCounts reactionCounts, boolean likedByMe) {
         FeedWorkoutCard workout = card.workout();
         boolean weightHidden = card.isWeightHiddenFrom(viewerId);
 
-        return new FeedDetailResponse(
+        return new FeedResponse(
                 card.feedId(),
                 workout.workoutId(),
                 AuthorResponse.from(author),
