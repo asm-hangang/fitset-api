@@ -71,6 +71,9 @@ class FeedTimelineServiceTest {
     TransactionTemplate transactionTemplate = new TransactionTemplate(mock(PlatformTransactionManager.class));
 
     @InjectMocks
+    FeedFanOutService feedFanOutService;
+
+    @InjectMocks
     FeedTimelineService feedTimelineService;
 
     private final UUID author = UUID.randomUUID();
@@ -87,6 +90,40 @@ class FeedTimelineServiceTest {
     @Nested
     @DisplayName("홈 타임라인을 읽을 때")
     class ReadHomeTimeline {
+        @org.junit.jupiter.api.BeforeEach
+        void configurePage() {
+            org.mockito.Mockito.doCallRealMethod()
+                    .when(feedTimelineRedisRepository)
+                    .findPage(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("페이지 조회 실패 시 DB로 조회한다")
+        void pageFailure() {
+            given(feedTimelineRedisRepository.isReady(viewer)).willReturn(true);
+            given(feedTimelineRedisRepository.findFeedIds(viewer, 0, 21))
+                    .willThrow(new RedisConnectionFailureException("down"));
+            assertFallback();
+        }
+
+        @Test
+        @DisplayName("재구축 실패 시 DB로 조회한다")
+        void rebuildFailure() {
+            org.mockito.Mockito.doThrow(new RedisConnectionFailureException("down"))
+                    .when(feedTimelineRedisRepository)
+                    .rebuild(any(), any());
+            assertFallback();
+        }
+
+        private void assertFallback() {
+            followingFollowee();
+            given(feedRepository.findTimelineIdPage(any(), any(), any(), any())).willReturn(new SliceImpl<>(List.of()));
+            assertThat(feedTimelineService
+                            .readHomeTimeline(viewer, PageQuery.of(0, 20))
+                            .feedIds())
+                    .isEmpty();
+            verify(feedRepository).findTimelineIdPage(any(), any(), any(), any());
+        }
 
         private final UUID viewer = UUID.randomUUID();
         private final UUID followee = UUID.randomUUID();
@@ -198,7 +235,7 @@ class FeedTimelineServiceTest {
             Feed feed = savedFeed(FeedVisibility.PUBLIC);
             given(followRepository.findFollowerIdsByFolloweeId(author)).willReturn(List.of(follower));
 
-            feedTimelineService.fanOut(feed.getId());
+            feedFanOutService.fanOut(feed.getId());
 
             verify(feedTimelineRedisRepository)
                     .pushToAll(List.of(author, follower), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
@@ -209,7 +246,7 @@ class FeedTimelineServiceTest {
         void pushesPrivateFeedOnlyToAuthor() {
             Feed feed = savedFeed(FeedVisibility.PRIVATE);
 
-            feedTimelineService.fanOut(feed.getId());
+            feedFanOutService.fanOut(feed.getId());
 
             verify(feedTimelineRedisRepository)
                     .pushToAll(List.of(author), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
@@ -222,7 +259,7 @@ class FeedTimelineServiceTest {
             UUID feedId = UUID.randomUUID();
             given(feedRepository.findById(feedId)).willReturn(Optional.empty());
 
-            feedTimelineService.fanOut(feedId);
+            feedFanOutService.fanOut(feedId);
 
             verify(feedTimelineRedisRepository, never()).pushToAll(any(), any());
         }
@@ -238,7 +275,7 @@ class FeedTimelineServiceTest {
             UUID feedId = UUID.randomUUID();
             given(feedFanOutQueue.isEnabled()).willReturn(true);
 
-            feedTimelineService.relayFanOut(feedId);
+            feedFanOutService.relayFanOut(feedId);
 
             verify(feedFanOutOutboxRepository).deleteByFeedId(feedId);
             verify(feedFanOutQueue).send(feedId);
@@ -251,7 +288,7 @@ class FeedTimelineServiceTest {
             Feed feed = savedFeed(FeedVisibility.PRIVATE);
             given(feedFanOutQueue.isEnabled()).willReturn(false);
 
-            feedTimelineService.relayFanOut(feed.getId());
+            feedFanOutService.relayFanOut(feed.getId());
 
             verify(feedFanOutOutboxRepository).deleteByFeedId(feed.getId());
             verify(feedTimelineRedisRepository)
@@ -267,7 +304,7 @@ class FeedTimelineServiceTest {
                     .given(feedFanOutQueue)
                     .send(feedId);
 
-            assertThatThrownBy(() -> feedTimelineService.relayFanOut(feedId)).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> feedFanOutService.relayFanOut(feedId)).isInstanceOf(IllegalStateException.class);
 
             verify(feedFanOutOutboxRepository, never()).deleteByFeedId(any());
         }
@@ -280,7 +317,7 @@ class FeedTimelineServiceTest {
                     .willReturn(List.of(left));
             given(feedFanOutQueue.isEnabled()).willReturn(true);
 
-            feedTimelineService.relayLeftFanOuts();
+            feedFanOutService.relayLeftFanOuts();
 
             verify(feedFanOutQueue).send(left.getFeedId());
             verify(feedFanOutOutboxRepository).deleteAllByIdInBatch(List.of(left.getId()));
@@ -303,7 +340,7 @@ class FeedTimelineServiceTest {
                     .given(feedFanOutQueue)
                     .send(any());
 
-            assertThatThrownBy(() -> feedTimelineService.relayLeftFanOuts()).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> feedFanOutService.relayLeftFanOuts()).isInstanceOf(IllegalStateException.class);
 
             verify(feedFanOutOutboxRepository).deleteAllByIdInBatch(List.of(sent.getId()));
         }

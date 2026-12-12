@@ -140,7 +140,7 @@ graph TD;
     W["WorkoutService.createWorkout"];
     W -->|"WorkoutRecordedEvent — 같은 트랜잭션"| F["FeedService.createFeed<br/>피드와 fan-out 아웃박스 저장"];
     W -->|"WorkoutChangedEvent — 커밋 뒤 · 비동기"| R["RankingService.updateBoards<br/>이 사용자의 랭킹 보드 점수 갱신"];
-    F -->|"FeedCreatedEvent — 커밋 뒤 · 비동기"| T["FeedTimelineService.relayFanOut<br/>팔로워 타임라인에 넣기"];
+    F -->|"FeedCreatedEvent — 커밋 뒤 · 비동기"| T["FeedFanOutService.relayFanOut<br/>팔로워 타임라인에 넣기"];
 ```
 
 탈퇴는 `AccountService.withdraw` 가 `UserWithdrawnEvent` 를 발행하고, 컨텍스트마다 제 데이터를 같은 트랜잭션에서 지운다. 지우는 순서는 외래 키가 정하므로 리스너의 `@Order` 로 고정한다(알림 → 소셜 → 트레이닝 → 프로필, 마지막에 계정). 테스트 DB 는 엔티티로 만들어 컨텍스트 사이 외래 키가 없으므로, CI 가 `db/schema.sql` 로 만든 스키마에서 `WithdrawalAcceptanceTest` 를 한 번 더 돌려 이 순서를 확인한다.
@@ -154,9 +154,9 @@ graph TD;
 ```mermaid
 graph LR;
     A["FeedService.createFeed<br/>피드 + 아웃박스 행을 한 트랜잭션으로 저장"];
-    B["FeedTimelineService.relayFanOut<br/>커밋 뒤 SQS 로 보내고 아웃박스 행 삭제"];
+    B["FeedFanOutService.relayFanOut<br/>커밋 뒤 SQS 로 보내고 아웃박스 행 삭제"];
     Q[("SQS")];
-    C["FeedFanOutListener → FeedTimelineService.fanOut<br/>팔로워 타임라인에 id 추가"];
+    C["FeedFanOutListener → FeedFanOutService.fanOut<br/>팔로워 타임라인에 id 추가"];
     D["relayLeftFanOuts<br/>10초 넘게 남은 아웃박스 행을 다시 보낸다"];
     A --> B --> Q --> C;
     D --> Q;
