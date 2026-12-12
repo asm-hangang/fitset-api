@@ -45,8 +45,14 @@ public record CreateWorkoutRequest(
     }
 
     public Workout toWorkout(UUID userId, List<Exercise> exercises) {
-        Workout workout = new Workout(userId, clientId, routineId, startedAt, endedAt, activeDuration);
-        WorkoutExerciseRequest.addTo(workout, this.exercises, exercises);
+        Workout workout = new Workout(
+                userId,
+                clientId,
+                routineId,
+                startedAt,
+                endedAt,
+                activeDuration,
+                WorkoutExerciseRequest.toSpecs(this.exercises, exercises));
         if (heartRate != null) {
             workout.recordHeartRate(
                     heartRate.averageBpm(), heartRate.maxBpm(), toBars(heartRate.bars()), heartRate.zoneSeconds());

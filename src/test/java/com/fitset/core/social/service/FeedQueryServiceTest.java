@@ -34,11 +34,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
@@ -76,8 +76,21 @@ class FeedQueryServiceTest {
     @Mock
     ProfileService profileService;
 
-    @InjectMocks
     FeedQueryService feedQueryService;
+
+    @BeforeEach
+    void setUp() {
+        FeedCardQueryService cards = new FeedCardQueryService(feedService, workoutService, exerciseService);
+        feedQueryService = new FeedQueryService(
+                feedService,
+                feedTimelineService,
+                feedCardService,
+                feedAuthorService,
+                feedReactionCountService,
+                feedLikeService,
+                cards,
+                profileService);
+    }
 
     private final UUID viewer = UUID.randomUUID();
     private final UUID followee = UUID.randomUUID();

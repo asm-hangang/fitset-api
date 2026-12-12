@@ -26,6 +26,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -90,6 +91,7 @@ public class Workout extends BaseEntity {
     // 역방향 OneToOne은 목록 한 건마다 심박 조회를 실행한다. 공유 PK로 한 건만 허용하고 배치로 읽는다.
     @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 100)
+    @Getter(AccessLevel.NONE)
     private final List<WorkoutHeartRate> heartRates = new ArrayList<>();
 
     public Workout(
@@ -106,6 +108,18 @@ public class Workout extends BaseEntity {
         this.startedAt = startedAt;
         this.endedAt = endedAt;
         this.activeDuration = activeDuration;
+    }
+
+    public Workout(
+            UUID userId,
+            UUID clientId,
+            @Nullable UUID routineId,
+            Instant startedAt,
+            Instant endedAt,
+            int activeDuration,
+            List<WorkoutExercise.Spec> exercises) {
+        this(userId, clientId, routineId, startedAt, endedAt, activeDuration);
+        replaceExercises(exercises);
     }
 
     private static void verifyPeriod(Instant startedAt, Instant endedAt, int activeDuration) {
@@ -151,17 +165,35 @@ public class Workout extends BaseEntity {
         return heartRates.isEmpty() ? null : heartRates.getFirst();
     }
 
-    public void reset(
-            @Nullable UUID routineId, Instant startedAt, Instant endedAt, int activeDuration, int exerciseCount) {
-        if (exerciseCount > MAX_EXERCISES) throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+    public void update(
+            @Nullable UUID routineId,
+            Instant startedAt,
+            Instant endedAt,
+            int activeDuration,
+            List<WorkoutExercise.Spec> replacements) {
         verifyPeriod(startedAt, endedAt, activeDuration);
+        replaceExercises(replacements);
         this.routineId = routineId;
         this.startedAt = startedAt;
         this.endedAt = endedAt;
         this.activeDuration = activeDuration;
-        totalVolume = BigDecimal.ZERO;
-        exercises.clear();
         markUpdated();
+    }
+
+    private void replaceExercises(List<WorkoutExercise.Spec> replacements) {
+        if (replacements.isEmpty() || replacements.size() > MAX_EXERCISES) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        List<WorkoutExercise> updated = new ArrayList<>();
+        for (WorkoutExercise.Spec spec : replacements) {
+            updated.add(new WorkoutExercise(this, spec, updated.size()));
+        }
+        totalVolume = updated.stream()
+                .flatMap(exercise -> exercise.getSets().stream())
+                .map(WorkoutExerciseSet::volume)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        exercises.clear();
+        exercises.addAll(updated);
     }
 
     public WorkoutExercise addExercise(UUID exerciseId) {
@@ -282,5 +314,9 @@ public class Workout extends BaseEntity {
         }
 
         return "밤";
+    }
+
+    public List<WorkoutExercise> getExercises() {
+        return Collections.unmodifiableList(exercises);
     }
 }

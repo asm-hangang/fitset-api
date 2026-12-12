@@ -111,7 +111,7 @@ class AdminContentServiceTest {
             List<UUID> feedIds = List.of(popularFeed.getId(), quietFeed.getId());
             given(feedRepository.findLatestPage(null, pageable))
                     .willReturn(new SliceImpl<>(List.of(popularFeed, quietFeed), pageable, true));
-            given(workoutRepository.findAllByIdIn(List.of(popularWorkout.getId(), quietWorkout.getId())))
+            given(workoutRepository.findAllWithExercisesByIdIn(List.of(popularWorkout.getId(), quietWorkout.getId())))
                     .willReturn(List.of(popularWorkout, quietWorkout));
             given(userProfileRepository.findAllByUserIdIn(List.of(author)))
                     .willReturn(List.of(UserProfileFixture.profile(author)));

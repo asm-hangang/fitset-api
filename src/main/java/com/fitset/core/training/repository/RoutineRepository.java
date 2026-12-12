@@ -13,6 +13,9 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface RoutineRepository extends JpaRepository<Routine, UUID> {
 
+    @Query("select distinct r from Routine r left join fetch r.exercises where r.id = ?1 and r.deletedAt is null")
+    Optional<Routine> findWithExercisesByIdAndDeletedAtIsNull(UUID id);
+
     Optional<Routine> findByIdAndDeletedAtIsNull(UUID id);
 
     Optional<Routine> findByUserIdAndClientId(UUID userId, UUID clientId);

@@ -11,6 +11,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -46,6 +48,7 @@ public class WorkoutHeartRate {
     @MapsId
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "workout_id", nullable = false)
+    @Getter(AccessLevel.NONE)
     private Workout workout;
 
     @Column(name = "user_id", nullable = false)
@@ -74,8 +77,8 @@ public class WorkoutHeartRate {
         this.userId = workout.getUserId();
         this.averageBpm = averageBpm;
         this.maxBpm = maxBpm;
-        this.bars = bars;
-        this.zoneSeconds = zoneSeconds;
+        this.bars = new ArrayList<>(bars);
+        this.zoneSeconds = List.copyOf(zoneSeconds);
     }
 
     public boolean isMaxBpmHiddenFrom(UUID viewerId) {
@@ -98,5 +101,13 @@ public class WorkoutHeartRate {
         if (zoneSeconds.size() != ZONE_COUNT || zoneSeconds.stream().anyMatch(seconds -> seconds < 0)) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
+    }
+
+    public List<HeartRateBar> getBars() {
+        return Collections.unmodifiableList(bars);
+    }
+
+    public List<Integer> getZoneSeconds() {
+        return Collections.unmodifiableList(zoneSeconds);
     }
 }

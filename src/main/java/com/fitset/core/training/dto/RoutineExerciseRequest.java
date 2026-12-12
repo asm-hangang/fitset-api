@@ -1,6 +1,5 @@
 package com.fitset.core.training.dto;
 
-import com.fitset.core.training.domain.Routine;
 import com.fitset.core.training.domain.RoutineExercise;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -15,14 +14,16 @@ public record RoutineExerciseRequest(@NotNull UUID exerciseId, @NotEmpty @Valid 
     public record SetRequest(
             @Nullable BigDecimal defaultWeight, @Nullable Integer targetReps, @Nullable Integer targetDuration) {}
 
-    static void addTo(Routine routine, List<RoutineExerciseRequest> entries) {
-        for (RoutineExerciseRequest exercise : entries) {
-            RoutineExercise added = routine.addExercise(exercise.exerciseId());
-            exercise.sets()
-                    .forEach(set -> added.addSet(
-                            set.defaultWeight() == null ? BigDecimal.ZERO : set.defaultWeight(),
-                            set.targetReps() == null ? 0 : set.targetReps(),
-                            set.targetDuration() == null ? 0 : set.targetDuration()));
-        }
+    static List<RoutineExercise.Spec> toSpecs(List<RoutineExerciseRequest> entries) {
+        return entries.stream()
+                .map(entry -> new RoutineExercise.Spec(
+                        entry.exerciseId(),
+                        entry.sets().stream()
+                                .map(set -> new RoutineExercise.SetSpec(
+                                        set.defaultWeight() == null ? BigDecimal.ZERO : set.defaultWeight(),
+                                        set.targetReps() == null ? 0 : set.targetReps(),
+                                        set.targetDuration() == null ? 0 : set.targetDuration()))
+                                .toList()))
+                .toList();
     }
 }

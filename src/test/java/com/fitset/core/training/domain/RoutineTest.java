@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -191,7 +192,23 @@ class RoutineTest {
 
     @Nested
     @DisplayName("루틴을 고칠 때")
-    class ReplaceWith {
+    class Update {
+
+        @Test
+        @DisplayName("새 세트가 잘못되면 기존 이름과 종목을 유지한다")
+        void preservesRoutineOnFailure() {
+            Routine routine = routine(UUID.randomUUID());
+            RoutineExercise original = routine.addExercise(UUID.randomUUID());
+            original.addSet(BigDecimal.TEN, 5, 0);
+            var invalid = new RoutineExercise.Spec(
+                    UUID.randomUUID(), List.of(new RoutineExercise.SetSpec(BigDecimal.TEN, -1, 0)));
+            assertThatThrownBy(() -> routine.update("변경", true, List.of(invalid)))
+                    .isInstanceOf(FitsetErrorResponseException.class);
+            assertThat(routine.getName()).isEqualTo("가슴·삼두 루틴 A");
+            assertThat(routine.getExercises()).containsExactly(original);
+            assertThatThrownBy(() -> routine.getExercises().clear()).isInstanceOf(UnsupportedOperationException.class);
+            assertThatThrownBy(() -> original.getSets().clear()).isInstanceOf(UnsupportedOperationException.class);
+        }
 
         @Test
         @DisplayName("새 루틴의 이름·AI 생성 여부·종목·세트를 그대로 옮긴다")
@@ -201,11 +218,17 @@ class RoutineTest {
             routine.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60.00"), 10, 0);
             UUID squatId = UUID.randomUUID();
             UUID plankId = UUID.randomUUID();
-            routine.reset("하체 루틴", true, 2);
-            RoutineExercise squat = routine.addExercise(squatId);
-            squat.addSet(new BigDecimal("100.00"), 5, 0);
-            squat.addSet(new BigDecimal("90.00"), 8, 0);
-            routine.addExercise(plankId).addSet(BigDecimal.ZERO, 0, 60);
+            routine.update(
+                    "하체 루틴",
+                    true,
+                    List.of(
+                            new RoutineExercise.Spec(
+                                    squatId,
+                                    List.of(
+                                            new RoutineExercise.SetSpec(new BigDecimal("100.00"), 5, 0),
+                                            new RoutineExercise.SetSpec(new BigDecimal("90.00"), 8, 0))),
+                            new RoutineExercise.Spec(
+                                    plankId, List.of(new RoutineExercise.SetSpec(BigDecimal.ZERO, 0, 60)))));
 
             // then
             assertThat(routine.getName()).isEqualTo("하체 루틴");

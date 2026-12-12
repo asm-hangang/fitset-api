@@ -32,6 +32,7 @@ public class WorkoutExerciseSet extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workout_exercise_id", nullable = false)
+    @Getter(AccessLevel.NONE)
     private WorkoutExercise workoutExercise;
 
     @Column(name = "user_id", nullable = false)

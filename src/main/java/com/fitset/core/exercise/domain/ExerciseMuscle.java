@@ -29,6 +29,7 @@ public class ExerciseMuscle extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "exercise_id", nullable = false)
+    @Getter(AccessLevel.NONE)
     private Exercise exercise;
 
     @Column(name = "muscle_id", nullable = false)

@@ -122,9 +122,15 @@ class WorkoutTest {
             Workout workout = emptyWorkout();
             workout.addExercise(UUID.randomUUID())
                     .addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60"), 10, null, 90);
-            workout.reset(null, workout.getStartedAt(), workout.getEndedAt(), workout.getActiveDuration(), 1);
-            workout.addExercise(UUID.randomUUID())
-                    .addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("100"), 5, null, 90);
+            workout.update(
+                    null,
+                    workout.getStartedAt(),
+                    workout.getEndedAt(),
+                    workout.getActiveDuration(),
+                    List.of(new WorkoutExercise.Spec(
+                            UUID.randomUUID(),
+                            ExerciseType.WEIGHT_AND_REPS,
+                            List.of(new WorkoutExercise.SetSpec(new BigDecimal("100"), 5, null, 90)))));
 
             // then
             assertThat(workout.getTotalVolume()).isEqualByComparingTo("500");
@@ -133,7 +139,39 @@ class WorkoutTest {
 
     @Nested
     @DisplayName("다른 기록으로 바꿀 때")
-    class Reset {
+    class Update {
+        @Test
+        @DisplayName("종목과 세트 목록은 외부에서 직접 수정할 수 없다")
+        void protectsCollections() {
+            Workout workout = emptyWorkout();
+            WorkoutExercise exercise = workout.addExercise(UUID.randomUUID());
+            exercise.addSet(ExerciseType.REPS_ONLY, null, 5, null, 0);
+            assertThatThrownBy(() -> workout.getExercises().clear()).isInstanceOf(UnsupportedOperationException.class);
+            assertThatThrownBy(() -> exercise.getSets().clear()).isInstanceOf(UnsupportedOperationException.class);
+        }
+
+        @Test
+        @DisplayName("새 세트가 잘못되면 기존 종목과 볼륨을 유지한다")
+        void preservesExercisesOnFailure() {
+            Workout workout = emptyWorkout();
+            WorkoutExercise original = workout.addExercise(UUID.randomUUID());
+            original.addSet(ExerciseType.WEIGHT_AND_REPS, BigDecimal.TEN, 5, null, 0);
+            var invalid = new WorkoutExercise.Spec(
+                    UUID.randomUUID(),
+                    ExerciseType.REPS_ONLY,
+                    List.of(
+                            new WorkoutExercise.SetSpec(null, 5, null, 0),
+                            new WorkoutExercise.SetSpec(null, -1, null, 0)));
+            assertThatThrownBy(() -> workout.update(
+                            null,
+                            workout.getStartedAt(),
+                            workout.getEndedAt(),
+                            workout.getActiveDuration(),
+                            List.of(invalid)))
+                    .isInstanceOf(FitsetErrorResponseException.class);
+            assertThat(workout.getExercises()).containsExactly(original);
+            assertThat(workout.getTotalVolume()).isEqualByComparingTo("50");
+        }
 
         private Workout emptyWorkout() {
             return new Workout(
@@ -150,8 +188,15 @@ class WorkoutTest {
         void keepsRecordValueOfReplacedSets() {
             // given
             Workout workout = emptyWorkout();
-            workout.reset(null, workout.getStartedAt(), workout.getEndedAt(), workout.getActiveDuration(), 1);
-            workout.addExercise(UUID.randomUUID()).addSet(ExerciseType.REPS_ONLY, null, 12, 40, 60);
+            workout.update(
+                    null,
+                    workout.getStartedAt(),
+                    workout.getEndedAt(),
+                    workout.getActiveDuration(),
+                    List.of(new WorkoutExercise.Spec(
+                            UUID.randomUUID(),
+                            ExerciseType.REPS_ONLY,
+                            List.of(new WorkoutExercise.SetSpec(null, 12, 40, 60)))));
 
             // then
             assertThat(workout.getExercises().getFirst().getSets().getFirst().getRecordValue())

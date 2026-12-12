@@ -14,6 +14,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -76,7 +77,7 @@ public class Exercise extends BaseEntity {
         this.difficulty = difficulty;
         this.exerciseType = exerciseType;
         this.equipmentId = equipmentId;
-        this.instructions = instructions;
+        this.instructions = List.copyOf(instructions);
     }
 
     public void update(String name, Difficulty difficulty, UUID equipmentId, List<Instruction> instructions) {
@@ -85,7 +86,7 @@ public class Exercise extends BaseEntity {
         this.name = name;
         this.difficulty = difficulty;
         this.equipmentId = equipmentId;
-        this.instructions = instructions;
+        this.instructions = List.copyOf(instructions);
         markUpdated();
     }
 
@@ -144,5 +145,13 @@ public class Exercise extends BaseEntity {
     public void changeThumbnail(String thumbnailKey) {
         this.thumbnailKey = thumbnailKey;
         markUpdated();
+    }
+
+    public List<Instruction> getInstructions() {
+        return Collections.unmodifiableList(instructions);
+    }
+
+    public List<ExerciseMuscle> getMuscles() {
+        return Collections.unmodifiableList(muscles);
     }
 }

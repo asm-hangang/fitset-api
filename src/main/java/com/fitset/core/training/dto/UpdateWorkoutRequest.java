@@ -25,7 +25,11 @@ public record UpdateWorkoutRequest(
     }
 
     public void applyTo(Workout workout, List<Exercise> exercises) {
-        workout.reset(routineId, startedAt, endedAt, activeDuration, this.exercises.size());
-        WorkoutExerciseRequest.addTo(workout, this.exercises, exercises);
+        workout.update(
+                routineId,
+                startedAt,
+                endedAt,
+                activeDuration,
+                WorkoutExerciseRequest.toSpecs(this.exercises, exercises));
     }
 }

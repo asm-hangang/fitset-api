@@ -9,6 +9,7 @@ import com.fitset.core.training.domain.RoutineLastPerformed;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.fixture.training.WorkoutFixture;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,9 +41,32 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
                 .getId();
     }
 
+    @Test
+    @DisplayName("피드 운동 20건의 종목과 세트는 두 번의 쿼리로 읽는다")
+    void batchesFeedSets() {
+        var ids = new ArrayList<UUID>();
+        for (int i = 0; i < 20; i++) ids.add(workoutOf(me, "2026-07-03T09:00:00Z"));
+        assertQueryCount(2, () -> assertThat(workoutRepository.findAllWithExercisesByIdIn(ids))
+                .hasSize(20)
+                .allSatisfy(workout -> assertThat(workout.setCount()).isPositive()));
+    }
+
+    @Test
+    @DisplayName("운동 상세의 종목과 세트와 심박을 세 번의 쿼리로 읽는다")
+    void loadsDetail() {
+        UUID id = workoutOf(me, "2026-07-03T09:00:00Z");
+        assertQueryCount(3, () -> {
+            Workout workout = workoutRepository
+                    .findWithExercisesByIdAndDeletedAtIsNull(id)
+                    .orElseThrow();
+            assertThat(workout.setCount()).isPositive();
+            assertThat(workout.heartRate()).isNull();
+        });
+    }
+
     @Nested
     @DisplayName("여러 기록을 한 번에 읽을 때")
-    class FindAllByIdIn {
+    class FindAllWithExercisesByIdIn {
 
         @Test
         @DisplayName("종목이 여럿이어도 기록은 한 번씩만 온다")
@@ -55,7 +79,7 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
             em.flush();
             em.clear();
 
-            List<Workout> workouts = workoutRepository.findAllByIdIn(List.of(twoExercises, oneExercise));
+            List<Workout> workouts = workoutRepository.findAllWithExercisesByIdIn(List.of(twoExercises, oneExercise));
 
             assertThat(workouts).extracting(Workout::getId).containsExactlyInAnyOrder(twoExercises, oneExercise);
             assertThat(workouts)
