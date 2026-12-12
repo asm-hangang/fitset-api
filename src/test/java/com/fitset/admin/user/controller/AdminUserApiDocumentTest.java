@@ -13,7 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
-import com.fitset.admin.support.ApiDocumentTestSupport;
 import com.fitset.admin.user.dto.UserDetailResponse;
 import com.fitset.admin.user.dto.UserListResponse;
 import com.fitset.core.auth.domain.AuthProvider;
@@ -21,6 +20,7 @@ import com.fitset.core.user.domain.Gender;
 import com.fitset.core.user.domain.Level;
 import com.fitset.core.user.domain.WorkoutGoal;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.support.ApiDocumentTestSupport;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;

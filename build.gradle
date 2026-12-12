@@ -118,6 +118,26 @@ tasks.named('test') {
     finalizedBy 'jacocoTestReport'
 }
 
+// 태그가 없는 테스트는 단위 테스트다. 인수 테스트 기반을 재사용하는 통합 테스트는 한 번만 실행한다.
+def testGroups = [
+    unit: '!(integration | acceptance | document | architecture)',
+    integration: 'integration',
+    acceptance: 'acceptance & !integration',
+    document: 'document',
+    architecture: 'architecture'
+]
+
+testGroups.each { groupName, expression ->
+    tasks.register("${groupName}Test", Test) {
+        group = 'verification'
+        description = "Runs ${groupName} tests."
+        testClassesDirs = sourceSets.test.output.classesDirs
+        classpath = sourceSets.test.runtimeClasspath
+        maxHeapSize = '1g'
+        useJUnitPlatform { includeTags expression }
+    }
+}
+
 openapi3 {
     servers = [
             { url = 'https://api-dev.fitset.kro.kr' },

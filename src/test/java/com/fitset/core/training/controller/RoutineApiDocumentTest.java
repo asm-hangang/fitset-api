@@ -17,11 +17,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.core.exercise.domain.ExerciseType;
-import com.fitset.core.support.ApiDocumentTestSupport;
 import com.fitset.core.training.dto.CreateRoutineResponse;
 import com.fitset.core.training.dto.RoutineDetailResponse;
 import com.fitset.core.training.dto.RoutineListResponse;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.support.ApiDocumentTestSupport;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

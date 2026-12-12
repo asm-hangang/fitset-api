@@ -28,6 +28,9 @@ import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,6 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
@@ -60,6 +64,9 @@ class RankingServiceTest {
 
     @Mock
     UserProfileRepository userProfileRepository;
+
+    @Spy
+    Clock clock = Clock.fixed(Instant.parse("2026-07-03T09:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     RankingService rankingService;

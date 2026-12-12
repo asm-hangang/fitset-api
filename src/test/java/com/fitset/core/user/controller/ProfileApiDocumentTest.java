@@ -14,13 +14,13 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWit
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
-import com.fitset.core.support.ApiDocumentTestSupport;
 import com.fitset.core.user.domain.Gender;
 import com.fitset.core.user.domain.Level;
 import com.fitset.core.user.domain.WorkoutGoal;
 import com.fitset.core.user.dto.CreateUserProfileResponse;
 import com.fitset.core.user.dto.NicknameAvailabilityResponse;
 import com.fitset.core.user.dto.UserProfileResponse;
+import com.fitset.global.support.ApiDocumentTestSupport;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;

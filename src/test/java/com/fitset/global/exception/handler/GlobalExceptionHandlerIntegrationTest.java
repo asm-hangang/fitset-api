@@ -8,11 +8,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.core.support.AcceptanceTestSupport;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 @DisplayName("전역 예외 처리")
+@Tag("integration")
 class GlobalExceptionHandlerIntegrationTest extends AcceptanceTestSupport {
 
     @Test

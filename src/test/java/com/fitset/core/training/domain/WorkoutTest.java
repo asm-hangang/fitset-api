@@ -15,6 +15,7 @@ import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("운동 기록")
 class WorkoutTest {
@@ -171,6 +173,48 @@ class WorkoutTest {
                                     workout.getActiveDuration(),
                                     List.of(invalid)))
                     .isInstanceOf(FitsetErrorResponseException.class);
+            assertThat(workout.getExercises()).containsExactly(original);
+            assertThat(workout.getTotalVolume()).isEqualByComparingTo("50");
+        }
+
+        @Test
+        @DisplayName("수정할 종목이 정확히 100개이면 모두 반영한다")
+        void acceptsHundredExercises() {
+            Workout workout = emptyWorkout();
+            var replacement = new WorkoutExercise.Spec(
+                    UUID.randomUUID(), ExerciseType.REPS_ONLY, List.of(new WorkoutExercise.SetSpec(null, 5, null, 0)));
+
+            workout.editBy(workout.getUserId())
+                    .update(
+                            null,
+                            workout.getStartedAt(),
+                            workout.getEndedAt(),
+                            workout.getActiveDuration(),
+                            Collections.nCopies(100, replacement));
+
+            assertThat(workout.getExercises()).hasSize(100);
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {0, 101})
+        @DisplayName("수정할 종목이 없거나 100개를 넘으면 기존 종목과 볼륨을 유지한다")
+        void rejectsInvalidExerciseCount(int count) {
+            Workout workout = emptyWorkout();
+            WorkoutExercise original = workout.addExercise(UUID.randomUUID());
+            original.addSet(ExerciseType.WEIGHT_AND_REPS, BigDecimal.TEN, 5, null, 0);
+            var replacement = new WorkoutExercise.Spec(
+                    UUID.randomUUID(), ExerciseType.REPS_ONLY, List.of(new WorkoutExercise.SetSpec(null, 5, null, 0)));
+
+            assertThatThrownBy(() -> workout.editBy(workout.getUserId())
+                            .update(
+                                    null,
+                                    workout.getStartedAt(),
+                                    workout.getEndedAt(),
+                                    workout.getActiveDuration(),
+                                    Collections.nCopies(count, replacement)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
             assertThat(workout.getExercises()).containsExactly(original);
             assertThat(workout.getTotalVolume()).isEqualByComparingTo("50");
         }

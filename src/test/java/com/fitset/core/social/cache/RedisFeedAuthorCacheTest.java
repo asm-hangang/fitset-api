@@ -8,6 +8,7 @@ import com.fitset.global.config.RedisTestContainerConfig;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -19,6 +20,7 @@ import org.springframework.context.annotation.Import;
 @Import({RedisTestContainerConfig.class, RedisFeedAuthorCache.class})
 @ImportAutoConfiguration(JacksonAutoConfiguration.class)
 @DisplayName("피드 작성자 캐시 캐시")
+@Tag("integration")
 class RedisFeedAuthorCacheTest {
 
     @Autowired

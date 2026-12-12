@@ -11,9 +11,11 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("바운디드 컨텍스트 의존 규칙")
+@Tag("architecture")
 class BoundedContextArchitectureTest {
 
     private static JavaClasses classes;
