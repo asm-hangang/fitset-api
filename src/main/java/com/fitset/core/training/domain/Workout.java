@@ -41,10 +41,10 @@ import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(
-        name = "workout_history",
+        name = "workout",
         uniqueConstraints =
                 @UniqueConstraint(
-                        name = "uk_workout_history_client",
+                        name = "uk_workout_client",
                         columnNames = {"user_id", "client_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -64,7 +64,7 @@ public class Workout extends BaseEntity {
     @Column(name = "client_id", nullable = false)
     private UUID clientId;
 
-    @Column(name = "workout_template_id")
+    @Column(name = "routine_id")
     private @Nullable UUID routineId;
 
     @Column(name = "started_at", nullable = false)
@@ -73,7 +73,7 @@ public class Workout extends BaseEntity {
     @Column(name = "ended_at", nullable = false)
     private Instant endedAt;
 
-    @Column(name = "active_duration", nullable = false)
+    @Column(name = "active_duration_seconds", nullable = false)
     private int activeDuration;
 
     @Column(name = "total_volume", nullable = false)
@@ -87,6 +87,7 @@ public class Workout extends BaseEntity {
     @BatchSize(size = 100)
     private final List<WorkoutExercise> exercises = new ArrayList<>();
 
+    // 역방향 OneToOne은 목록 한 건마다 심박 조회를 실행한다. 공유 PK로 한 건만 허용하고 배치로 읽는다.
     @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 100)
     private final List<WorkoutHeartRate> heartRates = new ArrayList<>();

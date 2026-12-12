@@ -19,7 +19,7 @@ import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
 @Entity
-@Table(name = "workout_exercise_set_history")
+@Table(name = "workout_set")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class WorkoutExerciseSet extends BaseEntity {
@@ -31,7 +31,7 @@ public class WorkoutExerciseSet extends BaseEntity {
     private static final int MAX_SECONDS = 86_400;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "workout_exercise_history_id", nullable = false)
+    @JoinColumn(name = "workout_exercise_id", nullable = false)
     private WorkoutExercise workoutExercise;
 
     @Column(name = "user_id", nullable = false)
@@ -49,10 +49,10 @@ public class WorkoutExerciseSet extends BaseEntity {
     @Column(name = "reps")
     private @Nullable Integer reps;
 
-    @Column(name = "duration")
+    @Column(name = "duration_seconds")
     private @Nullable Integer duration;
 
-    @Column(name = "rest", nullable = false)
+    @Column(name = "rest_seconds", nullable = false)
     private int rest;
 
     @Column(name = "record_value", precision = 10, scale = 2)

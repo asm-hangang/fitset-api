@@ -25,10 +25,10 @@ import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(
-        name = "workout_template",
+        name = "routine",
         uniqueConstraints =
                 @UniqueConstraint(
-                        name = "uk_workout_template_client",
+                        name = "uk_routine_client",
                         columnNames = {"user_id", "client_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
