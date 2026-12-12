@@ -39,7 +39,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
     private static final String WORKOUT_GOAL_DESCRIPTION = "운동 목표 (HYPERTROPHY·STRENGTH·WEIGHT_LOSS·ENDURANCE)";
     private static final String LEVEL_DESCRIPTION = "운동 수준 (BEGINNER·INTERMEDIATE·ADVANCED)";
     private static final String NICKNAME_DESCRIPTION =
-            "닉네임. 필수, 한글(완성형)·영문·숫자 2~12자(공백·기호·이모지 불가). fitset·admin·공식·운영자 등 운영자 사칭 단어가 들어가면 400 NICKNAME_NOT_ALLOWED";
+            "닉네임. 필수이며 공백만 입력할 수 없다. fitset·admin·공식·운영자 등 운영자 사칭 단어가 들어가면 400 NICKNAME_NOT_ALLOWED";
 
     @Test
     @DisplayName("내 프로필 조회")
@@ -98,7 +98,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
                                         "닉네임을 쓸 수 있는지 답한다. 다른 사용자가 프로필에 쓰고 있거나(대소문자 구분 없음) 다른 사용자가 중복확인으로 선점한 닉네임이면 false. "
                                                 + "true 를 받으면 그 닉네임을 로그인 사용자 몫으로 10분 선점한다 — 그동안 다른 사용자에게는 false 이고, 본인은 프로필 생성·수정에 쓸 수 있다. "
                                                 + "한 사용자의 선점은 하나뿐이라 새 닉네임을 확인하면 이전 선점은 풀린다. 지금 내 닉네임은 항상 true. "
-                                                + "닉네임 규칙(한글·영문·숫자 2~12자, 사칭 단어 금지)에 어긋나면 400.")
+                                                + "닉네임이 비어 있거나 공백뿐이면 400 INVALID_REQUEST, 운영자 사칭 단어를 포함하면 400 NICKNAME_NOT_ALLOWED.")
                                 .queryParameters(parameterWithName("nickname").description(NICKNAME_DESCRIPTION))
                                 .responseFields(fieldWithPath("available")
                                         .type(BOOLEAN)
