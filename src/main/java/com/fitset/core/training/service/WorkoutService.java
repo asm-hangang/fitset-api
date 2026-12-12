@@ -7,6 +7,8 @@ import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.training.domain.Routine;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutMonth;
+import com.fitset.core.training.domain.WorkoutMuscleAnalysis;
+import com.fitset.core.training.domain.WorkoutTitle;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.dto.CreateWorkoutResponse;
 import com.fitset.core.training.dto.UpdateWorkoutRequest;
@@ -99,11 +101,12 @@ public class WorkoutService {
 
         verifyMyProfileExists(loginUserId);
         verifyLinkedRoutineExists(request.routineId());
-        Exercises exercises = requireExercises(request.exerciseIds());
+        Set<UUID> exerciseIds = request.exerciseIds();
+        Exercises exercises = requireExercises(exerciseIds);
 
         Workout workout = workoutRepository.save(request.toWorkout(loginUserId, exercises));
 
-        String title = workout.title(exercises.muscles(), readMuscles(request.exerciseIds()));
+        String title = titleOf(workout, exercises, exerciseIds);
         eventPublisher.publishEvent(new WorkoutRecordedEvent(workout, title, request.toShare()));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
 
@@ -115,11 +118,12 @@ public class WorkoutService {
         Workout workout = requireActiveWorkout(workoutId);
         Workout.Editor editor = workout.editBy(loginUserId);
         verifyLinkedRoutineExists(request.routineId());
-        Exercises exercises = requireExercises(request.exerciseIds());
+        Set<UUID> exerciseIds = request.exerciseIds();
+        Exercises exercises = requireExercises(exerciseIds);
 
         request.applyTo(editor, exercises);
 
-        String title = workout.title(exercises.muscles(), readMuscles(request.exerciseIds()));
+        String title = titleOf(workout, exercises, exerciseIds);
         eventPublisher.publishEvent(new WorkoutUpdatedEvent(workoutId, title));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
     }
@@ -145,8 +149,10 @@ public class WorkoutService {
         }
     }
 
-    private List<MuscleCategory> readMuscles(Collection<UUID> exerciseIds) {
-        return muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+    private String titleOf(Workout workout, Exercises exercises, Set<UUID> exerciseIds) {
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+        var analysis = new WorkoutMuscleAnalysis(workout, exercises.muscles(), muscles);
+        return WorkoutTitle.of(workout.getStartedAt(), analysis.primaryMuscles());
     }
 
     private Workout requireActiveWorkout(UUID id) {

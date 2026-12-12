@@ -1,13 +1,7 @@
 package com.fitset.core.training.domain;
 
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.joining;
-import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.domain.MuscleRole;
 import com.fitset.global.common.BaseEntity;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
@@ -22,15 +16,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -53,8 +42,6 @@ public class Workout extends BaseEntity {
 
     private static final BigDecimal WEIGHT_TRAINING_MET = new BigDecimal("3.5");
     private static final BigDecimal SECONDS_PER_HOUR = BigDecimal.valueOf(3600);
-    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
-    private static final int FULL_ACTIVATION = 100;
     private static final int MAX_EXERCISES = 100;
     private static final Duration MAX_PERIOD = Duration.ofHours(24);
     private static final Duration CLOCK_SKEW_TOLERANCE = Duration.ofMinutes(5);
@@ -225,81 +212,6 @@ public class Workout extends BaseEntity {
                 .filter(Objects::nonNull)
                 .max(Comparator.naturalOrder())
                 .orElse(null);
-    }
-
-    public List<MuscleCategory> primaryMuscles(ExerciseMuscles exerciseMuscles, List<MuscleCategory> muscles) {
-        return musclesOf(MuscleRole.PRIMARY, exerciseMuscles, muscles);
-    }
-
-    public List<MuscleCategory> secondaryMuscles(ExerciseMuscles exerciseMuscles, List<MuscleCategory> muscles) {
-        Set<UUID> primaryIds = primaryMuscles(exerciseMuscles, muscles).stream()
-                .map(MuscleCategory::getId)
-                .collect(toUnmodifiableSet());
-
-        return musclesOf(MuscleRole.SECONDARY, exerciseMuscles, muscles).stream()
-                .filter(muscle -> !primaryIds.contains(muscle.getId()))
-                .toList();
-    }
-
-    private List<MuscleCategory> musclesOf(
-            MuscleRole role, ExerciseMuscles exerciseMuscles, List<MuscleCategory> muscles) {
-        Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
-
-        return exercises.stream()
-                .flatMap(exercise -> exerciseMuscles.muscleIdsOf(exercise.getExerciseId(), role).stream())
-                .distinct()
-                .map(muscleById::get)
-                .toList();
-    }
-
-    public Map<UUID, Integer> muscleActivations(ExerciseMuscles exerciseMuscles) {
-        Map<UUID, Double> effectiveSetsByMuscleId = exercises.stream()
-                .flatMap(exercise -> exerciseMuscles.ofExercise(exercise.getExerciseId()).stream()
-                        .map(exerciseMuscle -> Map.entry(
-                                exerciseMuscle.getMuscleId(),
-                                exercise.getSets().size()
-                                        * exerciseMuscle.getRole().getWeight())))
-                .collect(toMap(Map.Entry::getKey, Map.Entry::getValue, Double::sum));
-        double maxEffectiveSets = effectiveSetsByMuscleId.values().stream()
-                .mapToDouble(Double::doubleValue)
-                .max()
-                .orElse(0);
-
-        return effectiveSetsByMuscleId.entrySet().stream().collect(toMap(Map.Entry::getKey, entry ->
-                (int) Math.round(entry.getValue() / maxEffectiveSets * FULL_ACTIVATION)));
-    }
-
-    public String title(ExerciseMuscles exerciseMuscles, List<MuscleCategory> muscles) {
-        ZonedDateTime started = startedAt.atZone(KST);
-        String weekday = started.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.KOREAN);
-        String timeOfDay = timeOfDayOf(started.getHour());
-        List<MuscleCategory> primaryMuscles = primaryMuscles(exerciseMuscles, muscles);
-        if (primaryMuscles.isEmpty()) {
-            return "%s %s 운동".formatted(weekday, timeOfDay);
-        }
-
-        return "%s %s %s 운동"
-                .formatted(
-                        weekday,
-                        timeOfDay,
-                        primaryMuscles.stream().map(MuscleCategory::getName).collect(joining("·")));
-    }
-
-    private static String timeOfDayOf(int hour) {
-        if (hour < 6) {
-            return "새벽";
-        }
-        if (hour < 12) {
-            return "아침";
-        }
-        if (hour < 18) {
-            return "오후";
-        }
-        if (hour < 22) {
-            return "저녁";
-        }
-
-        return "밤";
     }
 
     public List<WorkoutExercise> getExercises() {

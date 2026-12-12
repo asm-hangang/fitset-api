@@ -14,6 +14,7 @@ import com.fitset.core.social.dto.WorkoutDetailV2Response;
 import com.fitset.core.social.dto.WorkoutDetailV2Response.ExerciseResponse;
 import com.fitset.core.social.dto.WorkoutDetailV2Response.HeartRateResponse;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutMuscleAnalysis;
 import com.fitset.core.user.domain.UserProfile;
 import java.time.Instant;
 import java.util.List;
@@ -63,7 +64,8 @@ public record WorkoutDetailResponse(
             Map<UUID, UserProfile> profileByUserId =
                     participants.stream().collect(toMap(UserProfile::getUserId, identity()));
             Set<UUID> likedCommentIdSet = Set.copyOf(likedCommentIds);
-            Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
+            WorkoutMuscleAnalysis analysis = new WorkoutMuscleAnalysis(workout, exerciseMuscles, muscles);
+            Map<UUID, Integer> activations = analysis.activations();
             UserProfile author = requireNonNull(profileByUserId.get(feed.getUserId()));
 
             return new FeedResponse(
@@ -74,8 +76,8 @@ public record WorkoutDetailResponse(
                     feed.getSharing().getVisibility(),
                     feed.getSharing().isHideWeight(),
                     feed.getSharing().isHideHeartRate(),
-                    toMuscles(workout.primaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
-                    toMuscles(workout.secondaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
+                    toMuscles(analysis.primaryMuscles(), activations),
+                    toMuscles(analysis.secondaryMuscles(), activations),
                     likeCount,
                     likedByMe,
                     comments.stream()

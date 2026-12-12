@@ -8,7 +8,6 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.training.domain.Workout;
@@ -348,7 +347,7 @@ class WorkoutServiceTest {
 
             workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT));
 
-            String retitled = workout.title(new ExerciseMuscles(List.of()), List.of());
+            String retitled = "토요일 저녁 운동";
             verify(eventPublisher).publishEvent(new WorkoutUpdatedEvent(workoutId, retitled));
         }
 
