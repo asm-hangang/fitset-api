@@ -5,6 +5,7 @@ import static java.util.Objects.requireNonNull;
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutMuscleAnalysis;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -28,7 +29,8 @@ public record FeedWorkoutCard(
 
     public static FeedWorkoutCard of(
             String title, Workout workout, ExerciseMuscles exerciseMuscles, List<MuscleCategory> muscles) {
-        Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
+        WorkoutMuscleAnalysis analysis = new WorkoutMuscleAnalysis(workout, exerciseMuscles, muscles);
+        Map<UUID, Integer> activations = analysis.activations();
 
         return new FeedWorkoutCard(
                 workout.getId(),
@@ -39,8 +41,8 @@ public record FeedWorkoutCard(
                 workout.setCount(),
                 workout.getTotalVolume(),
                 workout.maxWeight(),
-                toMuscles(workout.primaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
-                toMuscles(workout.secondaryMuscles(exerciseMuscles, muscles), activationByMuscleId));
+                toMuscles(analysis.primaryMuscles(), activations),
+                toMuscles(analysis.secondaryMuscles(), activations));
     }
 
     private static List<Muscle> toMuscles(List<MuscleCategory> muscles, Map<UUID, Integer> activationByMuscleId) {

@@ -4,11 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.ExerciseType;
-import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
@@ -17,13 +13,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("운동 기록")
@@ -300,118 +294,6 @@ class WorkoutTest {
 
             // when & then
             assertThatCode(workout::verifyNotDeleted).doesNotThrowAnyException();
-        }
-    }
-
-    @Nested
-    @DisplayName("근육을 접을 때")
-    class Muscles {
-
-        @Test
-        @DisplayName("종목 순서대로 주동 근육을 모으고 주동에 있는 근육은 보조에서 뺀다")
-        void collectsPrimaryInOrderAndExcludesFromSecondary() {
-            // given
-            UUID benchId = UUID.randomUUID();
-            UUID dipsId = UUID.randomUUID();
-            UUID chestId = UUID.randomUUID();
-            UUID tricepsId = UUID.randomUUID();
-            UUID shoulderId = UUID.randomUUID();
-            Workout workout = workoutWith(weightedExercise(benchId, "60", 10, 1), dips(dipsId));
-            ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(List.of(
-                    ExerciseFixture.withMuscles(benchId, List.of(chestId), List.of(tricepsId, shoulderId)),
-                    ExerciseFixture.withMuscles(dipsId, List.of(tricepsId), List.of(chestId))));
-            List<MuscleCategory> muscles = List.of(
-                    MuscleCategoryFixture.chestEntity(chestId),
-                    MuscleCategoryFixture.tricepsEntity(tricepsId),
-                    MuscleCategoryFixture.shoulderEntity(shoulderId));
-
-            // when & then
-            assertThat(workout.primaryMuscles(exerciseMuscles, muscles))
-                    .extracting(MuscleCategory::getId)
-                    .containsExactly(chestId, tricepsId);
-            assertThat(workout.secondaryMuscles(exerciseMuscles, muscles))
-                    .extracting(MuscleCategory::getId)
-                    .containsExactly(shoulderId);
-        }
-    }
-
-    @Nested
-    @DisplayName("근육별 활성화도를 계산할 때")
-    class MuscleActivations {
-
-        @Test
-        @DisplayName("세트 수에 주동은 1, 보조는 0.5 를 곱해 근육별로 더한다")
-        void weightsPrimaryOneSecondaryHalfPerMuscle() {
-            // given
-            UUID benchId = UUID.randomUUID();
-            UUID dipsId = UUID.randomUUID();
-            UUID chestId = UUID.randomUUID();
-            UUID tricepsId = UUID.randomUUID();
-            UUID shoulderId = UUID.randomUUID();
-            Workout workout = workoutWith(weightedExercise(benchId, "60", 10, 3), dips(dipsId));
-            ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(List.of(
-                    ExerciseFixture.withMuscles(benchId, List.of(chestId), List.of(tricepsId, shoulderId)),
-                    ExerciseFixture.withMuscles(dipsId, List.of(tricepsId), List.of(chestId))));
-
-            // when
-            Map<UUID, Integer> activations = workout.muscleActivations(exerciseMuscles);
-
-            // then
-            assertThat(activations)
-                    .containsExactlyInAnyOrderEntriesOf(Map.of(
-                            chestId, 100,
-                            tricepsId, 71,
-                            shoulderId, 43));
-        }
-    }
-
-    @Nested
-    @DisplayName("제목을 만들 때")
-    class Title {
-
-        private final UUID benchId = UUID.randomUUID();
-        private final UUID chestId = UUID.randomUUID();
-        private final UUID tricepsId = UUID.randomUUID();
-
-        private Workout workoutOf(Instant startedAt) {
-            Workout workout = new Workout(
-                    UUID.randomUUID(),
-                    UUID.randomUUID(),
-                    null,
-                    startedAt,
-                    startedAt.plusSeconds(3600),
-                    3000,
-                    List.of(weightedExercise(benchId, "60", 10, 1)));
-
-            return workout;
-        }
-
-        @ParameterizedTest
-        @CsvSource({
-            "2026-07-02T18:30:00Z, 금요일 새벽 가슴·삼두 운동",
-            "2026-07-03T00:00:00Z, 금요일 아침 가슴·삼두 운동",
-            "2026-07-03T03:00:00Z, 금요일 오후 가슴·삼두 운동",
-            "2026-07-03T09:00:00Z, 금요일 저녁 가슴·삼두 운동",
-            "2026-07-03T13:30:00Z, 금요일 밤 가슴·삼두 운동",
-            "2026-07-04T22:00:00Z, 일요일 아침 가슴·삼두 운동",
-        })
-        @DisplayName("KST 기준 요일과 시간대를 붙인다")
-        void attachesKstWeekdayAndTimeOfDay(String startedAt, String expected) {
-            ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(
-                    List.of(ExerciseFixture.withMuscles(benchId, List.of(chestId, tricepsId), List.of())));
-            List<MuscleCategory> muscles =
-                    List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId));
-
-            assertThat(workoutOf(Instant.parse(startedAt)).title(exerciseMuscles, muscles))
-                    .isEqualTo(expected);
-        }
-
-        @Test
-        @DisplayName("주동 근육이 없으면 근육 없이 만든다")
-        void omitsMuscleWhenNoPrimary() {
-            assertThat(workoutOf(Instant.parse("2026-07-03T09:00:00Z"))
-                            .title(new ExerciseMuscles(List.of()), List.of()))
-                    .isEqualTo("금요일 저녁 운동");
         }
     }
 
