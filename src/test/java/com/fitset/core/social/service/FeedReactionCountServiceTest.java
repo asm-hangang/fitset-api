@@ -101,6 +101,16 @@ class FeedReactionCountServiceTest {
     }
 
     @Test
+    @DisplayName("캐시에서 증감하면 DB의 집계 컬럼을 읽지 않는다")
+    void skipsDatabaseOnHit() {
+        given(redisFeedReactionCountStore.addIfCached(feed, FeedReaction.LIKE, 1))
+                .willReturn(true);
+        feedReactionCountService.addDelta(feed, FeedReaction.LIKE, 1);
+        verify(feedRepository, never()).findReactionCountsByIdIn(any());
+        verify(redisFeedReactionCountStore, never()).add(any(), any(), anyLong());
+    }
+
+    @Test
     @DisplayName("좋아요·댓글이 커밋되면 피드 행을 고치지 않고, 컬럼 값을 밑수로 Redis 의 수에 증감을 더한다")
     void addsDeltaToCachedCount() {
         FeedReactionCount persistedCount = new FeedReactionCount(feed, 10, 3);

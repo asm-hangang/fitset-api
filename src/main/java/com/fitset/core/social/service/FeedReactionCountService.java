@@ -50,6 +50,9 @@ public class FeedReactionCountService {
     }
 
     public void addDelta(UUID feedId, FeedReaction reaction, long delta) {
+        if (redisFeedReactionCountStore.addIfCached(feedId, reaction, delta)) {
+            return;
+        }
         feedRepository.findReactionCountsByIdIn(List.of(feedId)).stream()
                 .findFirst()
                 .ifPresent(persistedCount -> redisFeedReactionCountStore.add(persistedCount, reaction, delta));

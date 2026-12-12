@@ -35,7 +35,31 @@ public class RedisFeedReactionCountStore {
             return 0""",
             Long.class);
 
+    private static final RedisScript<Long> ADD_IF_CACHED = RedisScript.of(
+            """
+            if redis.call('HEXISTS', KEYS[1], 'LIKE') == 0 or redis.call('HEXISTS', KEYS[1], 'COMMENT') == 0 then
+                return 0
+            end
+            redis.call('HINCRBY', KEYS[1], ARGV[1], ARGV[2])
+            redis.call('EXPIRE', KEYS[1], ARGV[3])
+            redis.call('SADD', KEYS[2], ARGV[4])
+            redis.call('SADD', KEYS[3], ARGV[4])
+            return 1
+            """,
+            Long.class);
+
     private final StringRedisTemplate redisTemplate;
+
+    public boolean addIfCached(UUID feedId, FeedReaction reaction, long delta) {
+        return Long.valueOf(1)
+                .equals(redisTemplate.execute(
+                        ADD_IF_CACHED,
+                        List.of(keyOf(feedId), DIRTY_KEY, TOUCHED_KEY),
+                        reaction.name(),
+                        Long.toString(delta),
+                        Long.toString(COUNT_TTL.toSeconds()),
+                        feedId.toString()));
+    }
 
     @SuppressWarnings("NullAway")
     public void add(FeedReactionCount persisted, FeedReaction reaction, long delta) {
