@@ -65,7 +65,7 @@ class FeedRepositoryTest extends RepositoryTestSupport {
             feedOf(stranger, FeedVisibility.PUBLIC);
 
             Slice<UUID> page = feedRepository.findTimelineIdPage(
-                    me, List.of(me, friend), FeedVisibility.visibleTo(false), PageRequest.of(0, 20));
+                    me, List.of(me, friend), FeedVisibility.visibleToFollowers(), PageRequest.of(0, 20));
 
             assertThat(page.getContent()).containsExactly(myPrivate, friendPublic);
         }
@@ -77,7 +77,7 @@ class FeedRepositoryTest extends RepositoryTestSupport {
             UUID latest = feedOf(friend, FeedVisibility.PUBLIC);
 
             Slice<UUID> page = feedRepository.findTimelineIdPage(
-                    me, List.of(friend), FeedVisibility.visibleTo(false), PageRequest.of(0, 1));
+                    me, List.of(friend), FeedVisibility.visibleToFollowers(), PageRequest.of(0, 1));
 
             assertThat(page.getContent()).containsExactly(latest);
             assertThat(page.hasNext()).isTrue();
@@ -95,8 +95,8 @@ class FeedRepositoryTest extends RepositoryTestSupport {
             feedOf(friend, FeedVisibility.PRIVATE);
             feedOf(stranger, FeedVisibility.PUBLIC);
 
-            Slice<UUID> page =
-                    feedRepository.findIdPageByUserId(friend, FeedVisibility.visibleTo(false), PageRequest.of(0, 20));
+            Slice<UUID> page = feedRepository.findIdPageByUserId(
+                    friend, FeedVisibility.visibleToFollowers(), PageRequest.of(0, 20));
 
             assertThat(page.getContent()).containsExactly(friendPublic);
         }
@@ -108,7 +108,7 @@ class FeedRepositoryTest extends RepositoryTestSupport {
             UUID newer = feedOf(me, FeedVisibility.PRIVATE);
 
             Slice<UUID> page =
-                    feedRepository.findIdPageByUserId(me, FeedVisibility.visibleTo(true), PageRequest.of(0, 20));
+                    feedRepository.findIdPageByUserId(me, FeedVisibility.visibleTo(me, me), PageRequest.of(0, 20));
 
             assertThat(page.getContent()).containsExactly(newer, older);
         }

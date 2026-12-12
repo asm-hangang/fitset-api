@@ -1,7 +1,6 @@
 package com.fitset.core.social.service;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
+import com.fitset.core.social.domain.RecommendationExclusions;
 import com.fitset.core.social.dto.SocialProfileResponse;
 import com.fitset.core.social.dto.UserListResponse;
 import com.fitset.core.social.repository.BlockRepository;
@@ -15,9 +14,7 @@ import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -29,13 +26,14 @@ public class MemberService {
 
     private final FollowRepository followRepository;
     private final BlockRepository blockRepository;
+    private final BlockService blockService;
     private final UserProfileRepository userProfileRepository;
     private final WorkoutRepository workoutRepository;
 
     @Transactional(readOnly = true)
     public SocialProfileResponse getProfile(UUID loginUserId, UUID userId) {
         UserProfile profile = requireUserProfile(userId);
-        verifyNotBlockedBetween(loginUserId, userId);
+        blockService.verifyNotBlockedBetween(loginUserId, userId);
 
         List<Instant> workoutStartedAts = workoutRepository.findStartedAtByUserId(userId);
         WeeklyStreak weeklyStreak = WeeklyStreak.of(workoutStartedAts, Instant.now());
@@ -59,9 +57,9 @@ public class MemberService {
     public UserListResponse getRecommendedUsers(UUID loginUserId, PageQuery pageQuery) {
         List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
-        Set<UUID> excludedUserIds = mergeIds(loginUserId, followeeIds, unreachableUserIds);
+        RecommendationExclusions exclusions = RecommendationExclusions.of(loginUserId, followeeIds, unreachableUserIds);
         Slice<UserProfile> profiles =
-                userProfileRepository.findRecommendedPage(excludedUserIds, pageQuery.toPageRequest());
+                userProfileRepository.findRecommendedPage(exclusions.userIds(), pageQuery.toPageRequest());
 
         return UserListResponse.of(profiles.getContent(), List.of(), profiles.hasNext());
     }
@@ -70,21 +68,9 @@ public class MemberService {
         return profiles.getContent().stream().map(UserProfile::getUserId).toList();
     }
 
-    private static Set<UUID> mergeIds(UUID userId, List<UUID> followeeIds, List<UUID> unreachableUserIds) {
-        return Stream.of(List.of(userId), followeeIds, unreachableUserIds)
-                .flatMap(List::stream)
-                .collect(toUnmodifiableSet());
-    }
-
     private UserProfile requireUserProfile(UUID userId) {
         return userProfileRepository
                 .findByUserId(userId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
-    }
-
-    private void verifyNotBlockedBetween(UUID userId, UUID otherUserId) {
-        if (blockRepository.existsBetween(userId, otherUserId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
-        }
     }
 }

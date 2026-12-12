@@ -67,6 +67,9 @@ class FeedServiceTest {
     BlockRepository blockRepository;
 
     @Mock
+    BlockService blockService;
+
+    @Mock
     FeedFanOutOutboxRepository feedFanOutOutboxRepository;
 
     @Mock

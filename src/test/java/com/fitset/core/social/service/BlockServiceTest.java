@@ -65,6 +65,22 @@ class BlockServiceTest {
     private final UUID target = UUID.randomUUID();
 
     @Nested
+    @DisplayName("회원 간 차단 여부를 검증할 때")
+    class VerifyNotBlockedBetween {
+
+        @Test
+        @DisplayName("차단 관계면 USER_NOT_FOUND 예외가 발생한다")
+        void hidesBlockedMember() {
+            given(blockRepository.existsBetween(me, target)).willReturn(true);
+
+            assertThatThrownBy(() -> blockService.verifyNotBlockedBetween(me, target))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
+        }
+    }
+
+    @Nested
     @DisplayName("차단 목록을 조회할 때")
     class GetBlocks {
 

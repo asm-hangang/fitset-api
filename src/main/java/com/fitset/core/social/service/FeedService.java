@@ -39,15 +39,16 @@ public class FeedService {
     private final FeedCommentRepository feedCommentRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final BlockRepository blockRepository;
+    private final BlockService blockService;
     private final FeedFanOutOutboxRepository feedFanOutOutboxRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Slice<UUID> getUserFeedIdPage(UUID loginUserId, UUID userId, PageQuery pageQuery) {
-        verifyNotBlockedBetween(loginUserId, userId);
+        blockService.verifyNotBlockedBetween(loginUserId, userId);
 
         return feedRepository.findIdPageByUserId(
-                userId, FeedVisibility.visibleTo(userId.equals(loginUserId)), pageQuery.toPageRequest());
+                userId, FeedVisibility.visibleTo(userId, loginUserId), pageQuery.toPageRequest());
     }
 
     @Transactional(readOnly = true)
@@ -144,11 +145,5 @@ public class FeedService {
         return feedRepository
                 .findById(id)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-    }
-
-    private void verifyNotBlockedBetween(UUID userId, UUID otherUserId) {
-        if (blockRepository.existsBetween(userId, otherUserId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
-        }
     }
 }

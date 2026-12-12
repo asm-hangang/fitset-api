@@ -103,13 +103,13 @@ public class FeedTimelineService {
             UUID loginUserId, List<UUID> authorIds, PageQuery pageQuery, TimelineSource source) {
         if (source == TimelineSource.DATABASE) {
             return feedRepository.findTimelineIdPage(
-                    loginUserId, authorIds, FeedVisibility.visibleTo(false), pageQuery.toPageRequest());
+                    loginUserId, authorIds, FeedVisibility.visibleToFollowers(), pageQuery.toPageRequest());
         }
         if (source == TimelineSource.REDIS_AFTER_REBUILD) {
             List<TimelineEntry> entries = feedRepository.findTimelineEntries(
                     loginUserId,
                     authorIds,
-                    FeedVisibility.visibleTo(false),
+                    FeedVisibility.visibleToFollowers(),
                     PageRequest.of(0, FeedTimelineRedisRepository.CAPACITY));
             feedTimelineRedisRepository.rebuild(loginUserId, entries);
         }

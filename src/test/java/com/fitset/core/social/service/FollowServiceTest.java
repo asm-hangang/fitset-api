@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -22,6 +23,7 @@ import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
@@ -57,6 +59,9 @@ class FollowServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     BlockRepository blockRepository;
+
+    @Mock
+    BlockService blockService;
 
     @Mock
     ApplicationEventPublisher eventPublisher;
@@ -118,7 +123,9 @@ class FollowServiceTest {
         @DisplayName("차단 관계면 팔로우하지 않는다")
         void doesNotFollowWhenBlocked() {
             // given
-            given(blockRepository.existsBetween(me, target)).willReturn(true);
+            doThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
+                    .when(blockService)
+                    .verifyNotBlockedBetween(me, target);
 
             // when & then
             assertThatThrownBy(() -> followService.createFollow(me, target))
@@ -254,7 +261,9 @@ class FollowServiceTest {
         @Test
         @DisplayName("사용자가 없거나 나와 차단 관계면 USER_NOT_FOUND 예외가 발생한다")
         void userNotFoundWhenMissingOrBlocked() {
-            given(blockRepository.existsBetween(me, target)).willReturn(true);
+            doThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
+                    .when(blockService)
+                    .verifyNotBlockedBetween(me, target);
 
             assertThatThrownBy(() -> followService.getFollowers(me, target, PageQuery.of(0, 20)))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -332,7 +341,9 @@ class FollowServiceTest {
         @Test
         @DisplayName("사용자가 없거나 나와 차단 관계면 USER_NOT_FOUND 예외가 발생한다")
         void userNotFoundWhenMissingOrBlocked() {
-            given(blockRepository.existsBetween(me, target)).willReturn(true);
+            doThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
+                    .when(blockService)
+                    .verifyNotBlockedBetween(me, target);
 
             assertThatThrownBy(() -> followService.getFollowings(me, target, PageQuery.of(0, 20)))
                     .isInstanceOf(FitsetErrorResponseException.class)
