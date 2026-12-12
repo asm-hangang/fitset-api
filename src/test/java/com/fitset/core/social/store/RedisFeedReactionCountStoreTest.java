@@ -43,6 +43,17 @@ class RedisFeedReactionCountStoreTest {
     @Nested
     @DisplayName("수를 쌓고 읽을 때")
     class AddAndFind {
+        @Test
+        @DisplayName("캐시가 없으면 변경하지 않고 있으면 증감과 반영 대상 등록을 함께 처리한다")
+        void addsOnlyOnHit() {
+            var store = redisFeedReactionCountStore;
+            assertThat(store.addIfCached(feed, FeedReaction.LIKE, 1)).isFalse();
+            assertThat(store.startFlush()).isEmpty();
+            store.saveAllIfAbsent(List.of(new FeedReactionCount(feed, 5, 3)));
+            assertThat(store.addIfCached(feed, FeedReaction.COMMENT, -1)).isTrue();
+            assertThat(store.startFlush()).containsExactly(new FeedReactionCount(feed, 5, 2));
+            assertThat(store.popTouched(1)).containsExactly(feed);
+        }
 
         @Test
         @DisplayName("캐시에 없으면 컬럼 값에서 시작해 증감을 더하고, 있으면 캐시 값에 더한다")
