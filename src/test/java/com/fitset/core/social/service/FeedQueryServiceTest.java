@@ -19,6 +19,8 @@ import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.domain.HomeTimelineSlice;
 import com.fitset.core.social.dto.FeedDetailResponse;
 import com.fitset.core.social.dto.FeedListResponse;
+import com.fitset.core.social.repository.FeedAuthorRedisRepository;
+import com.fitset.core.social.repository.FeedCardRedisRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.service.ProfileService;
@@ -56,10 +58,10 @@ class FeedQueryServiceTest {
     FeedTimelineService feedTimelineService;
 
     @Mock
-    FeedCardService feedCardService;
+    FeedCardRedisRepository feedCardRedisRepository;
 
     @Mock
-    FeedAuthorService feedAuthorService;
+    FeedAuthorRedisRepository feedAuthorRedisRepository;
 
     @Mock
     FeedReactionCountService feedReactionCountService;
@@ -84,11 +86,10 @@ class FeedQueryServiceTest {
         feedQueryService = new FeedQueryService(
                 feedService,
                 feedTimelineService,
-                feedCardService,
-                feedAuthorService,
+                new FeedCardService(feedCardRedisRepository, cards),
+                new FeedAuthorService(feedAuthorRedisRepository, profileService),
                 feedReactionCountService,
                 feedLikeService,
-                cards,
                 profileService);
     }
 
@@ -118,7 +119,7 @@ class FeedQueryServiceTest {
             List<UUID> feedIds = Stream.of(cards).map(FeedCard::feedId).toList();
             given(feedTimelineService.readHomeTimeline(viewer, PageQuery.of(0, 20)))
                     .willReturn(new HomeTimelineSlice(feedIds, Set.of(viewer, followee), hasNext));
-            given(feedCardService.findCached(feedIds)).willReturn(List.of(cards));
+            given(feedCardRedisRepository.findAllByFeedIdIn(feedIds)).willReturn(List.of(cards));
             reactionCounts(feedIds);
         }
 
@@ -139,7 +140,7 @@ class FeedQueryServiceTest {
             FeedCard followeeCard = cardOf(followee, FeedVisibility.PUBLIC);
             FeedCard myCard = cardOf(viewer, FeedVisibility.PUBLIC);
             timelineOf(true, followeeCard, myCard);
-            given(feedAuthorService.findCached(List.of(followee, viewer)))
+            given(feedAuthorRedisRepository.findAllByUserIdIn(List.of(followee, viewer)))
                     .willReturn(List.of(
                             FeedAuthor.from(UserProfileFixture.profile(followee)),
                             FeedAuthor.from(UserProfileFixture.profile(viewer))));
@@ -162,8 +163,8 @@ class FeedQueryServiceTest {
             List<UUID> feedIds = List.of(kept.feedId(), unfollowed.feedId());
             given(feedTimelineService.readHomeTimeline(viewer, PageQuery.of(0, 20)))
                     .willReturn(new HomeTimelineSlice(feedIds, Set.of(viewer, followee), false));
-            given(feedCardService.findCached(feedIds)).willReturn(List.of(kept, unfollowed));
-            given(feedAuthorService.findCached(List.of(followee)))
+            given(feedCardRedisRepository.findAllByFeedIdIn(feedIds)).willReturn(List.of(kept, unfollowed));
+            given(feedAuthorRedisRepository.findAllByUserIdIn(List.of(followee)))
                     .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(followee))));
             reactionCounts(List.of(kept.feedId()));
 
@@ -183,8 +184,8 @@ class FeedQueryServiceTest {
             List<UUID> feedIds = List.of(kept.feedId(), hidden.feedId());
             given(feedTimelineService.readHomeTimeline(viewer, PageQuery.of(0, 20)))
                     .willReturn(new HomeTimelineSlice(feedIds, Set.of(viewer, followee), false));
-            given(feedCardService.findCached(feedIds)).willReturn(List.of(kept, hidden));
-            given(feedAuthorService.findCached(List.of(followee)))
+            given(feedCardRedisRepository.findAllByFeedIdIn(feedIds)).willReturn(List.of(kept, hidden));
+            given(feedAuthorRedisRepository.findAllByUserIdIn(List.of(followee)))
                     .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(followee))));
             reactionCounts(List.of(kept.feedId()));
 
@@ -201,7 +202,7 @@ class FeedQueryServiceTest {
         void includesOwnPrivateFeed() {
             FeedCard mine = cardOf(viewer, FeedVisibility.PRIVATE);
             timelineOf(false, mine);
-            given(feedAuthorService.findCached(List.of(viewer)))
+            given(feedAuthorRedisRepository.findAllByUserIdIn(List.of(viewer)))
                     .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(viewer))));
 
             FeedListResponse response = feedQueryService.getFeeds(viewer, PageQuery.of(0, 20));
@@ -226,7 +227,7 @@ class FeedQueryServiceTest {
 
             given(feedTimelineService.readHomeTimeline(viewer, PageQuery.of(0, 20)))
                     .willReturn(new HomeTimelineSlice(feedIds, Set.of(viewer, followee), false));
-            given(feedCardService.findCached(feedIds)).willReturn(List.of(cachedCard));
+            given(feedCardRedisRepository.findAllByFeedIdIn(feedIds)).willReturn(List.of(cachedCard));
             given(feedService.getFeedsByIds(List.of(missingFeed.getId()))).willReturn(List.of(missingFeed));
             given(workoutService.getWorkoutsByIds(List.of(missingWorkout.getId())))
                     .willReturn(List.of(missingWorkout));
@@ -237,7 +238,8 @@ class FeedQueryServiceTest {
                     .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId)));
 
             FeedAuthor cachedAuthor = FeedAuthor.from(UserProfileFixture.profile(followee));
-            given(feedAuthorService.findCached(List.of(viewer, followee))).willReturn(List.of(cachedAuthor));
+            given(feedAuthorRedisRepository.findAllByUserIdIn(List.of(viewer, followee)))
+                    .willReturn(List.of(cachedAuthor));
             given(profileService.getProfilesByUserIds(List.of(viewer)))
                     .willReturn(List.of(UserProfileFixture.profile(viewer)));
             reactionCounts(feedIds, new FeedReactionCount(missingFeed.getId(), 3, 2));
@@ -251,8 +253,9 @@ class FeedQueryServiceTest {
             assertThat(response.items().getFirst().title()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
             assertThat(response.items().getFirst().likeCount()).isEqualTo(3);
             assertThat(response.items().getFirst().likedByMe()).isTrue();
-            verify(feedCardService).cacheIfAbsent(any());
-            verify(feedAuthorService).cacheIfAbsent(List.of(FeedAuthor.from(UserProfileFixture.profile(viewer))));
+            verify(feedCardRedisRepository).saveAllIfAbsent(any());
+            verify(feedAuthorRedisRepository)
+                    .saveAllIfAbsent(List.of(FeedAuthor.from(UserProfileFixture.profile(viewer))));
         }
     }
 
@@ -270,7 +273,7 @@ class FeedQueryServiceTest {
             given(profileService.getByUserId(author)).willReturn(UserProfileFixture.profile(author));
             given(feedService.getUserFeedIdPage(viewer, author, PageQuery.of(0, 20)))
                     .willReturn(new SliceImpl<>(feedIds, pageable, true));
-            given(feedCardService.findCached(feedIds)).willReturn(List.of(card));
+            given(feedCardRedisRepository.findAllByFeedIdIn(feedIds)).willReturn(List.of(card));
             reactionCounts(feedIds, new FeedReactionCount(card.feedId(), 5, 1));
             given(feedLikeService.findFeedIdsLikedBy(viewer, feedIds)).willReturn(feedIds);
 
@@ -301,8 +304,9 @@ class FeedQueryServiceTest {
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             FeedCard card = FeedCard.of(feed, authorWorkout, new ExerciseMuscles(List.of()), List.of());
             given(feedService.getVisibleFeed(viewer, feed.getId())).willReturn(feed);
-            given(feedCardService.findCached(List.of(feed.getId()))).willReturn(List.of(card));
-            given(feedAuthorService.findCached(List.of(author)))
+            given(feedCardRedisRepository.findAllByFeedIdIn(List.of(feed.getId())))
+                    .willReturn(List.of(card));
+            given(feedAuthorRedisRepository.findAllByUserIdIn(List.of(author)))
                     .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(author))));
             reactionCounts(List.of(feed.getId()), new FeedReactionCount(feed.getId(), 5, 1));
             given(feedLikeService.isLikedBy(feed.getId(), viewer)).willReturn(true);
@@ -323,8 +327,9 @@ class FeedQueryServiceTest {
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             FeedCard card = FeedCard.of(feed, authorWorkout, new ExerciseMuscles(List.of()), List.of());
             given(feedService.getVisibleFeed(viewer, feed.getId())).willReturn(feed);
-            given(feedCardService.findCached(List.of(feed.getId()))).willReturn(List.of(card));
-            given(feedAuthorService.findCached(List.of(author)))
+            given(feedCardRedisRepository.findAllByFeedIdIn(List.of(feed.getId())))
+                    .willReturn(List.of(card));
+            given(feedAuthorRedisRepository.findAllByUserIdIn(List.of(author)))
                     .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(author))));
             reactionCounts(List.of(feed.getId()));
 
@@ -346,7 +351,7 @@ class FeedQueryServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
-            verify(feedCardService, never()).findCached(any());
+            verify(feedCardRedisRepository, never()).findAllByFeedIdIn(any());
         }
     }
 }

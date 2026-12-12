@@ -1,6 +1,6 @@
 package com.fitset.core.social.service;
 
-import com.fitset.core.social.domain.FeedCard;
+import com.fitset.core.social.domain.FeedCards;
 import com.fitset.core.social.repository.FeedCardRedisRepository;
 import java.util.Collection;
 import java.util.List;
@@ -14,12 +14,18 @@ public class FeedCardService {
 
     private final FeedCardRedisRepository feedCardRedisRepository;
 
-    public List<FeedCard> findCached(List<UUID> feedIds) {
-        return feedCardRedisRepository.findAllByFeedIdIn(feedIds);
-    }
+    private final FeedCardQueryService feedCardQueryService;
 
-    public void cacheIfAbsent(List<FeedCard> cards) {
-        feedCardRedisRepository.saveAllIfAbsent(cards);
+    public FeedCards getCards(List<UUID> feedIds) {
+        FeedCards cachedCards = new FeedCards(feedCardRedisRepository.findAllByFeedIdIn(feedIds));
+        List<UUID> missingFeedIds = cachedCards.missingIdsAmong(feedIds);
+        if (missingFeedIds.isEmpty()) {
+            return cachedCards;
+        }
+        FeedCards builtCards = feedCardQueryService.buildFeedCards(missingFeedIds);
+        feedCardRedisRepository.saveAllIfAbsent(builtCards.values());
+
+        return cachedCards.mergedInOrderOf(feedIds, builtCards);
     }
 
     public void invalidateAll(Collection<UUID> feedIds) {
