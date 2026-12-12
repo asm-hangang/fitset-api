@@ -63,34 +63,31 @@ class ProfileRegistrationServiceTest {
                     profileRegistrationService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isFalse();
-            verify(nicknameReservationService, never()).reserve(any(), any());
+            verify(nicknameReservationService, never()).tryReserve(any(), any());
         }
 
         @Test
         @DisplayName("다른 사람이 선점한 닉네임이면 사용 불가이고 선점하지 않는다")
         void unavailableWhenReservedByOther() {
             given(profileService.nicknameOwnership(nickname)).willReturn(new NicknameOccupancy(null));
-            given(nicknameReservationService.reservationOf(nickname))
-                    .willReturn(new NicknameOccupancy(UUID.randomUUID()));
 
             NicknameAvailabilityResponse response =
                     profileRegistrationService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isFalse();
-            verify(nicknameReservationService, never()).reserve(any(), any());
         }
 
         @Test
         @DisplayName("아무도 쓰지 않으면 사용 가능이고 로그인 사용자 몫으로 선점한다")
         void availableAndReservedWhenFree() {
             given(profileService.nicknameOwnership(nickname)).willReturn(new NicknameOccupancy(null));
-            given(nicknameReservationService.reservationOf(nickname)).willReturn(new NicknameOccupancy(null));
+            given(nicknameReservationService.tryReserve(nickname, loginUserId)).willReturn(true);
 
             NicknameAvailabilityResponse response =
                     profileRegistrationService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isTrue();
-            verify(nicknameReservationService).reserve(nickname, loginUserId);
+            verify(nicknameReservationService).tryReserve(nickname, loginUserId);
         }
     }
 
@@ -122,7 +119,7 @@ class ProfileRegistrationServiceTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
             verify(profileService, never()).createProfile(any(), any());
-            verify(nicknameReservationService, never()).release(any());
+            verify(nicknameReservationService, never()).release(any(), any());
         }
 
         @Test
@@ -139,7 +136,7 @@ class ProfileRegistrationServiceTest {
             InOrder order = inOrder(nicknameReservationService, profileService);
             order.verify(nicknameReservationService).verifyNotReservedByOther(nickname, loginUserId);
             order.verify(profileService).createProfile(loginUserId, request);
-            order.verify(nicknameReservationService).release(nickname);
+            order.verify(nicknameReservationService).release(nickname, loginUserId);
         }
     }
 
@@ -172,7 +169,7 @@ class ProfileRegistrationServiceTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
             verify(profileService, never()).updateProfile(any(), any());
-            verify(nicknameReservationService, never()).release(any());
+            verify(nicknameReservationService, never()).release(any(), any());
         }
 
         @Test
@@ -185,7 +182,7 @@ class ProfileRegistrationServiceTest {
             InOrder order = inOrder(nicknameReservationService, profileService);
             order.verify(nicknameReservationService).verifyNotReservedByOther(newNickname, loginUserId);
             order.verify(profileService).updateProfile(loginUserId, request);
-            order.verify(nicknameReservationService).release(newNickname);
+            order.verify(nicknameReservationService).release(newNickname, loginUserId);
         }
     }
 }
