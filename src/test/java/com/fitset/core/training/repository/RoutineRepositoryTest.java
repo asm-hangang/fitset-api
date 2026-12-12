@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.core.training.domain.Routine;
 import com.fitset.fixture.training.RoutineFixture;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -23,8 +22,7 @@ class RoutineRepositoryTest extends RepositoryTestSupport {
     void batchesRoutinePage() {
         UUID exerciseId = saveBenchPress().getId();
         for (int i = 0; i < 20; i++) {
-            Routine routine = RoutineFixture.routine(me, "루틴 " + i);
-            routine.addExercise(exerciseId).addSet(BigDecimal.TEN, 10, 0);
+            Routine routine = RoutineFixture.templateEntity(me, exerciseId, "루틴 " + i);
             routineRepository.save(routine);
         }
         assertQueryCount(3, () -> assertThat(routineRepository

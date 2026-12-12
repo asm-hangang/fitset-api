@@ -7,6 +7,7 @@ import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.core.training.domain.RoutineLastPerformed;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutExercise;
 import com.fitset.fixture.training.WorkoutFixture;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -71,8 +72,17 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
         @Test
         @DisplayName("종목이 여럿이어도 기록은 한 번씩만 온다")
         void returnsEachWorkoutOnceDespiteMultipleExercises() {
-            Workout workout = WorkoutFixture.benchWorkoutEntity(me, null, bench.getId());
-            workout.addExercise(UUID.randomUUID()).addSet(ExerciseType.REPS_ONLY, null, 12, null, 60);
+            var sets = List.of(new WorkoutExercise.SetSpec(null, 12, null, 60));
+            Workout workout = new Workout(
+                    me,
+                    UUID.randomUUID(),
+                    null,
+                    WorkoutFixture.STARTED_AT,
+                    WorkoutFixture.ENDED_AT,
+                    WorkoutFixture.ACTIVE_DURATION_SECONDS,
+                    List.of(
+                            new WorkoutExercise.Spec(bench.getId(), bench.getExerciseType(), sets),
+                            new WorkoutExercise.Spec(UUID.randomUUID(), ExerciseType.REPS_ONLY, sets)));
             UUID twoExercises = workoutRepository.save(workout).getId();
             UUID oneExercise = workoutOf(me, "2026-07-03T09:00:00Z");
             workoutOf(me, "2026-07-04T09:00:00Z");

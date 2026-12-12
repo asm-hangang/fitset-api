@@ -5,6 +5,7 @@ import com.fitset.core.exercise.domain.Exercises;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.training.domain.HeartRateBar;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutExercise;
 import com.fitset.core.training.domain.WorkoutHeartRate;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.dto.WorkoutExerciseRequest;
@@ -117,8 +118,17 @@ public final class WorkoutFixture {
 
     /** 맨몸 종목은 weight 를 비워 둔다. 중량 볼륨이 쌓이지 않는 기록이 필요한 자리가 쓴다. */
     public static Workout bodyweightWorkoutEntity(UUID userId, Exercise exercise, Instant startedAt, Instant endedAt) {
-        Workout workout = new Workout(userId, UUID.randomUUID(), null, startedAt, endedAt, ACTIVE_DURATION_SECONDS);
-        workout.addExercise(exercise.getId()).addSet(exercise.getExerciseType(), null, 10, null, 60);
+        Workout workout = new Workout(
+                userId,
+                UUID.randomUUID(),
+                null,
+                startedAt,
+                endedAt,
+                ACTIVE_DURATION_SECONDS,
+                List.of(new WorkoutExercise.Spec(
+                        exercise.getId(),
+                        exercise.getExerciseType(),
+                        List.of(new WorkoutExercise.SetSpec(null, 10, null, 60)))));
 
         return workout;
     }

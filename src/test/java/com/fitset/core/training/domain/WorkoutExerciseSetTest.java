@@ -9,6 +9,7 @@ import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -18,16 +19,22 @@ import org.junit.jupiter.api.Test;
 class WorkoutExerciseSetTest {
 
     private static WorkoutExerciseSet set(ExerciseType exerciseType, String weight, Integer reps, Integer duration) {
+        return set(exerciseType, weight, reps, duration, 0);
+    }
+
+    private static WorkoutExerciseSet set(
+            ExerciseType exerciseType, String weight, Integer reps, Integer duration, int rest) {
+        var set = new WorkoutExercise.SetSpec(weight == null ? null : new BigDecimal(weight), reps, duration, rest);
+        var exercise = new WorkoutExercise.Spec(UUID.randomUUID(), exerciseType, List.of(set));
         Workout workout = new Workout(
                 UUID.randomUUID(),
                 UUID.randomUUID(),
                 null,
                 Instant.parse("2026-07-03T09:00:00Z"),
                 Instant.parse("2026-07-03T10:05:00Z"),
-                3600);
-
-        return workout.addExercise(UUID.randomUUID())
-                .addSet(exerciseType, weight == null ? null : new BigDecimal(weight), reps, duration, 0);
+                3600,
+                List.of(exercise));
+        return workout.getExercises().getFirst().getSets().getFirst();
     }
 
     private static BigDecimal oneRepMaxOf(String weight, Integer reps) {
@@ -119,16 +126,7 @@ class WorkoutExerciseSetTest {
         @Test
         @DisplayName("무게 1000kg·횟수 1000·시간과 휴식 86400초까지는 담긴다")
         void acceptsUpperBounds() {
-            Workout workout = new Workout(
-                    UUID.randomUUID(),
-                    UUID.randomUUID(),
-                    null,
-                    Instant.parse("2026-07-03T09:00:00Z"),
-                    Instant.parse("2026-07-03T10:05:00Z"),
-                    3600);
-
-            assertThatCode(() -> workout.addExercise(UUID.randomUUID())
-                            .addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("1000.00"), 1000, 86_400, 86_400))
+            assertThatCode(() -> set(ExerciseType.WEIGHT_AND_REPS, "1000.00", 1000, 86_400, 86_400))
                     .doesNotThrowAnyException();
         }
 

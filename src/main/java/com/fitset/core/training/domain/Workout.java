@@ -100,7 +100,8 @@ public class Workout extends BaseEntity {
             @Nullable UUID routineId,
             Instant startedAt,
             Instant endedAt,
-            int activeDuration) {
+            int activeDuration,
+            List<WorkoutExercise.Spec> exercises) {
         verifyPeriod(startedAt, endedAt, activeDuration);
         this.userId = userId;
         this.clientId = clientId;
@@ -108,17 +109,6 @@ public class Workout extends BaseEntity {
         this.startedAt = startedAt;
         this.endedAt = endedAt;
         this.activeDuration = activeDuration;
-    }
-
-    public Workout(
-            UUID userId,
-            UUID clientId,
-            @Nullable UUID routineId,
-            Instant startedAt,
-            Instant endedAt,
-            int activeDuration,
-            List<WorkoutExercise.Spec> exercises) {
-        this(userId, clientId, routineId, startedAt, endedAt, activeDuration);
         replaceExercises(exercises);
     }
 
@@ -206,22 +196,8 @@ public class Workout extends BaseEntity {
         exercises.addAll(updated);
     }
 
-    public WorkoutExercise addExercise(UUID exerciseId) {
-        if (exercises.size() >= MAX_EXERCISES) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
-        WorkoutExercise exercise = new WorkoutExercise(this, exerciseId, exercises.size());
-        exercises.add(exercise);
-
-        return exercise;
-    }
-
     public Set<UUID> exerciseIds() {
         return exercises.stream().map(WorkoutExercise::getExerciseId).collect(toUnmodifiableSet());
-    }
-
-    void addVolume(BigDecimal volume) {
-        this.totalVolume = totalVolume.add(volume);
     }
 
     public int calories(BigDecimal bodyWeight) {

@@ -8,11 +8,13 @@ import com.fitset.admin.support.AcceptanceTestSupport;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.report.domain.ReportTargetType;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutExercise;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.user.UserFixture;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,8 +33,17 @@ class AdminDashboardAcceptanceTest extends AcceptanceTestSupport {
         Exercise bench = saveBenchPress();
         saveBenchFeed(author, bench);
         Instant now = Instant.now();
-        Workout today = new Workout(reporter, UUID.randomUUID(), null, now, now, 0);
-        today.addExercise(bench.getId()).addSet(bench.getExerciseType(), BigDecimal.TEN, 5, null, 0);
+        Workout today = new Workout(
+                reporter,
+                UUID.randomUUID(),
+                null,
+                now,
+                now,
+                0,
+                List.of(new WorkoutExercise.Spec(
+                        bench.getId(),
+                        bench.getExerciseType(),
+                        List.of(new WorkoutExercise.SetSpec(BigDecimal.TEN, 5, null, 0)))));
         workoutRepository.save(today);
         reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author));
 
