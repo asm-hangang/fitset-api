@@ -44,6 +44,48 @@ class RedisFeedReactionCountStoreTest {
     @DisplayName("수를 쌓고 읽을 때")
     class AddAndFind {
         @Test
+        @DisplayName("동시에 초기화해도 밑수는 한 번만 적용하고 두 종류의 증감을 모두 보존한다")
+        void concurrentInitialization() throws Exception {
+            var store = redisFeedReactionCountStore;
+            var initial = new FeedReactionCount(feed, 10, 5);
+            var barrier = new java.util.concurrent.CyclicBarrier(2);
+            try (var pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+                var like = pool.submit(() -> {
+                    barrier.await();
+                    store.add(initial, FeedReaction.LIKE, 1);
+                    return true;
+                });
+                var comment = pool.submit(() -> {
+                    barrier.await();
+                    store.add(initial, FeedReaction.COMMENT, -1);
+                    return true;
+                });
+                like.get();
+                comment.get();
+            }
+            assertThat(store.startFlush()).containsExactly(new FeedReactionCount(feed, 11, 4));
+            assertThat(store.popTouched(10)).containsExactly(feed);
+        }
+
+        @Test
+        @DisplayName("보정 목록 자료형이 잘못되면 수와 반영 목록을 변경하지 않는다")
+        void validatesBeforeMutation() {
+            String key = "feed-reaction:touched";
+            redisTemplate.opsForValue().set(key, "invalid");
+            try {
+                org.assertj.core.api.Assertions.assertThatThrownBy(() -> redisFeedReactionCountStore.add(
+                                new FeedReactionCount(feed, 0, 0), FeedReaction.LIKE, 1))
+                        .isInstanceOf(org.springframework.dao.DataAccessException.class);
+                assertThat(redisFeedReactionCountStore.findAllByFeedIdIn(List.of(feed)))
+                        .isEmpty();
+                assertThat(redisTemplate.hasKey("feed-reaction:{dirty}:pending"))
+                        .isFalse();
+            } finally {
+                redisTemplate.delete(key);
+            }
+        }
+
+        @Test
         @DisplayName("캐시가 없으면 변경하지 않고 있으면 증감과 반영 대상 등록을 함께 처리한다")
         void addsOnlyOnHit() {
             var store = redisFeedReactionCountStore;

@@ -35,10 +35,20 @@ public class RedisFeedReactionCountStore {
             return 0""",
             Long.class);
 
-    private static final RedisScript<Long> ADD_IF_CACHED = RedisScript.of(
+    private static final RedisScript<Long> ADD = RedisScript.of(
             """
-            if redis.call('HEXISTS', KEYS[1], 'LIKE') == 0 or redis.call('HEXISTS', KEYS[1], 'COMMENT') == 0 then
+            if #ARGV == 4 and (redis.call('HEXISTS', KEYS[1], 'LIKE') == 0 or redis.call('HEXISTS', KEYS[1], 'COMMENT') == 0) then
                 return 0
+            end
+            for i = 2, 3 do
+                local kind = redis.call('TYPE', KEYS[i]).ok
+                if kind ~= 'none' and kind ~= 'set' then
+                    return redis.error_reply('invalid reaction tracking set')
+                end
+            end
+            if #ARGV == 6 then
+                redis.call('HSETNX', KEYS[1], 'LIKE', ARGV[5])
+                redis.call('HSETNX', KEYS[1], 'COMMENT', ARGV[6])
             end
             redis.call('HINCRBY', KEYS[1], ARGV[1], ARGV[2])
             redis.call('EXPIRE', KEYS[1], ARGV[3])
@@ -53,29 +63,29 @@ public class RedisFeedReactionCountStore {
     public boolean addIfCached(UUID feedId, FeedReaction reaction, long delta) {
         return Long.valueOf(1)
                 .equals(redisTemplate.execute(
-                        ADD_IF_CACHED,
-                        List.of(keyOf(feedId), DIRTY_KEY, TOUCHED_KEY),
+                        ADD,
+                        trackingKeys(feedId),
                         reaction.name(),
                         Long.toString(delta),
                         Long.toString(COUNT_TTL.toSeconds()),
                         feedId.toString()));
     }
 
-    @SuppressWarnings("NullAway")
     public void add(FeedReactionCount persisted, FeedReaction reaction, long delta) {
-        byte[] key = bytesOf(keyOf(persisted.feedId()));
-        byte[] feedId = bytesOf(persisted.feedId().toString());
-        redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
-            connection.hashCommands().hSetNX(key, bytesOf(FeedReaction.LIKE.name()), bytesOf(persisted.likeCount()));
-            connection
-                    .hashCommands()
-                    .hSetNX(key, bytesOf(FeedReaction.COMMENT.name()), bytesOf(persisted.commentCount()));
-            connection.hashCommands().hIncrBy(key, bytesOf(reaction.name()), delta);
-            connection.keyCommands().expire(key, COUNT_TTL.toSeconds());
-            connection.setCommands().sAdd(bytesOf(DIRTY_KEY), feedId);
-            connection.setCommands().sAdd(bytesOf(TOUCHED_KEY), feedId);
-            return null;
-        });
+        UUID feedId = persisted.feedId();
+        redisTemplate.execute(
+                ADD,
+                trackingKeys(feedId),
+                reaction.name(),
+                Long.toString(delta),
+                Long.toString(COUNT_TTL.toSeconds()),
+                feedId.toString(),
+                Long.toString(persisted.likeCount()),
+                Long.toString(persisted.commentCount()));
+    }
+
+    private static List<String> trackingKeys(UUID feedId) {
+        return List.of(keyOf(feedId), DIRTY_KEY, TOUCHED_KEY);
     }
 
     @SuppressWarnings("NullAway")
