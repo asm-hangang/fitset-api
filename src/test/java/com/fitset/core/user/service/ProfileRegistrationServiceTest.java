@@ -52,7 +52,7 @@ class ProfileRegistrationServiceTest {
 
     @Nested
     @DisplayName("닉네임 사용 가능 여부를 확인할 때")
-    class GetNicknameAvailability {
+    class CheckAndReserveNickname {
 
         @Test
         @DisplayName("다른 사람이 프로필에 쓰는 닉네임이면 사용 불가이고 선점하지 않는다")
@@ -60,7 +60,7 @@ class ProfileRegistrationServiceTest {
             given(profileService.nicknameOwnership(nickname)).willReturn(new NicknameOccupancy(UUID.randomUUID()));
 
             NicknameAvailabilityResponse response =
-                    profileRegistrationService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
+                    profileRegistrationService.checkAndReserveNickname(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isFalse();
             verify(nicknameReservationService, never()).tryReserve(any(), any());
@@ -72,7 +72,7 @@ class ProfileRegistrationServiceTest {
             given(profileService.nicknameOwnership(nickname)).willReturn(new NicknameOccupancy(null));
 
             NicknameAvailabilityResponse response =
-                    profileRegistrationService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
+                    profileRegistrationService.checkAndReserveNickname(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isFalse();
         }
@@ -84,7 +84,7 @@ class ProfileRegistrationServiceTest {
             given(nicknameReservationService.tryReserve(nickname, loginUserId)).willReturn(true);
 
             NicknameAvailabilityResponse response =
-                    profileRegistrationService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
+                    profileRegistrationService.checkAndReserveNickname(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isTrue();
             verify(nicknameReservationService).tryReserve(nickname, loginUserId);

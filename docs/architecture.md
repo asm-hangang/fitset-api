@@ -157,12 +157,12 @@ graph LR;
     B["FeedFanOutService.relayFanOut<br/>커밋 뒤 SQS 로 보내고 아웃박스 행 삭제"];
     Q[("SQS")];
     C["FeedFanOutListener → FeedFanOutService.fanOut<br/>팔로워 타임라인에 id 추가"];
-    D["relayLeftFanOuts<br/>10초 넘게 남은 아웃박스 행을 다시 보낸다"];
+    D["retryPendingFanOuts<br/>10초 넘게 남은 아웃박스 행을 다시 보낸다"];
     A --> B --> Q --> C;
     D --> Q;
 ```
 
-- 피드 저장과 "팔로워에게 퍼뜨려야 한다"는 기록(`FeedFanOutOutbox`)을 한 트랜잭션에 넣는다. 커밋 직후 프로세스가 죽어도 아웃박스 행이 남고, 주기 작업 `relayLeftFanOuts` 가 다시 보낸다.
+- 피드 저장과 "팔로워에게 퍼뜨려야 한다"는 기록(`FeedFanOutOutbox`)을 한 트랜잭션에 넣는다. 커밋 직후 프로세스가 죽어도 아웃박스 행이 남고, 주기 작업 `retryPendingFanOuts` 가 다시 보낸다.
 - 팔로워 수만큼 걸리는 쓰기는 요청 스레드가 아니라 SQS 소비 쪽에서 한다. 큐 주소가 없는 환경(로컬·테스트)에서는 같은 프로세스에서 바로 넣는다.
 - 타임라인이 없거나 일부만 채워진 사용자는 조회할 때 DB 에서 최신 100개를 읽어 다시 만든다(`HomeTimelineReader`). 100개를 넘는 페이지와 Redis 장애 때는 DB 쿼리로 조회한다.
 - 팔로우·언팔로우·차단을 하면 그 사용자의 타임라인을 지워 다음 조회 때 다시 만들게 한다.

@@ -15,6 +15,7 @@ import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -29,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class RoutineService {
+
+    private final Clock clock;
 
     private final RoutineRepository routineRepository;
     private final WorkoutRepository workoutRepository;
@@ -84,8 +87,9 @@ public class RoutineService {
     @Transactional
     public void deleteRoutine(UUID loginUserId, UUID routineId) {
         Routine routine = requireActiveRoutine(routineId);
-        routine.deleteBy(loginUserId);
-        workoutRepository.unlinkRoutine(routineId, Instant.now());
+        Instant now = clock.instant();
+        routine.deleteBy(loginUserId, now);
+        workoutRepository.unlinkRoutine(routineId, now);
     }
 
     private Slice<Routine> findRoutinePage(UUID loginUserId, @Nullable Instant updatedSince, PageQuery pageQuery) {

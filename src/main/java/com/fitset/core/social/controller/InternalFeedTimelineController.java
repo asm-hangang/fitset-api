@@ -15,7 +15,7 @@ public class InternalFeedTimelineController {
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/internal/v1/feed-fan-out-relays")
-    public void relayLeftFanOuts() {
-        feedFanOutService.relayLeftFanOuts();
+    public void retryPendingFanOuts() {
+        feedFanOutService.retryPendingFanOuts();
     }
 }

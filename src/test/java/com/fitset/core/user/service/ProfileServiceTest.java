@@ -28,7 +28,10 @@ import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -39,6 +42,7 @@ import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -64,6 +68,9 @@ class ProfileServiceTest {
 
     @Mock
     UserSettingRepository userSettingRepository;
+
+    @Spy
+    Clock clock = Clock.fixed(Instant.parse("2026-12-01T09:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     ProfileService profileService;

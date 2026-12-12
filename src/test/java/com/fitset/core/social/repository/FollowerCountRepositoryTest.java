@@ -7,6 +7,7 @@ import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.core.user.domain.Nickname;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.fixture.user.UserProfileFixture;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -47,14 +48,16 @@ class FollowerCountRepositoryTest extends RepositoryTestSupport {
             UserProfile loaded = userProfileRepository.findByUserId(me).orElseThrow();
 
             followerCountRepository.addFollowerCount(me, 3);
-            loaded.apply(
-                    new Nickname("새이름"),
-                    loaded.getProfileImageUrl(),
-                    loaded.getGender(),
-                    loaded.getBirthDate(),
-                    loaded.getHeight(),
-                    loaded.getWorkoutGoal(),
-                    loaded.getLevel());
+            loaded.updateProfile(
+                    new UserProfile.Details(
+                            new Nickname("새이름"),
+                            loaded.getProfileImageUrl(),
+                            loaded.getGender(),
+                            loaded.getBirthDate(),
+                            loaded.getHeight(),
+                            loaded.getWorkoutGoal(),
+                            loaded.getLevel()),
+                    LocalDate.of(2026, 12, 1));
 
             assertThat(followerCountOf(me)).isEqualTo(3);
         }

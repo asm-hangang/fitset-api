@@ -152,7 +152,7 @@ class RankingBoardIntegrationTest extends RankingAcceptanceSupport {
     private void saveWorkoutJustNow(UUID userId) {
 
         workoutRepository.save(
-                WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), clock.instant(), workoutEnd()));
+                WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), workoutStart(), clock.instant()));
     }
 
     private UUID createWorkoutJustNow(UUID userId) throws Exception {
@@ -169,7 +169,7 @@ class RankingBoardIntegrationTest extends RankingAcceptanceSupport {
                   ],
                   "feed": { "content": "오운완", "visibility": "PUBLIC", "hideWeight": false }
                 }"""
-                        .formatted(UUID.randomUUID(), clock.instant(), workoutEnd(), bench.getId());
+                        .formatted(UUID.randomUUID(), workoutStart(), clock.instant(), bench.getId());
         String response = mockMvc.perform(post("/api/v1/workouts")
                         .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                         .contentType(MediaType.APPLICATION_JSON)

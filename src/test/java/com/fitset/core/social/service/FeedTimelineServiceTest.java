@@ -27,7 +27,9 @@ import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.common.PageQuery;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,6 +71,9 @@ class FeedTimelineServiceTest {
 
     @Spy
     TransactionTemplate transactionTemplate = new TransactionTemplate(mock(PlatformTransactionManager.class));
+
+    @Spy
+    Clock clock = Clock.fixed(Instant.parse("2026-12-01T09:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     FeedFanOutService feedFanOutService;
@@ -154,7 +159,7 @@ class FeedTimelineServiceTest {
         @Test
         @DisplayName("타임라인이 없으면 DB 에서 읽은 최신 100개로 채운 뒤 Redis 에서 읽는다")
         void rebuildsMissingTimelineBeforeReading() {
-            List<TimelineEntry> entries = List.of(new TimelineEntry(UUID.randomUUID(), Instant.now()));
+            List<TimelineEntry> entries = List.of(new TimelineEntry(UUID.randomUUID(), clock.instant()));
             given(redisFeedTimelineCache.isReady(viewer)).willReturn(false);
             followingFollowee();
             given(feedRepository.findTimelineEntries(
@@ -311,11 +316,12 @@ class FeedTimelineServiceTest {
         @DisplayName("10초 넘게 남은 아웃박스는 다시 보내고 지운다")
         void relaysLeftOutboxes() {
             FeedFanOutOutbox left = outboxWithId();
-            given(feedFanOutOutboxRepository.findAllByCreatedAtBeforeOrderByCreatedAt(any(), any()))
+            given(feedFanOutOutboxRepository.findAllByCreatedAtBeforeOrderByCreatedAt(
+                            eq(clock.instant().minusSeconds(10)), any()))
                     .willReturn(List.of(left));
             given(feedFanOutQueue.isEnabled()).willReturn(true);
 
-            feedFanOutService.relayLeftFanOuts();
+            feedFanOutService.retryPendingFanOuts();
 
             verify(feedFanOutQueue).send(left.getFeedId());
             verify(feedFanOutOutboxRepository).deleteAllByIdInBatch(List.of(left.getId()));
@@ -326,7 +332,8 @@ class FeedTimelineServiceTest {
         void deletesOnlyRelayedOnFailure() {
             FeedFanOutOutbox sent = outboxWithId();
             FeedFanOutOutbox failed = outboxWithId();
-            given(feedFanOutOutboxRepository.findAllByCreatedAtBeforeOrderByCreatedAt(any(), any()))
+            given(feedFanOutOutboxRepository.findAllByCreatedAtBeforeOrderByCreatedAt(
+                            eq(clock.instant().minusSeconds(10)), any()))
                     .willReturn(List.of(sent, failed));
             given(feedFanOutQueue.isEnabled()).willReturn(true);
             willAnswer(invocation -> {
@@ -338,7 +345,7 @@ class FeedTimelineServiceTest {
                     .given(feedFanOutQueue)
                     .send(any());
 
-            assertThatThrownBy(() -> feedFanOutService.relayLeftFanOuts()).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> feedFanOutService.retryPendingFanOuts()).isInstanceOf(IllegalStateException.class);
 
             verify(feedFanOutOutboxRepository).deleteAllByIdInBatch(List.of(sent.getId()));
         }

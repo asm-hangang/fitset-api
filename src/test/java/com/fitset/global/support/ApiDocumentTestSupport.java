@@ -43,9 +43,9 @@ import com.fitset.core.training.service.MuscleRecoveryService;
 import com.fitset.core.training.service.RoutineService;
 import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.service.BodyWeightService;
-import com.fitset.core.user.service.OptionService;
 import com.fitset.core.user.service.ProfileRegistrationService;
 import com.fitset.core.user.service.ProfileService;
+import com.fitset.core.user.service.UserPreferenceService;
 import com.fitset.global.infra.slack.SlackErrorNotifier;
 import com.fitset.global.security.token.JwtConfig;
 import com.fitset.global.security.token.JwtProvider;
@@ -149,7 +149,7 @@ public abstract class ApiDocumentTestSupport {
     protected BodyWeightService bodyWeightService;
 
     @MockitoBean
-    protected OptionService optionService;
+    protected UserPreferenceService userPreferenceService;
 
     @MockitoBean
     protected WorkoutService workoutService;

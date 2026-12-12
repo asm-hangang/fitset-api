@@ -26,12 +26,14 @@ public record CreateUserProfileRequest(
         return new Nickname(nickname);
     }
 
-    public ProfileImageUrl toProfileImageUrl() {
+    private ProfileImageUrl toProfileImageUrl() {
         return new ProfileImageUrl(profileImageUrl);
     }
 
-    public UserProfile toProfile(UUID userId) {
+    public UserProfile toProfile(UUID userId, Nickname nickname, LocalDate today) {
         return new UserProfile(
-                userId, toNickname(), toProfileImageUrl(), gender, birthDate, height, workoutGoal, level);
+                userId,
+                new UserProfile.Details(nickname, toProfileImageUrl(), gender, birthDate, height, workoutGoal, level),
+                today);
     }
 }

@@ -26,7 +26,9 @@ import com.fitset.global.common.PageQuery;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -39,6 +41,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.SliceImpl;
@@ -67,6 +70,9 @@ class RoutineServiceTest {
 
     @Mock
     ExerciseRepository exerciseRepository;
+
+    @Spy
+    Clock clock = Clock.fixed(Instant.parse("2026-12-01T09:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     RoutineService routineService;
@@ -142,7 +148,7 @@ class RoutineServiceTest {
         @DisplayName("updatedSince 가 있으면 그 이후 변경분을 삭제된 루틴까지 돌려준다")
         void returnsChangesSinceIncludingDeleted() {
             Routine deleted = RoutineFixture.chestTemplate(owner, performedRoutineId, exerciseId);
-            deleted.deleteBy(owner);
+            deleted.deleteBy(owner, clock.instant());
             given(routineRepository.findChangesSince(owner, UPDATED_SINCE, FIRST_PAGE))
                     .willReturn(new SliceImpl<>(List.of(deleted), FIRST_PAGE, false));
             exercisesExist();
@@ -284,7 +290,7 @@ class RoutineServiceTest {
         @Test
         @DisplayName("같은 clientId 의 루틴이 삭제됐으면 ROUTINE_DELETED 예외가 발생한다")
         void routineDeletedWhenSameClientIdDeleted() {
-            savedRoutineWithSameClientId().deleteBy(owner);
+            savedRoutineWithSameClientId().deleteBy(owner, clock.instant());
 
             assertThatThrownBy(() -> routineService.createRoutine(owner, request))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -386,7 +392,7 @@ class RoutineServiceTest {
 
             routineService.deleteRoutine(owner, routineId);
 
-            assertThat(routine.getDeletedAt()).isNotNull();
+            assertThat(routine.getDeletedAt()).isEqualTo(clock.instant());
         }
 
         @Test
@@ -394,8 +400,8 @@ class RoutineServiceTest {
         void unlinksWorkouts() {
             savedRoutine();
             routineService.deleteRoutine(owner, routineId);
-            verify(workoutRepository)
-                    .unlinkRoutine(org.mockito.ArgumentMatchers.eq(routineId), org.mockito.ArgumentMatchers.any());
+            Instant now = clock.instant();
+            verify(workoutRepository).unlinkRoutine(routineId, now);
         }
 
         @Test

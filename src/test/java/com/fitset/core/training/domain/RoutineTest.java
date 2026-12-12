@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -37,7 +38,7 @@ class RoutineTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);
-            assertThatThrownBy(() -> routine.deleteBy(UUID.randomUUID()))
+            assertThatThrownBy(() -> routine.deleteBy(UUID.randomUUID(), Instant.parse("2026-12-01T09:00:00Z")))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);
@@ -171,7 +172,7 @@ class RoutineTest {
         @DisplayName("지웠으면 ROUTINE_DELETED 예외가 발생한다")
         void routineDeletedWhenDeleted() {
             Routine routine = routine(UUID.randomUUID());
-            routine.deleteBy(routine.getUserId());
+            routine.deleteBy(routine.getUserId(), Instant.parse("2026-12-01T09:00:00Z"));
 
             assertThatThrownBy(routine::verifyNotDeleted)
                     .isInstanceOf(FitsetErrorResponseException.class)

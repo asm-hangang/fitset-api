@@ -1,15 +1,14 @@
 package com.fitset.core.training.domain;
 
+import static com.fitset.fixture.training.WorkoutFixture.dips;
+import static com.fitset.fixture.training.WorkoutFixture.weightedExercise;
+import static com.fitset.fixture.training.WorkoutFixture.workoutWith;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
-import com.fitset.fixture.training.WorkoutFixture;
-import java.math.BigDecimal;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -19,27 +18,6 @@ import org.junit.jupiter.api.Test;
 
 @DisplayName("운동 근육 분석")
 class WorkoutMuscleAnalysisTest {
-    private static WorkoutExercise.Spec weightedExercise(UUID exerciseId, String weight, int reps, int sets) {
-        var set = new WorkoutExercise.SetSpec(new BigDecimal(weight), reps, null, 90);
-        return new WorkoutExercise.Spec(exerciseId, ExerciseType.WEIGHT_AND_REPS, Collections.nCopies(sets, set));
-    }
-
-    private static Workout workoutWith(WorkoutExercise.Spec... exercises) {
-        return new Workout(
-                UUID.randomUUID(),
-                UUID.randomUUID(),
-                null,
-                WorkoutFixture.STARTED_AT,
-                WorkoutFixture.ENDED_AT,
-                WorkoutFixture.ACTIVE_DURATION_SECONDS,
-                List.of(exercises));
-    }
-
-    private static WorkoutExercise.Spec dips(UUID exerciseId) {
-        return new WorkoutExercise.Spec(
-                exerciseId, ExerciseType.REPS_ONLY, List.of(new WorkoutExercise.SetSpec(null, 12, null, 60)));
-    }
-
     @Nested
     @DisplayName("주동근과 보조근을 분류할 때")
     class Muscles {

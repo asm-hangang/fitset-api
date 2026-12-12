@@ -9,6 +9,7 @@ import com.fitset.core.user.repository.BodyWeightHistoryRepository;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -21,12 +22,15 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class BodyWeightService {
 
+    private final Clock clock;
+
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
 
     @Transactional
     public CreateBodyWeightHistoryResponse createBodyWeightHistory(
             UUID loginUserId, CreateBodyWeightHistoryRequest request) {
-        BodyWeightHistory history = bodyWeightHistoryRepository.save(request.toBodyWeightHistory(loginUserId));
+        BodyWeightHistory history =
+                bodyWeightHistoryRepository.save(request.toBodyWeightHistory(loginUserId, clock.instant()));
 
         return CreateBodyWeightHistoryResponse.from(history);
     }

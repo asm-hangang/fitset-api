@@ -44,7 +44,7 @@ public record WorkoutListResponse(List<WorkoutResponse> items, boolean hasNext) 
                 Optional.ofNullable(routine).map(Routine::getName).orElse(null),
                 workout.getStartedAt(),
                 workout.getEndedAt(),
-                workout.pause(),
+                workout.pauseDurationSeconds(),
                 workout.getActiveDuration(),
                 workout.getExercises().size(),
                 workout.getTotalVolume(),

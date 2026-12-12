@@ -17,8 +17,8 @@ import com.fitset.core.social.service.CommentService;
 import com.fitset.core.social.service.FeedService;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.user.domain.UserSetting;
-import com.fitset.core.user.service.OptionService;
 import com.fitset.core.user.service.ProfileService;
+import com.fitset.core.user.service.UserPreferenceService;
 import com.fitset.fixture.notification.NotificationFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
@@ -42,7 +42,7 @@ class PushNotificationServiceTest {
     PushService pushService;
 
     @Mock
-    OptionService optionService;
+    UserPreferenceService userPreferenceService;
 
     @Mock
     ProfileService profileService;
@@ -69,8 +69,8 @@ class PushNotificationServiceTest {
         @DisplayName("팔로우 알림을 꺼 두면 보내지 않는다")
         void skipsWhenNotificationDisabled() {
             UserSetting setting = UserSetting.defaultOf(followee);
-            setting.apply(true, true, true, false, 90);
-            given(optionService.getUserSettingOrDefault(followee)).willReturn(setting);
+            setting.updatePreferences(true, true, true, false, 90);
+            given(userPreferenceService.getUserSettingOrDefault(followee)).willReturn(setting);
 
             pushNotificationService.sendPushNotification(notification);
 
@@ -80,7 +80,7 @@ class PushNotificationServiceTest {
         @Test
         @DisplayName("등록된 기기가 없으면 보내지 않는다")
         void skipsWhenNoDevice() {
-            given(optionService.getUserSettingOrDefault(followee)).willReturn(UserSetting.defaultOf(followee));
+            given(userPreferenceService.getUserSettingOrDefault(followee)).willReturn(UserSetting.defaultOf(followee));
             given(pushService.getTokens(followee)).willReturn(List.of());
 
             pushNotificationService.sendPushNotification(notification);
@@ -92,7 +92,7 @@ class PushNotificationServiceTest {
         @Test
         @DisplayName("모든 기기에 보내고 무효 토큰이 있으면 지운다")
         void sendsToAllAndDeletesInvalidTokens() {
-            given(optionService.getUserSettingOrDefault(followee)).willReturn(UserSetting.defaultOf(followee));
+            given(userPreferenceService.getUserSettingOrDefault(followee)).willReturn(UserSetting.defaultOf(followee));
             given(pushService.getTokens(followee)).willReturn(List.of("alive", "dead"));
             given(profileService.getByUserId(follower)).willReturn(UserProfileFixture.profile(follower));
             given(pushService.send(eq(List.of("alive", "dead")), any())).willReturn(List.of("dead"));
@@ -111,7 +111,7 @@ class PushNotificationServiceTest {
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             Notification feedLikeNotification = NotificationFixture.withId(Notification.feedLike(feed, follower));
 
-            given(optionService.getUserSettingOrDefault(followee)).willReturn(UserSetting.defaultOf(followee));
+            given(userPreferenceService.getUserSettingOrDefault(followee)).willReturn(UserSetting.defaultOf(followee));
             given(pushService.getTokens(followee)).willReturn(List.of("alive"));
             given(profileService.getByUserId(follower)).willReturn(UserProfileFixture.profile(follower));
             given(feedService.findById(feed.getId())).willReturn(feed);

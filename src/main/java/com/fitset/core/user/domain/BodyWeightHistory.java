@@ -33,9 +33,13 @@ public class BodyWeightHistory extends BaseEntity {
     @Column(name = "measured_at", nullable = false)
     private Instant measuredAt;
 
-    public BodyWeightHistory(UUID userId, BigDecimal weight, Instant measuredAt) {
+    public static BodyWeightHistory measuredNow(UUID userId, BigDecimal weight, Instant now) {
+        return new BodyWeightHistory(userId, weight, now, now);
+    }
+
+    public BodyWeightHistory(UUID userId, BigDecimal weight, Instant measuredAt, Instant now) {
         verifyWeight(weight);
-        verifyMeasuredAt(measuredAt);
+        verifyMeasuredAt(measuredAt, now);
         this.userId = userId;
         this.weight = weight;
         this.measuredAt = measuredAt;
@@ -47,8 +51,8 @@ public class BodyWeightHistory extends BaseEntity {
         }
     }
 
-    private static void verifyMeasuredAt(Instant measuredAt) {
-        if (measuredAt.isAfter(Instant.now().plus(CLOCK_SKEW_TOLERANCE))) {
+    private static void verifyMeasuredAt(Instant measuredAt, Instant now) {
+        if (measuredAt.isAfter(now.plus(CLOCK_SKEW_TOLERANCE))) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }

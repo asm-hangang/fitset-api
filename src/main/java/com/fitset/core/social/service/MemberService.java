@@ -12,6 +12,7 @@ import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -23,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class MemberService {
+
+    private final Clock clock;
 
     private final FollowRepository followRepository;
     private final BlockRepository blockRepository;
@@ -36,7 +39,7 @@ public class MemberService {
         blockService.verifyNotBlockedBetween(loginUserId, userId);
 
         List<Instant> workoutStartedAts = workoutRepository.findStartedAtByUserId(userId);
-        WeeklyStreak weeklyStreak = WeeklyStreak.of(workoutStartedAts, Instant.now());
+        WeeklyStreak weeklyStreak = WeeklyStreak.of(workoutStartedAts, clock.instant());
         long followingCount = followRepository.countByFollowerId(userId);
         boolean followedByMe = followRepository.existsByFollowerIdAndFolloweeId(loginUserId, userId);
 

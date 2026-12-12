@@ -63,48 +63,38 @@ public class UserProfile extends BaseEntity {
     @Column(name = "follower_count", nullable = false, insertable = false, updatable = false)
     private long followerCount;
 
-    public UserProfile(
-            UUID userId,
+    public record Details(
             Nickname nickname,
             ProfileImageUrl profileImageUrl,
             Gender gender,
             LocalDate birthDate,
             BigDecimal height,
             WorkoutGoal workoutGoal,
-            Level level) {
-        verifyAge(birthDate);
-        verifyHeight(height);
+            Level level) {}
+
+    public UserProfile(UUID userId, Details details, LocalDate today) {
         this.userId = userId;
-        this.nickname = nickname;
-        this.profileImageUrl = profileImageUrl;
-        this.gender = gender;
-        this.birthDate = birthDate;
-        this.height = height;
-        this.workoutGoal = workoutGoal;
-        this.level = level;
+        applyDetails(details, today);
     }
 
-    public void apply(
-            Nickname nickname,
-            ProfileImageUrl profileImageUrl,
-            Gender gender,
-            LocalDate birthDate,
-            BigDecimal height,
-            WorkoutGoal workoutGoal,
-            Level level) {
-        verifyAge(birthDate);
-        verifyHeight(height);
-        this.nickname = nickname;
-        this.profileImageUrl = profileImageUrl;
-        this.gender = gender;
-        this.birthDate = birthDate;
-        this.height = height;
-        this.workoutGoal = workoutGoal;
-        this.level = level;
+    public void updateProfile(Details details, LocalDate today) {
+        applyDetails(details, today);
     }
 
-    private static void verifyAge(LocalDate birthDate) {
-        int age = Period.between(birthDate, LocalDate.now()).getYears();
+    private void applyDetails(Details details, LocalDate today) {
+        verifyAge(details.birthDate(), today);
+        verifyHeight(details.height());
+        nickname = details.nickname();
+        profileImageUrl = details.profileImageUrl();
+        gender = details.gender();
+        birthDate = details.birthDate();
+        height = details.height();
+        workoutGoal = details.workoutGoal();
+        level = details.level();
+    }
+
+    private static void verifyAge(LocalDate birthDate, LocalDate today) {
+        int age = Period.between(birthDate, today).getYears();
         if (age < MINIMUM_AGE) {
             throw new FitsetClientErrorException(ClientErrorCode.PROFILE_UNDER_AGE);
         }

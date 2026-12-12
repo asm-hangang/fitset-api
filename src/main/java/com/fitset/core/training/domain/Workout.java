@@ -43,8 +43,6 @@ public class Workout extends BaseEntity {
     private static final BigDecimal WEIGHT_TRAINING_MET = new BigDecimal("3.5");
     private static final BigDecimal SECONDS_PER_HOUR = BigDecimal.valueOf(3600);
     private static final int MAX_EXERCISES = 100;
-    private static final Duration MAX_PERIOD = Duration.ofHours(24);
-    private static final Duration CLOCK_SKEW_TOLERANCE = Duration.ofMinutes(5);
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -85,33 +83,15 @@ public class Workout extends BaseEntity {
             UUID userId,
             UUID clientId,
             @Nullable UUID routineId,
-            Instant startedAt,
-            Instant endedAt,
-            int activeDuration,
+            WorkoutPeriod period,
             List<WorkoutExercise.Spec> exercises) {
-        verifyPeriod(startedAt, endedAt, activeDuration);
         this.userId = userId;
         this.clientId = clientId;
         this.routineId = routineId;
-        this.startedAt = startedAt;
-        this.endedAt = endedAt;
-        this.activeDuration = activeDuration;
+        this.startedAt = period.getStartedAt();
+        this.endedAt = period.getEndedAt();
+        this.activeDuration = period.getActiveDuration();
         replaceExercises(exercises);
-    }
-
-    private static void verifyPeriod(Instant startedAt, Instant endedAt, int activeDuration) {
-        if (activeDuration < 0) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
-        if (endedAt.isBefore(startedAt) || Duration.between(startedAt, endedAt).compareTo(MAX_PERIOD) > 0) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
-        if (endedAt.isAfter(Instant.now().plus(CLOCK_SKEW_TOLERANCE))) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
-        if (activeDuration > Duration.between(startedAt, endedAt).toSeconds()) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
     }
 
     public void verifyOwner(UUID userId) {
@@ -126,9 +106,9 @@ public class Workout extends BaseEntity {
         }
     }
 
-    public void deleteBy(UUID actorId) {
+    public void deleteBy(UUID actorId, Instant now) {
         verifyOwner(actorId);
-        this.deletedAt = Instant.now();
+        this.deletedAt = now;
         heartRates.clear();
     }
 
@@ -151,18 +131,12 @@ public class Workout extends BaseEntity {
     public final class Editor {
         private Editor() {}
 
-        public void update(
-                @Nullable UUID routineId,
-                Instant startedAt,
-                Instant endedAt,
-                int activeDuration,
-                List<WorkoutExercise.Spec> replacements) {
-            verifyPeriod(startedAt, endedAt, activeDuration);
+        public void update(@Nullable UUID routineId, WorkoutPeriod period, List<WorkoutExercise.Spec> replacements) {
             replaceExercises(replacements);
             Workout.this.routineId = routineId;
-            Workout.this.startedAt = startedAt;
-            Workout.this.endedAt = endedAt;
-            Workout.this.activeDuration = activeDuration;
+            Workout.this.startedAt = period.getStartedAt();
+            Workout.this.endedAt = period.getEndedAt();
+            Workout.this.activeDuration = period.getActiveDuration();
             markUpdated();
         }
     }
@@ -195,7 +169,7 @@ public class Workout extends BaseEntity {
                 .intValue();
     }
 
-    public int pause() {
+    public int pauseDurationSeconds() {
         return (int) Duration.between(startedAt, endedAt).toSeconds() - activeDuration;
     }
 

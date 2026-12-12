@@ -16,7 +16,7 @@ public class ProfileRegistrationService {
     private final ProfileService profileService;
     private final NicknameReservationService nicknameReservationService;
 
-    public NicknameAvailabilityResponse getNicknameAvailability(UUID loginUserId, String nickname) {
+    public NicknameAvailabilityResponse checkAndReserveNickname(UUID loginUserId, String nickname) {
         Nickname candidate = new Nickname(nickname);
         if (!profileService.nicknameOwnership(candidate).isAvailableTo(loginUserId)
                 || !nicknameReservationService.tryReserve(candidate, loginUserId)) {

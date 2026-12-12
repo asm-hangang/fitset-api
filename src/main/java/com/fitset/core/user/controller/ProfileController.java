@@ -36,9 +36,9 @@ public class ProfileController {
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/nickname-availability")
-    public NicknameAvailabilityResponse getNicknameAvailability(
+    public NicknameAvailabilityResponse checkAndReserveNickname(
             @LoginUser UUID loginUserId, @RequestParam @NotBlank String nickname) {
-        return profileRegistrationService.getNicknameAvailability(loginUserId, nickname);
+        return profileRegistrationService.checkAndReserveNickname(loginUserId, nickname);
     }
 
     @ResponseStatus(HttpStatus.CREATED)

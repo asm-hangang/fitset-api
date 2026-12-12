@@ -30,9 +30,11 @@ class WorkoutExerciseSetTest {
                 UUID.randomUUID(),
                 UUID.randomUUID(),
                 null,
-                Instant.parse("2026-07-03T09:00:00Z"),
-                Instant.parse("2026-07-03T10:05:00Z"),
-                3600,
+                new WorkoutPeriod(
+                        Instant.parse("2026-07-03T09:00:00Z"),
+                        Instant.parse("2026-07-03T10:05:00Z"),
+                        3600,
+                        Instant.parse("2026-12-01T09:00:00Z")),
                 List.of(exercise));
         return workout.getExercises().getFirst().getSets().getFirst();
     }

@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class OptionService {
+public class UserPreferenceService {
 
     private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
     private final UserSettingRepository userSettingRepository;
@@ -61,7 +61,7 @@ public class OptionService {
                 .findByUserId(loginUserId)
                 .orElseGet(() -> userSettingRepository.save(UserSetting.defaultOf(loginUserId)));
 
-        userSetting.apply(
+        userSetting.updatePreferences(
                 request.restEndNotificationEnabled(),
                 request.likeNotificationEnabled(),
                 request.commentNotificationEnabled(),

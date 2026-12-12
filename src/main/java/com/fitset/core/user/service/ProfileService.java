@@ -17,7 +17,9 @@ import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.core.user.repository.UserSettingRepository;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class ProfileService {
+
+    private final Clock clock;
 
     private final UserProfileRepository userProfileRepository;
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
@@ -71,8 +75,9 @@ public class ProfileService {
         Nickname nickname = request.toNickname();
         verifyNicknameNotTaken(nickname, loginUserId);
 
-        bodyWeightHistoryRepository.save(new BodyWeightHistory(loginUserId, request.weight(), Instant.now()));
-        UserProfile newProfile = request.toProfile(loginUserId);
+        Instant now = clock.instant();
+        bodyWeightHistoryRepository.save(BodyWeightHistory.measuredNow(loginUserId, request.weight(), now));
+        UserProfile newProfile = request.toProfile(loginUserId, nickname, LocalDate.ofInstant(now, clock.getZone()));
         UserProfile profile = userProfileRepository.save(newProfile);
         eventPublisher.publishEvent(new UserProfileCreatedEvent(nickname.getValue()));
 
@@ -89,14 +94,7 @@ public class ProfileService {
         verifyNicknameNotTaken(nickname, loginUserId);
         UserProfile profile = getMyProfile(loginUserId);
 
-        profile.apply(
-                nickname,
-                request.toProfileImageUrl(),
-                request.gender(),
-                request.birthDate(),
-                request.height(),
-                request.workoutGoal(),
-                request.level());
+        profile.updateProfile(request.toDetails(nickname), LocalDate.now(clock));
         eventPublisher.publishEvent(new UserProfileChangedEvent(loginUserId));
     }
 

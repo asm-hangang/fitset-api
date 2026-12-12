@@ -8,6 +8,7 @@ import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.core.training.domain.RoutineLastPerformed;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutExercise;
+import com.fitset.core.training.domain.WorkoutPeriod;
 import com.fitset.fixture.training.WorkoutFixture;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -77,9 +78,11 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
                     me,
                     UUID.randomUUID(),
                     null,
-                    WorkoutFixture.STARTED_AT,
-                    WorkoutFixture.ENDED_AT,
-                    WorkoutFixture.ACTIVE_DURATION_SECONDS,
+                    new WorkoutPeriod(
+                            WorkoutFixture.STARTED_AT,
+                            WorkoutFixture.ENDED_AT,
+                            WorkoutFixture.ACTIVE_DURATION_SECONDS,
+                            WorkoutFixture.ENDED_AT),
                     List.of(
                             new WorkoutExercise.Spec(bench.getId(), bench.getExerciseType(), sets),
                             new WorkoutExercise.Spec(UUID.randomUUID(), ExerciseType.REPS_ONLY, sets)));
@@ -110,7 +113,7 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
             workoutRepository
                     .findByIdAndDeletedAtIsNull(workoutOf(me, "2026-07-04T09:00:00Z"))
                     .orElseThrow()
-                    .deleteBy(me);
+                    .deleteBy(me, Instant.now());
             workoutOf(other, "2026-07-05T09:00:00Z");
 
             assertThat(workoutRepository.findStartedAtByUserId(me))
@@ -132,7 +135,7 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
             workoutRepository
                     .findByIdAndDeletedAtIsNull(routineWorkoutOf(me, routine, "2026-07-07T09:00:00Z"))
                     .orElseThrow()
-                    .deleteBy(me);
+                    .deleteBy(me, Instant.now());
             routineWorkoutOf(other, routine, "2026-07-09T09:00:00Z");
             routineWorkoutOf(me, unselected, "2026-07-08T09:00:00Z");
 

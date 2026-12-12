@@ -17,7 +17,9 @@ import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,6 +31,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,6 +49,9 @@ class MuscleRecoveryServiceTest {
 
     @Mock
     WorkoutExerciseSetRepository workoutExerciseSetRepository;
+
+    @Spy
+    Clock clock = Clock.fixed(Instant.parse("2026-12-01T09:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     MuscleRecoveryService muscleRecoveryService;
@@ -66,8 +72,9 @@ class MuscleRecoveryServiceTest {
     }
 
     private void justFinishedWorkout(UUID benchId, int setCount) {
+        Instant endedAt = clock.instant();
         given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any()))
-                .willReturn(List.of(new ExerciseLoad(benchId, Instant.now(), setCount)));
+                .willReturn(List.of(new ExerciseLoad(benchId, endedAt, setCount)));
         given(exerciseRepository.findAllByIdIn(List.of(benchId)))
                 .willReturn(List.of(
                         ExerciseFixture.withMuscles(benchId, List.of(chest.getId()), List.of(triceps.getId()))));

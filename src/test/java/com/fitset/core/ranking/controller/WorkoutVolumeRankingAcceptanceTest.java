@@ -32,7 +32,7 @@ class WorkoutVolumeRankingAcceptanceTest extends RankingAcceptanceSupport {
     private void saveWorkoutJustNow(UUID userId) {
 
         workoutRepository.save(
-                WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), clock.instant(), workoutEnd()));
+                WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), workoutStart(), clock.instant()));
     }
 
     private ResultActions requestRanking() throws Exception {
@@ -54,9 +54,9 @@ class WorkoutVolumeRankingAcceptanceTest extends RankingAcceptanceSupport {
         userProfileRepository.save(UserProfileFixture.profile(ownerId, "본인"));
 
         UUID workoutId = workoutRepository
-                .save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), clock.instant(), workoutEnd()))
+                .save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), workoutStart(), clock.instant()))
                 .getId();
-        workoutRepository.findByIdAndDeletedAtIsNull(workoutId).orElseThrow().deleteBy(ownerId);
+        workoutRepository.findByIdAndDeletedAtIsNull(workoutId).orElseThrow().deleteBy(ownerId, clock.instant());
 
         // when & then
         mockMvc.perform(get("/api/v1/rankings/workout-volume")
