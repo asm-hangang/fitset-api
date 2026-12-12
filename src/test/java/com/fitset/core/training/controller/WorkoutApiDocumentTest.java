@@ -5,7 +5,6 @@ import static java.util.function.Function.identity;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.mock;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post;
@@ -26,7 +25,6 @@ import com.fitset.core.social.dto.WorkoutDetailV2Response;
 import com.fitset.core.support.ApiDocumentTestSupport;
 import com.fitset.core.training.dto.CreateWorkoutResponse;
 import com.fitset.core.training.dto.WorkoutListResponse;
-import com.fitset.core.training.facade.WorkoutFacade.WorkoutDetail;
 import com.fitset.core.training.legacy.dto.WorkoutDetailResponse;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
@@ -460,9 +458,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("운동 기록 상세 조회")
     void getWorkout() throws Exception {
-        WorkoutDetail detail = mock(WorkoutDetail.class);
-        given(workoutFacade.getWorkoutDetail(LOGIN_USER_ID, WORKOUT_ID)).willReturn(detail);
-        given(legacyWorkoutFeedFacade.withFeed(LOGIN_USER_ID, detail)).willReturn(workoutDetail());
+        given(legacyWorkoutFeedFacade.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
 
         mockMvc.perform(get("/api/v1/workouts/{workoutId}", WORKOUT_ID).header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isOk())
@@ -509,10 +505,9 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("운동 기록 저장")
     void createWorkout() throws Exception {
-        given(workoutFacade.createWorkout(eq(LOGIN_USER_ID), any())).willReturn(new CreateWorkoutResponse(WORKOUT_ID));
-        WorkoutDetail detail = mock(WorkoutDetail.class);
-        given(workoutFacade.getWorkoutDetail(LOGIN_USER_ID, WORKOUT_ID)).willReturn(detail);
-        given(legacyWorkoutFeedFacade.withFeed(LOGIN_USER_ID, detail)).willReturn(workoutDetail());
+        given(legacyWorkoutFeedFacade.createWorkout(eq(LOGIN_USER_ID), any()))
+                .willReturn(new CreateWorkoutResponse(WORKOUT_ID));
+        given(legacyWorkoutFeedFacade.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
 
         mockMvc.perform(post("/api/v1/workouts")
                         .header(HttpHeaders.AUTHORIZATION, bearer())

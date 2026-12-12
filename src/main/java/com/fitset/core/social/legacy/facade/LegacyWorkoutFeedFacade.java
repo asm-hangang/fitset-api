@@ -11,10 +11,15 @@ import com.fitset.core.social.domain.SharedWorkout;
 import com.fitset.core.social.service.CommentService;
 import com.fitset.core.social.service.FeedLikeService;
 import com.fitset.core.social.service.FeedReactionCountService;
+import com.fitset.core.social.service.FeedService;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.dto.CreateWorkoutRequest;
+import com.fitset.core.training.dto.CreateWorkoutResponse;
 import com.fitset.core.training.facade.WorkoutFacade.WorkoutDetail;
 import com.fitset.core.training.legacy.dto.WorkoutDetailResponse;
+import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.domain.UserProfile;
+import com.fitset.core.user.service.BodyWeightService;
 import com.fitset.core.user.service.ProfileService;
 import java.util.List;
 import java.util.Set;
@@ -22,18 +27,29 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
 public class LegacyWorkoutFeedFacade {
 
+    private final WorkoutService workoutService;
+    private final FeedService feedService;
+    private final BodyWeightService bodyWeightService;
     private final ExerciseService exerciseService;
     private final ProfileService profileService;
     private final FeedLikeService feedLikeService;
     private final FeedReactionCountService feedReactionCountService;
     private final CommentService commentService;
 
-    public WorkoutDetailResponse withFeed(UUID loginUserId, WorkoutDetail detail) {
+    @Transactional
+    public CreateWorkoutResponse createWorkout(UUID loginUserId, CreateWorkoutRequest request) {
+        return workoutService.createWorkout(loginUserId, request);
+    }
+
+    public WorkoutDetailResponse getWorkout(UUID loginUserId, UUID workoutId) {
+        WorkoutDetail detail = WorkoutDetail.load(
+                workoutService, exerciseService, bodyWeightService, feedService, loginUserId, workoutId);
         SharedWorkout shared = detail.shared();
         return WorkoutDetailResponse.of(detail.response(), feedOf(shared.feed(), shared.workout(), loginUserId));
     }

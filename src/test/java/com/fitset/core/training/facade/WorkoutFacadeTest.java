@@ -124,8 +124,7 @@ class WorkoutFacadeTest {
             workoutExists();
             given(feedService.getSharedWorkout(workout, owner)).willReturn(new SharedWorkout(workout, null));
 
-            WorkoutDetailResponse response =
-                    legacyWorkoutFeedFacade.withFeed(owner, workoutFacade.getWorkoutDetail(owner, workoutId));
+            WorkoutDetailResponse response = legacyWorkoutFeedFacade.getWorkout(owner, workoutId);
 
             assertThat(response.id()).isEqualTo(workoutId);
             assertThat(response.feed()).isNull();
@@ -151,8 +150,7 @@ class WorkoutFacadeTest {
                     .willReturn(List.of(firstSet.getId()));
             WorkoutFixture.heartRate(workout);
 
-            WorkoutDetailResponse response =
-                    legacyWorkoutFeedFacade.withFeed(owner, workoutFacade.getWorkoutDetail(owner, workoutId));
+            WorkoutDetailResponse response = legacyWorkoutFeedFacade.getWorkout(owner, workoutId);
 
             assertThat(response.calories()).isEqualTo(245);
             assertThat(response.exercises().getFirst().sets())
@@ -167,8 +165,7 @@ class WorkoutFacadeTest {
             workoutExists();
             feedExists(stranger, FeedVisibility.PUBLIC, true, true);
 
-            WorkoutDetailResponse response =
-                    legacyWorkoutFeedFacade.withFeed(stranger, workoutFacade.getWorkoutDetail(stranger, workoutId));
+            WorkoutDetailResponse response = legacyWorkoutFeedFacade.getWorkout(stranger, workoutId);
 
             assertThat(response.exercises().getFirst().sets()).allSatisfy(set -> {
                 assertThat(set.weight()).isNull();
@@ -184,8 +181,7 @@ class WorkoutFacadeTest {
             feedExists(stranger, FeedVisibility.PUBLIC, false, false);
             WorkoutFixture.heartRate(workout);
 
-            WorkoutDetailResponse response =
-                    legacyWorkoutFeedFacade.withFeed(stranger, workoutFacade.getWorkoutDetail(stranger, workoutId));
+            WorkoutDetailResponse response = legacyWorkoutFeedFacade.getWorkout(stranger, workoutId);
 
             assertThat(response.heartRate().averageBpm()).isEqualTo(WorkoutFixture.AVERAGE_BPM);
             assertThat(response.heartRate().maxBpm()).isNull();
