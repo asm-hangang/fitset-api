@@ -37,6 +37,7 @@ class RedisFeedReactionCountStoreTest {
                 "feed-reaction:{dirty}:pending",
                 "feed-reaction:{dirty}:flushing",
                 "feed-reaction:touched",
+                "feed-reaction:reconciling",
                 "feed-reaction:lock"));
     }
 
@@ -64,7 +65,7 @@ class RedisFeedReactionCountStoreTest {
                 comment.get();
             }
             assertThat(store.startFlush()).containsExactly(new FeedReactionCount(feed, 11, 4));
-            assertThat(store.popTouched(10)).containsExactly(feed);
+            assertThat(store.claimTouched(store.lock().orElseThrow(), 10)).containsExactly(feed);
         }
 
         @Test
@@ -94,7 +95,7 @@ class RedisFeedReactionCountStoreTest {
             store.saveAllIfAbsent(List.of(new FeedReactionCount(feed, 5, 3)));
             assertThat(store.addIfCached(feed, FeedReaction.COMMENT, -1)).isTrue();
             assertThat(store.startFlush()).containsExactly(new FeedReactionCount(feed, 5, 2));
-            assertThat(store.popTouched(1)).containsExactly(feed);
+            assertThat(store.claimTouched(store.lock().orElseThrow(), 1)).containsExactly(feed);
         }
 
         @Test
@@ -156,7 +157,8 @@ class RedisFeedReactionCountStoreTest {
 
             List<FeedReactionCount> flushing = redisFeedReactionCountStore.startFlush();
             redisFeedReactionCountStore.add(new FeedReactionCount(other, 7, 2), FeedReaction.COMMENT, 1);
-            redisFeedReactionCountStore.finishFlush();
+            redisFeedReactionCountStore.finishFlush(
+                    redisFeedReactionCountStore.lock().orElseThrow());
 
             assertThat(flushing).containsExactly(new FeedReactionCount(feed, 12, 0));
             assertThat(redisFeedReactionCountStore.startFlush()).containsExactly(new FeedReactionCount(other, 7, 3));
@@ -171,7 +173,8 @@ class RedisFeedReactionCountStoreTest {
             redisFeedReactionCountStore.add(new FeedReactionCount(other, 0, 0), FeedReaction.LIKE, 1);
 
             List<FeedReactionCount> retried = redisFeedReactionCountStore.startFlush();
-            redisFeedReactionCountStore.finishFlush();
+            redisFeedReactionCountStore.finishFlush(
+                    redisFeedReactionCountStore.lock().orElseThrow());
 
             assertThat(retried).containsExactly(new FeedReactionCount(feed, 3, 0));
             assertThat(redisFeedReactionCountStore.startFlush())
@@ -198,6 +201,41 @@ class RedisFeedReactionCountStoreTest {
     @Nested
     @DisplayName("락과 보정 대상을 다룰 때")
     class LockAndTouched {
+        @Test
+        @DisplayName("만료된 작업은 후속 작업의 락과 반영 목록을 지우지 못한다")
+        void rejectsExpiredOwner() {
+            var store = redisFeedReactionCountStore;
+            store.add(new FeedReactionCount(feed, 1, 0), FeedReaction.LIKE, 1);
+            String old = store.lock().orElseThrow();
+            var pending = store.startFlush();
+            redisTemplate.delete("feed-reaction:lock");
+            String current = store.lock().orElseThrow();
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> store.finishFlush(old))
+                    .isInstanceOf(IllegalStateException.class);
+            store.unlock(old);
+            store.verifyOwnership(current);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> store.verifyOwnership(old))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(store.startFlush()).isEqualTo(pending).isNotEmpty();
+        }
+
+        @Test
+        @DisplayName("중단된 보정은 재시도하고 보정 중 추가로 바뀐 수는 유지한다")
+        void retryReconcile() {
+            var store = redisFeedReactionCountStore;
+            store.add(new FeedReactionCount(feed, 0, 0), FeedReaction.LIKE, 1);
+            String old = store.lock().orElseThrow();
+            var batch = store.claimTouched(old, 10);
+            store.unlock(old);
+            String current = store.lock().orElseThrow();
+            assertThat(store.claimTouched(current, 10)).containsExactly(feed);
+            store.addIfCached(feed, FeedReaction.LIKE, 1);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> store.finishReconcile(old, batch))
+                    .isInstanceOf(IllegalStateException.class);
+            store.finishReconcile(current, batch);
+            assertThat(store.findAllByFeedIdIn(batch)).containsExactly(new FeedReactionCount(feed, 2, 0));
+            assertThat(store.claimTouched(current, 10)).containsExactly(feed);
+        }
 
         @Test
         @DisplayName("락은 한 번에 하나만 잡히고, 다른 토큰으로는 풀리지 않는다")
@@ -214,12 +252,17 @@ class RedisFeedReactionCountStoreTest {
         @Test
         @DisplayName("반응이 생긴 피드는 보정 대상으로 모였다가 한 번씩 꺼내진다")
         void collectsTouchedFeeds() {
+            String token = redisFeedReactionCountStore.lock().orElseThrow();
             redisFeedReactionCountStore.add(new FeedReactionCount(feed, 0, 0), FeedReaction.LIKE, 1);
             redisFeedReactionCountStore.add(new FeedReactionCount(feed, 0, 0), FeedReaction.COMMENT, 1);
             redisFeedReactionCountStore.touchAll(List.of(other));
 
-            assertThat(redisFeedReactionCountStore.popTouched(10)).containsExactlyInAnyOrder(feed, other);
-            assertThat(redisFeedReactionCountStore.popTouched(10)).isEmpty();
+            assertThat(redisFeedReactionCountStore.claimTouched(token, 10)).containsExactlyInAnyOrder(feed, other);
+            redisFeedReactionCountStore.finishReconcile(token, List.of(feed, other));
+            redisFeedReactionCountStore.unlock(token);
+            assertThat(redisFeedReactionCountStore.claimTouched(
+                            redisFeedReactionCountStore.lock().orElseThrow(), 10))
+                    .isEmpty();
         }
 
         @Test
@@ -227,7 +270,9 @@ class RedisFeedReactionCountStoreTest {
         void ignoresEmptyTouch() {
             redisFeedReactionCountStore.touchAll(List.of());
 
-            assertThat(redisFeedReactionCountStore.popTouched(10)).isEmpty();
+            assertThat(redisFeedReactionCountStore.claimTouched(
+                            redisFeedReactionCountStore.lock().orElseThrow(), 10))
+                    .isEmpty();
         }
     }
 }

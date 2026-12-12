@@ -14,7 +14,6 @@ import com.fitset.core.social.domain.FeedCount;
 import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.domain.FeedReactionCount;
 import com.fitset.core.social.domain.FeedReactionCounts;
-import com.fitset.core.social.event.FeedReactionCountsFlushedEvent;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
@@ -30,7 +29,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -49,9 +47,6 @@ class FeedReactionCountServiceTest {
 
     @Mock
     RedisFeedReactionCountStore redisFeedReactionCountStore;
-
-    @Mock
-    ApplicationEventPublisher eventPublisher;
 
     @Spy
     TransactionTemplate transactionTemplate = new TransactionTemplate(mock(PlatformTransactionManager.class));
@@ -137,7 +132,7 @@ class FeedReactionCountServiceTest {
     class Flush {
 
         @Test
-        @DisplayName("락을 잡고, 수가 바뀐 피드마다 Redis 의 수로 컬럼을 덮어쓴 뒤 정리 이벤트를 발행한다")
+        @DisplayName("락을 잡고, 수가 바뀐 피드마다 Redis 의 수로 컬럼을 덮어쓴 뒤 반영 목록을 정리한다")
         void overwritesColumnsWithCachedCounts() {
             UUID other = UUID.randomUUID();
             given(redisFeedReactionCountStore.lock()).willReturn(Optional.of("lock"));
@@ -148,7 +143,7 @@ class FeedReactionCountServiceTest {
 
             verify(feedRepository).updateReactionCounts(feed, 13, 2);
             verify(feedRepository).updateReactionCounts(other, 1, 0);
-            verify(eventPublisher).publishEvent(new FeedReactionCountsFlushedEvent("lock"));
+            verify(redisFeedReactionCountStore).finishFlush("lock");
         }
 
         @Test
@@ -159,25 +154,37 @@ class FeedReactionCountServiceTest {
             feedReactionCountService.flushReactionCounts();
 
             verify(redisFeedReactionCountStore, never()).startFlush();
-            verify(eventPublisher, never()).publishEvent(any());
+            verify(redisFeedReactionCountStore, never()).finishFlush(any());
         }
 
         @Test
-        @DisplayName("반영이 커밋되면 반영 중 대상을 지우고 락을 풀며, 롤백되면 락만 푼다")
-        void finishesOrReleases() {
-            feedReactionCountService.finishFlush("lock");
-            feedReactionCountService.releaseFlushLock("lock2");
-
-            verify(redisFeedReactionCountStore).finishFlush();
+        @DisplayName("목록 조회가 실패하면 대상을 지우지 않고 락만 해제한다")
+        void releasesAfterReadFailure() {
+            given(redisFeedReactionCountStore.lock()).willReturn(Optional.of("lock"));
+            given(redisFeedReactionCountStore.startFlush()).willThrow(new IllegalStateException());
+            assertThatThrownBy(feedReactionCountService::flushReactionCounts).isInstanceOf(IllegalStateException.class);
+            verify(redisFeedReactionCountStore, never()).finishFlush(any());
             verify(redisFeedReactionCountStore).unlock("lock");
-            verify(redisFeedReactionCountStore).unlock("lock2");
+        }
+
+        @Test
+        @DisplayName("커밋 실패 시 반영 목록을 남기고 락을 해제한다")
+        void releasesAfterCommitFailure() {
+            given(redisFeedReactionCountStore.lock()).willReturn(Optional.of("lock"));
+            var manager = transactionTemplate.getTransactionManager();
+            org.mockito.Mockito.doThrow(new IllegalStateException())
+                    .when(manager)
+                    .commit(any());
+            assertThatThrownBy(feedReactionCountService::flushReactionCounts).isInstanceOf(IllegalStateException.class);
+            verify(redisFeedReactionCountStore, never()).finishFlush(any());
+            verify(redisFeedReactionCountStore).unlock("lock");
         }
     }
 
     @Test
     @DisplayName("보정은 반응이 있던 피드를 원본으로 다시 세어 컬럼에 쓰고, 캐시의 수를 지워 컬럼에서 다시 읽게 한다")
     void reconcilesTouchedFeedsWithSource() {
-        given(redisFeedReactionCountStore.popTouched(anyInt())).willReturn(List.of(feed), List.of());
+        given(redisFeedReactionCountStore.claimTouched(any(), anyInt())).willReturn(List.of(feed), List.of());
         given(redisFeedReactionCountStore.lock()).willReturn(Optional.of("lock"));
         given(feedLikeRepository.countAllByFeedIdIn(List.of(feed))).willReturn(List.of(new FeedCount(feed, 10)));
         given(feedCommentRepository.countAllByFeedIdIn(List.of(feed))).willReturn(List.of(new FeedCount(feed, 4)));
@@ -185,21 +192,21 @@ class FeedReactionCountServiceTest {
         feedReactionCountService.reconcileReactionCounts(false);
 
         verify(feedRepository).updateReactionCounts(feed, 10, 4);
-        verify(redisFeedReactionCountStore).deleteAllByFeedIdIn(List.of(feed));
-        verify(redisFeedReactionCountStore).unlock("lock");
+        verify(redisFeedReactionCountStore).finishReconcile("lock", List.of(feed));
+        verify(redisFeedReactionCountStore, org.mockito.Mockito.times(2)).unlock("lock");
     }
 
     @Test
     @DisplayName("보정에 실패한 피드는 다시 보정 대상으로 돌려놓는다")
     void restoresTouchedOnFailure() {
-        given(redisFeedReactionCountStore.popTouched(anyInt())).willReturn(List.of(feed));
+        given(redisFeedReactionCountStore.claimTouched(any(), anyInt())).willReturn(List.of(feed));
         given(redisFeedReactionCountStore.lock()).willReturn(Optional.of("lock"));
         given(feedLikeRepository.countAllByFeedIdIn(List.of(feed))).willThrow(new IllegalStateException("db down"));
 
         assertThatThrownBy(() -> feedReactionCountService.reconcileReactionCounts(false))
                 .isInstanceOf(IllegalStateException.class);
 
-        verify(redisFeedReactionCountStore).touchAll(List.of(feed));
+        verify(redisFeedReactionCountStore, never()).finishReconcile(any(), any());
         verify(redisFeedReactionCountStore).unlock("lock");
     }
 }

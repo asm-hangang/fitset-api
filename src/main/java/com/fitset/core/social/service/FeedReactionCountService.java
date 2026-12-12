@@ -4,7 +4,6 @@ import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.domain.FeedReactionCount;
 import com.fitset.core.social.domain.FeedReactionCounts;
-import com.fitset.core.social.event.FeedReactionCountsFlushedEvent;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
@@ -16,8 +15,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -33,7 +32,7 @@ public class FeedReactionCountService {
     private final FeedLikeRepository feedLikeRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final RedisFeedReactionCountStore redisFeedReactionCountStore;
-    private final ApplicationEventPublisher eventPublisher;
+
     private final TransactionTemplate transactionTemplate;
 
     public FeedReactionCounts readAll(List<UUID> feedIds) {
@@ -58,30 +57,26 @@ public class FeedReactionCountService {
                 .ifPresent(persistedCount -> redisFeedReactionCountStore.add(persistedCount, reaction, delta));
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NEVER)
     public void flushReactionCounts() {
-        String lockToken = redisFeedReactionCountStore.lock().orElse(null);
-        if (lockToken == null) {
+        String token = redisFeedReactionCountStore.lock().orElse(null);
+        if (token == null) {
             return;
         }
-
-        redisFeedReactionCountStore
-                .startFlush()
-                .forEach(count ->
+        try {
+            List<FeedReactionCount> counts = redisFeedReactionCountStore.startFlush();
+            transactionTemplate.executeWithoutResult(status -> {
+                counts.forEach(count ->
                         feedRepository.updateReactionCounts(count.feedId(), count.likeCount(), count.commentCount()));
-
-        eventPublisher.publishEvent(new FeedReactionCountsFlushedEvent(lockToken));
+                redisFeedReactionCountStore.verifyOwnership(token);
+            });
+            redisFeedReactionCountStore.finishFlush(token);
+        } finally {
+            redisFeedReactionCountStore.unlock(token);
+        }
     }
 
-    public void finishFlush(String lockToken) {
-        redisFeedReactionCountStore.finishFlush();
-        redisFeedReactionCountStore.unlock(lockToken);
-    }
-
-    public void releaseFlushLock(String lockToken) {
-        redisFeedReactionCountStore.unlock(lockToken);
-    }
-
+    @Transactional(propagation = Propagation.NEVER)
     public void reconcileReactionCounts(boolean all) {
         if (all) {
             List<UUID> reactedFeedIds = Stream.of(
@@ -94,21 +89,24 @@ public class FeedReactionCountService {
             redisFeedReactionCountStore.touchAll(reactedFeedIds);
         }
 
-        Stream.generate(() -> redisFeedReactionCountStore.popTouched(RECONCILE_CHUNK_SIZE))
-                .takeWhile(feedIds -> !feedIds.isEmpty())
-                .forEach(this::reconcileLocked);
+        while (reconcileNextBatch()) {}
     }
 
-    private void reconcileLocked(List<UUID> feedIds) {
-        String lockToken = waitForLock();
+    private boolean reconcileNextBatch() {
+        String token = waitForLock();
         try {
-            transactionTemplate.executeWithoutResult(status -> reconcile(feedIds));
-            redisFeedReactionCountStore.deleteAllByFeedIdIn(feedIds);
-        } catch (RuntimeException e) {
-            redisFeedReactionCountStore.touchAll(feedIds);
-            throw e;
+            List<UUID> feedIds = redisFeedReactionCountStore.claimTouched(token, RECONCILE_CHUNK_SIZE);
+            if (feedIds.isEmpty()) {
+                return false;
+            }
+            transactionTemplate.executeWithoutResult(status -> {
+                reconcile(feedIds);
+                redisFeedReactionCountStore.verifyOwnership(token);
+            });
+            redisFeedReactionCountStore.finishReconcile(token, feedIds);
+            return true;
         } finally {
-            redisFeedReactionCountStore.unlock(lockToken);
+            redisFeedReactionCountStore.unlock(token);
         }
     }
 
