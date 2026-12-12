@@ -47,6 +47,18 @@ class BoundedContextArchitectureTest {
     }
 
     @Test
+    @DisplayName("앱 코드는 컨트롤러와 DTO를 포함해 관리자 코드를 참조하지 않는다")
+    void coreDoesNotDependOnAdmin() {
+        noClasses()
+                .that()
+                .resideInAPackage("com.fitset.core..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage("com.fitset.admin..")
+                .check(classes);
+    }
+
+    @Test
     @DisplayName("컨텍스트 사이에 순환 의존이 없다")
     void contextsAreFreeOfCycles() {
         slices().matching("com.fitset.core.(*)..")

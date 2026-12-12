@@ -166,7 +166,7 @@ class LayerArchitectureTest {
     }
 
     @Test
-    @DisplayName("엔티티와 값 객체는 바깥 계층(controller·service·dto·listener·infra)을 모른다")
+    @DisplayName("엔티티와 값 객체는 리포지토리와 바깥 계층을 참조하지 않는다")
     void domainDoesNotDependOnOuterLayers() {
         noClasses()
                 .that()
@@ -176,6 +176,7 @@ class LayerArchitectureTest {
                 .resideInAnyPackage(
                         "..controller..",
                         "..service..",
+                        "..repository..",
                         "..dto..",
                         "..listener..",
                         "..infra..",
