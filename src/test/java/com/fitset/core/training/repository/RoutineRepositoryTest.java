@@ -43,7 +43,7 @@ class RoutineRepositoryTest extends RepositoryTestSupport {
         void excludesDeletedById() {
             UUID deleted =
                     routineRepository.save(RoutineFixture.routine(me, "가슴 루틴")).getId();
-            routineRepository.findByIdAndDeletedAtIsNull(deleted).orElseThrow().delete();
+            routineRepository.findByIdAndDeletedAtIsNull(deleted).orElseThrow().deleteBy(me);
 
             assertThat(routineRepository.findByIdAndDeletedAtIsNull(deleted)).isEmpty();
         }
@@ -58,7 +58,7 @@ class RoutineRepositoryTest extends RepositoryTestSupport {
             UUID newer =
                     routineRepository.save(RoutineFixture.routine(me, "하체 루틴")).getId();
             routineRepository.save(RoutineFixture.routine(UUID.randomUUID(), "남의 루틴"));
-            routineRepository.findByIdAndDeletedAtIsNull(deleted).orElseThrow().delete();
+            routineRepository.findByIdAndDeletedAtIsNull(deleted).orElseThrow().deleteBy(me);
 
             assertThat(routineRepository.findActivePage(me, PageRequest.of(0, 20)))
                     .extracting(Routine::getId)
@@ -83,7 +83,7 @@ class RoutineRepositoryTest extends RepositoryTestSupport {
             UUID deleted =
                     routineRepository.save(RoutineFixture.routine(me, "하체 루틴")).getId();
             routineRepository.save(RoutineFixture.routine(UUID.randomUUID(), "남의 루틴"));
-            routineRepository.findByIdAndDeletedAtIsNull(deleted).orElseThrow().delete();
+            routineRepository.findByIdAndDeletedAtIsNull(deleted).orElseThrow().deleteBy(me);
 
             assertThat(routineRepository.findChangesSince(me, since, PageRequest.of(0, 20)))
                     .extracting(Routine::getId)

@@ -1,6 +1,7 @@
 package com.fitset.fixture.training;
 
 import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.Exercises;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.training.domain.HeartRateBar;
 import com.fitset.core.training.domain.Workout;
@@ -138,6 +139,6 @@ public final class WorkoutFixture {
                 .map(exerciseId -> ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID()))
                 .toList();
 
-        return request.toWorkout(userId, exercises);
+        return request.toWorkout(userId, new Exercises(exercises));
     }
 }

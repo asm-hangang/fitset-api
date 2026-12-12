@@ -234,7 +234,7 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
                                     Instant.parse("2026-07-01T10:05:00Z")))
                             .getId())
                     .orElseThrow()
-                    .delete();
+                    .deleteBy(followee);
             RankingAudience audience = RankingAudience.followingOf(EARLIER_ID, List.of(followee));
 
             assertThat(workoutVolumeRankingQueryDslRepository

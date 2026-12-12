@@ -149,7 +149,8 @@ public class Workout extends BaseEntity {
         }
     }
 
-    public void delete() {
+    public void deleteBy(UUID actorId) {
+        verifyOwner(actorId);
         this.deletedAt = Instant.now();
         heartRates.clear();
     }
@@ -165,19 +166,28 @@ public class Workout extends BaseEntity {
         return heartRates.isEmpty() ? null : heartRates.getFirst();
     }
 
-    public void update(
-            @Nullable UUID routineId,
-            Instant startedAt,
-            Instant endedAt,
-            int activeDuration,
-            List<WorkoutExercise.Spec> replacements) {
-        verifyPeriod(startedAt, endedAt, activeDuration);
-        replaceExercises(replacements);
-        this.routineId = routineId;
-        this.startedAt = startedAt;
-        this.endedAt = endedAt;
-        this.activeDuration = activeDuration;
-        markUpdated();
+    public Editor editBy(UUID actorId) {
+        verifyOwner(actorId);
+        return new Editor();
+    }
+
+    public final class Editor {
+        private Editor() {}
+
+        public void update(
+                @Nullable UUID routineId,
+                Instant startedAt,
+                Instant endedAt,
+                int activeDuration,
+                List<WorkoutExercise.Spec> replacements) {
+            verifyPeriod(startedAt, endedAt, activeDuration);
+            replaceExercises(replacements);
+            Workout.this.routineId = routineId;
+            Workout.this.startedAt = startedAt;
+            Workout.this.endedAt = endedAt;
+            Workout.this.activeDuration = activeDuration;
+            markUpdated();
+        }
     }
 
     private void replaceExercises(List<WorkoutExercise.Spec> replacements) {

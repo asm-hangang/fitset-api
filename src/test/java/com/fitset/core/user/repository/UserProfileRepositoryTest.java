@@ -91,45 +91,24 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    @DisplayName("닉네임을 다른 사람이 쓰는지 확인할 때")
-    class ExistsByNicknameAndUserIdNot {
-
+    @DisplayName("닉네임 소유자를 조회할 때")
+    class FindOwnerIdByNickname {
         @Test
-        @DisplayName("다른 사람이 같은 닉네임을 쓰면 참이다")
-        void trueWhenOtherUsesSameNickname() {
-            userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "득근왕"));
-
-            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("득근왕"), me))
-                    .isTrue();
+        @DisplayName("대소문자만 다른 닉네임도 같은 소유자를 반환한다")
+        void findsOwnerIgnoringCase() {
+            userProfileRepository.save(UserProfileFixture.profile(me, "Lifter01"));
+            assertThat(userProfileRepository.findOwnerIdByNickname(new Nickname("lifter01")))
+                    .contains(me);
         }
 
         @Test
-        @DisplayName("대소문자만 다른 닉네임도 같은 닉네임으로 본다")
-        void trueWhenOnlyCaseDiffers() {
-            userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "Lifter01"));
-
-            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("lifter01"), me))
-                    .isTrue();
-        }
-
-        @Test
-        @DisplayName("내가 쓰는 닉네임이거나 아무도 쓰지 않으면 거짓이다")
-        void falseWhenMineOrUnused() {
+        @DisplayName("등록된 닉네임은 사용자 ID를 반환하고 미등록 닉네임은 비어 있다")
+        void findsOnlyRegisteredOwner() {
             userProfileRepository.save(UserProfileFixture.profile(me, "득근왕"));
-
-            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("득근왕"), me))
-                    .isFalse();
-            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("헬린이"), me))
-                    .isFalse();
-        }
-
-        @Test
-        @DisplayName("다른 사람이 쓰는 닉네임이면 true를 반환한다")
-        void duplicatedWhenOtherUsesNickname() {
-            userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "득근왕"));
-
-            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("득근왕"), me))
-                    .isTrue();
+            assertThat(userProfileRepository.findOwnerIdByNickname(new Nickname("득근왕")))
+                    .contains(me);
+            assertThat(userProfileRepository.findOwnerIdByNickname(new Nickname("헬린이")))
+                    .isEmpty();
         }
     }
 

@@ -95,7 +95,7 @@ class AdminStatsRepositoryTest extends RepositoryTestSupport {
             workoutRepository
                     .findByIdAndDeletedAtIsNull(workoutOf(other, "2026-07-03T10:00:00Z"))
                     .orElseThrow()
-                    .delete();
+                    .deleteBy(other);
             workoutOf(me, "2026-06-30T09:00:00Z");
 
             assertThat(adminStatsRepository.findDailyWorkoutsSince(Instant.parse("2026-07-01T00:00:00Z")))
@@ -117,7 +117,7 @@ class AdminStatsRepositoryTest extends RepositoryTestSupport {
             workoutRepository
                     .findByIdAndDeletedAtIsNull(workoutOf(other, "2026-07-03T11:00:00Z"))
                     .orElseThrow()
-                    .delete();
+                    .deleteBy(other);
             workoutOf(me, "2026-07-05T09:00:00Z");
 
             assertThat(adminStatsRepository.findWorkoutTotalBetween(

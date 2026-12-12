@@ -5,6 +5,7 @@ import com.fitset.admin.auth.repository.AdminAccountRepository;
 import com.fitset.admin.report.dto.ReportListResponse;
 import com.fitset.admin.report.dto.UpdateReportRequest;
 import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.domain.ReportResolution;
 import com.fitset.core.report.domain.ReportStatus;
 import com.fitset.core.report.domain.Reports;
 import com.fitset.core.report.repository.ReportRepository;
@@ -53,24 +54,19 @@ public class AdminReportService {
 
         Reports sameTargetReports = new Reports(reportRepository.findAllByTargetTypeAndTargetIdAndStatus(
                 report.getTargetType(), report.getTargetId(), ReportStatus.RECEIVED));
-        sameTargetReports.handle(request.status(), loginAdminId, request.memo(), Instant.now());
+        ReportResolution resolution =
+                sameTargetReports.handle(request.status(), loginAdminId, request.memo(), Instant.now());
 
-        if (request.status().removesTarget()) {
-            publishTargetRemoval(report);
+        switch (resolution) {
+            case REMOVE_FEED -> eventPublisher.publishEvent(new FeedReportResolvedEvent(report.getTargetId()));
+            case REMOVE_COMMENT -> eventPublisher.publishEvent(new CommentReportResolvedEvent(report.getTargetId()));
+            case KEEP_TARGET -> {}
         }
     }
 
     @Transactional
     public void purgeExpiredReports() {
         reportRepository.deleteAllByCreatedAtBefore(Report.expiredBefore(Instant.now()));
-    }
-
-    private void publishTargetRemoval(Report report) {
-        switch (report.getTargetType()) {
-            case FEED -> eventPublisher.publishEvent(new FeedReportResolvedEvent(report.getTargetId()));
-            case COMMENT -> eventPublisher.publishEvent(new CommentReportResolvedEvent(report.getTargetId()));
-            case USER -> {}
-        }
     }
 
     private Report requireReport(UUID id) {

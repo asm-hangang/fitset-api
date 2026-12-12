@@ -1,6 +1,7 @@
 package com.fitset.core.user.repository;
 
 import com.fitset.core.user.domain.Nickname;
+import com.fitset.core.user.domain.NicknameOccupancy;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.UUID;
@@ -18,9 +19,9 @@ public class NicknameReservationRedisRepository {
 
     private final StringRedisTemplate redisTemplate;
 
-    public boolean existsByNicknameAndUserIdNot(Nickname nickname, UUID userId) {
+    public NicknameOccupancy findReservation(Nickname nickname) {
         String holderId = redisTemplate.opsForValue().get(nicknameKeyOf(nickname));
-        return holderId != null && !holderId.equals(userId.toString());
+        return new NicknameOccupancy(holderId == null ? null : UUID.fromString(holderId));
     }
 
     public void reserve(Nickname nickname, UUID userId) {

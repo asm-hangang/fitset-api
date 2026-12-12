@@ -2,6 +2,7 @@ package com.fitset.core.user.service;
 
 import com.fitset.core.user.domain.BodyWeightHistory;
 import com.fitset.core.user.domain.Nickname;
+import com.fitset.core.user.domain.NicknameOccupancy;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.dto.CreateUserProfileRequest;
 import com.fitset.core.user.dto.CreateUserProfileResponse;
@@ -59,8 +60,9 @@ public class ProfileService {
     }
 
     @Transactional(readOnly = true)
-    public boolean isNicknameTakenByOther(Nickname nickname, UUID userId) {
-        return userProfileRepository.existsByNicknameAndUserIdNot(nickname, userId);
+    public NicknameOccupancy nicknameOwnership(Nickname nickname) {
+        return new NicknameOccupancy(
+                userProfileRepository.findOwnerIdByNickname(nickname).orElse(null));
     }
 
     @Transactional
@@ -120,9 +122,7 @@ public class ProfileService {
     }
 
     private void verifyNicknameNotTaken(Nickname nickname, UUID loginUserId) {
-        if (userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.NICKNAME_DUPLICATED);
-        }
+        nicknameOwnership(nickname).verifyAvailableTo(loginUserId);
     }
 
     private void verifyMyProfileNotExists(UUID loginUserId) {

@@ -150,7 +150,7 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
                     .findByIdAndDeletedAtIsNull(
                             oneSetWorkout(ownerId, bench, "100.00", 10).getId())
                     .orElseThrow()
-                    .delete();
+                    .deleteBy(ownerId);
             oneSetWorkout(UUID.randomUUID(), bench, "120.00", 10);
 
             assertThat(personalRecordIds(bench)).containsExactly(mine);
