@@ -1,12 +1,12 @@
 package com.fitset.core.social.service;
 
+import com.fitset.core.social.cache.RedisFeedTimelineCache;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedFanOutOutbox;
 import com.fitset.core.social.domain.TimelineEntry;
 import com.fitset.core.social.infra.FeedFanOutQueue;
 import com.fitset.core.social.repository.FeedFanOutOutboxRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.social.repository.FeedTimelineRedisRepository;
 import com.fitset.core.social.repository.FollowRepository;
 import java.time.Duration;
 import java.time.Instant;
@@ -26,7 +26,7 @@ public class FeedFanOutService {
     private static final Duration RELAY_DELAY = Duration.ofSeconds(10);
     private static final int RELAY_BATCH_SIZE = 1000;
 
-    private final FeedTimelineRedisRepository feedTimelineRedisRepository;
+    private final RedisFeedTimelineCache redisFeedTimelineCache;
     private final FeedFanOutOutboxRepository feedFanOutOutboxRepository;
     private final FeedRepository feedRepository;
     private final FollowRepository followRepository;
@@ -56,7 +56,7 @@ public class FeedFanOutService {
     public void fanOut(UUID feedId) {
         feedRepository
                 .findById(feedId)
-                .ifPresent(feed -> feedTimelineRedisRepository.pushToAll(
+                .ifPresent(feed -> redisFeedTimelineCache.pushToAll(
                         timelineOwnerIdsOf(feed), new TimelineEntry(feed.getId(), feed.getCreatedAt())));
     }
 

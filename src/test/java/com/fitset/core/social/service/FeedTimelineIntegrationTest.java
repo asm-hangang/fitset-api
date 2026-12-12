@@ -13,9 +13,9 @@ import com.fitset.core.auth.service.AuthenticationService;
 import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.social.cache.RedisFeedTimelineCache;
 import com.fitset.core.social.domain.FeedFanOutOutbox;
 import com.fitset.core.social.repository.FeedFanOutOutboxRepository;
-import com.fitset.core.social.repository.FeedTimelineRedisRepository;
 import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
@@ -42,7 +42,7 @@ import tools.jackson.databind.json.JsonMapper;
 class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
 
     @Autowired
-    FeedTimelineRedisRepository feedTimelineRedisRepository;
+    RedisFeedTimelineCache redisFeedTimelineCache;
 
     @Autowired
     AuthenticationService authenticationService;
@@ -87,8 +87,8 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
             muscleCategoryRepository.deleteAll(List.of(chest, triceps));
             equipmentCategoryRepository.delete(barbell);
         });
-        feedTimelineRedisRepository.deleteByUserId(author);
-        feedTimelineRedisRepository.deleteByUserId(follower);
+        redisFeedTimelineCache.deleteByUserId(author);
+        redisFeedTimelineCache.deleteByUserId(follower);
     }
 
     @Test
@@ -108,18 +108,17 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
 
         // then
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
-            assertThat(feedTimelineRedisRepository.findFeedIds(follower, 0, 10))
-                    .containsExactly(secondFeedId, firstFeedId);
+            assertThat(redisFeedTimelineCache.findFeedIds(follower, 0, 10)).containsExactly(secondFeedId, firstFeedId);
             assertThat(feedFanOutOutboxRepository.findAll())
                     .extracting(FeedFanOutOutbox::getFeedId)
                     .doesNotContain(secondFeedId);
         });
-        assertThat(feedTimelineRedisRepository.isReady(follower)).isTrue();
+        assertThat(redisFeedTimelineCache.isReady(follower)).isTrue();
 
         mockMvc.perform(delete("/api/v1/users/{userId}/followers", author)
                         .header(HttpHeaders.AUTHORIZATION, bearer(follower)))
                 .andExpect(status().isNoContent());
-        assertThat(feedTimelineRedisRepository.isReady(follower)).isFalse();
+        assertThat(redisFeedTimelineCache.isReady(follower)).isFalse();
     }
 
     @Test
@@ -185,7 +184,7 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
         mockMvc.perform(post("/internal/v1/feed-fan-out-relays")).andExpect(status().isNoContent());
 
         // then
-        assertThat(feedTimelineRedisRepository.findFeedIds(follower, 0, 10)).containsExactly(lostFeedId, firstFeedId);
+        assertThat(redisFeedTimelineCache.findFeedIds(follower, 0, 10)).containsExactly(lostFeedId, firstFeedId);
         assertThat(feedFanOutOutboxRepository.findAll())
                 .extracting(FeedFanOutOutbox::getFeedId)
                 .doesNotContain(lostFeedId);

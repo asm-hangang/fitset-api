@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.core.social.cache.RedisFeedTimelineCache;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedFanOutOutbox;
 import com.fitset.core.social.domain.FeedVisibility;
@@ -23,7 +24,6 @@ import com.fitset.core.social.domain.TimelineEntry;
 import com.fitset.core.social.infra.FeedFanOutQueue;
 import com.fitset.core.social.repository.FeedFanOutOutboxRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.social.repository.FeedTimelineRedisRepository;
 import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.common.PageQuery;
@@ -53,7 +53,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class FeedTimelineServiceTest {
 
     @Mock
-    FeedTimelineRedisRepository feedTimelineRedisRepository;
+    RedisFeedTimelineCache redisFeedTimelineCache;
 
     @Mock
     FeedRepository feedRepository;
@@ -92,16 +92,14 @@ class FeedTimelineServiceTest {
     class ReadHomeTimeline {
         @org.junit.jupiter.api.BeforeEach
         void configurePage() {
-            org.mockito.Mockito.doCallRealMethod()
-                    .when(feedTimelineRedisRepository)
-                    .findPage(any(), any(), any());
+            org.mockito.Mockito.doCallRealMethod().when(redisFeedTimelineCache).findPage(any(), any(), any());
         }
 
         @Test
         @DisplayName("페이지 조회 실패 시 DB로 조회한다")
         void pageFailure() {
-            given(feedTimelineRedisRepository.isReady(viewer)).willReturn(true);
-            given(feedTimelineRedisRepository.findFeedIds(viewer, 0, 21))
+            given(redisFeedTimelineCache.isReady(viewer)).willReturn(true);
+            given(redisFeedTimelineCache.findFeedIds(viewer, 0, 21))
                     .willThrow(new RedisConnectionFailureException("down"));
             assertFallback();
         }
@@ -110,7 +108,7 @@ class FeedTimelineServiceTest {
         @DisplayName("재구축 실패 시 DB로 조회한다")
         void rebuildFailure() {
             org.mockito.Mockito.doThrow(new RedisConnectionFailureException("down"))
-                    .when(feedTimelineRedisRepository)
+                    .when(redisFeedTimelineCache)
                     .rebuild(any(), any());
             assertFallback();
         }
@@ -137,9 +135,9 @@ class FeedTimelineServiceTest {
         void readsReadyTimelineFromRedis() {
             UUID newer = UUID.randomUUID();
             UUID older = UUID.randomUUID();
-            given(feedTimelineRedisRepository.isReady(viewer)).willReturn(true);
+            given(redisFeedTimelineCache.isReady(viewer)).willReturn(true);
             followingFollowee();
-            given(feedTimelineRedisRepository.findFeedIds(eq(viewer), eq(0L), anyInt()))
+            given(redisFeedTimelineCache.findFeedIds(eq(viewer), eq(0L), anyInt()))
                     .willReturn(List.of(newer, older));
             given(feedRepository.findIdsByIdIn(List.of(newer, older))).willReturn(List.of(newer, older));
 
@@ -148,8 +146,8 @@ class FeedTimelineServiceTest {
             assertThat(slice.feedIds()).containsExactly(newer, older);
             assertThat(slice.authorIds()).containsExactlyInAnyOrder(viewer, followee);
             assertThat(slice.hasNext()).isFalse();
-            verify(feedTimelineRedisRepository).findFeedIds(viewer, 0, 21);
-            verify(feedTimelineRedisRepository, never()).rebuild(any(), any());
+            verify(redisFeedTimelineCache).findFeedIds(viewer, 0, 21);
+            verify(redisFeedTimelineCache, never()).rebuild(any(), any());
             verify(feedRepository, never()).findTimelineIdPage(any(), any(), any(), any());
         }
 
@@ -157,21 +155,21 @@ class FeedTimelineServiceTest {
         @DisplayName("타임라인이 없으면 DB 에서 읽은 최신 100개로 채운 뒤 Redis 에서 읽는다")
         void rebuildsMissingTimelineBeforeReading() {
             List<TimelineEntry> entries = List.of(new TimelineEntry(UUID.randomUUID(), Instant.now()));
-            given(feedTimelineRedisRepository.isReady(viewer)).willReturn(false);
+            given(redisFeedTimelineCache.isReady(viewer)).willReturn(false);
             followingFollowee();
             given(feedRepository.findTimelineEntries(
                             viewer,
                             List.of(viewer, followee),
                             List.of(FeedVisibility.PUBLIC),
-                            PageRequest.of(0, FeedTimelineRedisRepository.CAPACITY)))
+                            PageRequest.of(0, RedisFeedTimelineCache.CAPACITY)))
                     .willReturn(entries);
 
             feedTimelineService.readHomeTimeline(viewer, PageQuery.of(0, 20));
 
-            InOrder order = inOrder(feedRepository, feedTimelineRedisRepository);
+            InOrder order = inOrder(feedRepository, redisFeedTimelineCache);
             order.verify(feedRepository).findTimelineEntries(any(), any(), any(), any());
-            order.verify(feedTimelineRedisRepository).rebuild(viewer, entries);
-            order.verify(feedTimelineRedisRepository).findFeedIds(viewer, 0, 21);
+            order.verify(redisFeedTimelineCache).rebuild(viewer, entries);
+            order.verify(redisFeedTimelineCache).findFeedIds(viewer, 0, 21);
             verify(feedRepository, never()).findTimelineIdPage(any(), any(), any(), any());
         }
 
@@ -180,7 +178,7 @@ class FeedTimelineServiceTest {
         void readsDatabaseWhenRedisIsDown() {
             DataAccessException redisDown = new RedisConnectionFailureException("down");
             PageRequest firstPage = PageQuery.of(0, 20).toPageRequest();
-            given(feedTimelineRedisRepository.isReady(viewer)).willThrow(redisDown);
+            given(redisFeedTimelineCache.isReady(viewer)).willThrow(redisDown);
             followingFollowee();
             given(feedRepository.findTimelineIdPage(
                             viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), firstPage))
@@ -189,7 +187,7 @@ class FeedTimelineServiceTest {
             HomeTimelineSlice slice = feedTimelineService.readHomeTimeline(viewer, PageQuery.of(0, 20));
 
             assertThat(slice.feedIds()).isEmpty();
-            verify(feedTimelineRedisRepository, never()).findFeedIds(any(), anyLong(), anyInt());
+            verify(redisFeedTimelineCache, never()).findFeedIds(any(), anyLong(), anyInt());
         }
 
         @Test
@@ -203,8 +201,8 @@ class FeedTimelineServiceTest {
 
             feedTimelineService.readHomeTimeline(viewer, PageQuery.of(4, 20));
 
-            verify(feedTimelineRedisRepository, never()).isReady(any());
-            verify(feedTimelineRedisRepository, never()).findFeedIds(any(), anyLong(), anyInt());
+            verify(redisFeedTimelineCache, never()).isReady(any());
+            verify(redisFeedTimelineCache, never()).findFeedIds(any(), anyLong(), anyInt());
         }
 
         @Test
@@ -212,9 +210,9 @@ class FeedTimelineServiceTest {
         void tellsHasNextAndExcludesDeletedFeed() {
             UUID kept = UUID.randomUUID();
             UUID deleted = UUID.randomUUID();
-            given(feedTimelineRedisRepository.isReady(viewer)).willReturn(true);
+            given(redisFeedTimelineCache.isReady(viewer)).willReturn(true);
             followingFollowee();
-            given(feedTimelineRedisRepository.findFeedIds(viewer, 0, 3))
+            given(redisFeedTimelineCache.findFeedIds(viewer, 0, 3))
                     .willReturn(List.of(kept, deleted, UUID.randomUUID()));
             given(feedRepository.findIdsByIdIn(List.of(kept, deleted))).willReturn(List.of(kept));
 
@@ -237,7 +235,7 @@ class FeedTimelineServiceTest {
 
             feedFanOutService.fanOut(feed.getId());
 
-            verify(feedTimelineRedisRepository)
+            verify(redisFeedTimelineCache)
                     .pushToAll(List.of(author, follower), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
         }
 
@@ -248,7 +246,7 @@ class FeedTimelineServiceTest {
 
             feedFanOutService.fanOut(feed.getId());
 
-            verify(feedTimelineRedisRepository)
+            verify(redisFeedTimelineCache)
                     .pushToAll(List.of(author), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
             verify(followRepository, never()).findFollowerIdsByFolloweeId(any());
         }
@@ -261,7 +259,7 @@ class FeedTimelineServiceTest {
 
             feedFanOutService.fanOut(feedId);
 
-            verify(feedTimelineRedisRepository, never()).pushToAll(any(), any());
+            verify(redisFeedTimelineCache, never()).pushToAll(any(), any());
         }
     }
 
@@ -279,7 +277,7 @@ class FeedTimelineServiceTest {
 
             verify(feedFanOutOutboxRepository).deleteByFeedId(feedId);
             verify(feedFanOutQueue).send(feedId);
-            verify(feedTimelineRedisRepository, never()).pushToAll(any(), any());
+            verify(redisFeedTimelineCache, never()).pushToAll(any(), any());
         }
 
         @Test
@@ -291,7 +289,7 @@ class FeedTimelineServiceTest {
             feedFanOutService.relayFanOut(feed.getId());
 
             verify(feedFanOutOutboxRepository).deleteByFeedId(feed.getId());
-            verify(feedTimelineRedisRepository)
+            verify(redisFeedTimelineCache)
                     .pushToAll(List.of(author), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
         }
 
@@ -361,7 +359,7 @@ class FeedTimelineServiceTest {
         void deletesFollowerTimeline() {
             feedTimelineService.resetFollowerTimeline(new Follow(follower, author).getFollowerId());
 
-            verify(feedTimelineRedisRepository).deleteByUserId(follower);
+            verify(redisFeedTimelineCache).deleteByUserId(follower);
         }
 
         @Test
@@ -369,7 +367,7 @@ class FeedTimelineServiceTest {
         void deletesFollowerTimelineOnUnfollow() {
             feedTimelineService.resetFollowerTimeline(follower);
 
-            verify(feedTimelineRedisRepository).deleteByUserId(follower);
+            verify(redisFeedTimelineCache).deleteByUserId(follower);
         }
     }
 }

@@ -7,8 +7,8 @@ import com.fitset.core.social.domain.FeedReactionCounts;
 import com.fitset.core.social.event.FeedReactionCountsFlushedEvent;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
-import com.fitset.core.social.repository.FeedReactionCountRedisRepository;
 import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.social.store.RedisFeedReactionCountStore;
 import com.fitset.global.exception.FitsetServerErrorException;
 import com.fitset.global.exception.code.ServerErrorCode;
 import java.time.Duration;
@@ -32,19 +32,19 @@ public class FeedReactionCountService {
     private final FeedRepository feedRepository;
     private final FeedLikeRepository feedLikeRepository;
     private final FeedCommentRepository feedCommentRepository;
-    private final FeedReactionCountRedisRepository feedReactionCountRedisRepository;
+    private final RedisFeedReactionCountStore redisFeedReactionCountStore;
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionTemplate transactionTemplate;
 
     public FeedReactionCounts readAll(List<UUID> feedIds) {
         FeedReactionCounts cachedCounts =
-                FeedReactionCounts.of(feedReactionCountRedisRepository.findAllByFeedIdIn(feedIds), List.of());
+                FeedReactionCounts.of(redisFeedReactionCountStore.findAllByFeedIdIn(feedIds), List.of());
         List<UUID> missingFeedIds = cachedCounts.missingFeedIdsAmong(feedIds);
         if (missingFeedIds.isEmpty()) {
             return cachedCounts;
         }
         List<FeedReactionCount> persistedCounts = feedRepository.findReactionCountsByIdIn(missingFeedIds);
-        feedReactionCountRedisRepository.saveAllIfAbsent(persistedCounts);
+        redisFeedReactionCountStore.saveAllIfAbsent(persistedCounts);
 
         return cachedCounts.mergedWith(persistedCounts);
     }
@@ -52,17 +52,17 @@ public class FeedReactionCountService {
     public void addDelta(UUID feedId, FeedReaction reaction, long delta) {
         feedRepository.findReactionCountsByIdIn(List.of(feedId)).stream()
                 .findFirst()
-                .ifPresent(persistedCount -> feedReactionCountRedisRepository.add(persistedCount, reaction, delta));
+                .ifPresent(persistedCount -> redisFeedReactionCountStore.add(persistedCount, reaction, delta));
     }
 
     @Transactional
     public void flushReactionCounts() {
-        String lockToken = feedReactionCountRedisRepository.lock().orElse(null);
+        String lockToken = redisFeedReactionCountStore.lock().orElse(null);
         if (lockToken == null) {
             return;
         }
 
-        feedReactionCountRedisRepository
+        redisFeedReactionCountStore
                 .startFlush()
                 .forEach(count ->
                         feedRepository.updateReactionCounts(count.feedId(), count.likeCount(), count.commentCount()));
@@ -71,12 +71,12 @@ public class FeedReactionCountService {
     }
 
     public void finishFlush(String lockToken) {
-        feedReactionCountRedisRepository.finishFlush();
-        feedReactionCountRedisRepository.unlock(lockToken);
+        redisFeedReactionCountStore.finishFlush();
+        redisFeedReactionCountStore.unlock(lockToken);
     }
 
     public void releaseFlushLock(String lockToken) {
-        feedReactionCountRedisRepository.unlock(lockToken);
+        redisFeedReactionCountStore.unlock(lockToken);
     }
 
     public void reconcileReactionCounts(boolean all) {
@@ -88,10 +88,10 @@ public class FeedReactionCountService {
                     .flatMap(List::stream)
                     .distinct()
                     .toList();
-            feedReactionCountRedisRepository.touchAll(reactedFeedIds);
+            redisFeedReactionCountStore.touchAll(reactedFeedIds);
         }
 
-        Stream.generate(() -> feedReactionCountRedisRepository.popTouched(RECONCILE_CHUNK_SIZE))
+        Stream.generate(() -> redisFeedReactionCountStore.popTouched(RECONCILE_CHUNK_SIZE))
                 .takeWhile(feedIds -> !feedIds.isEmpty())
                 .forEach(this::reconcileLocked);
     }
@@ -100,12 +100,12 @@ public class FeedReactionCountService {
         String lockToken = waitForLock();
         try {
             transactionTemplate.executeWithoutResult(status -> reconcile(feedIds));
-            feedReactionCountRedisRepository.deleteAllByFeedIdIn(feedIds);
+            redisFeedReactionCountStore.deleteAllByFeedIdIn(feedIds);
         } catch (RuntimeException e) {
-            feedReactionCountRedisRepository.touchAll(feedIds);
+            redisFeedReactionCountStore.touchAll(feedIds);
             throw e;
         } finally {
-            feedReactionCountRedisRepository.unlock(lockToken);
+            redisFeedReactionCountStore.unlock(lockToken);
         }
     }
 
@@ -118,7 +118,7 @@ public class FeedReactionCountService {
 
     private String waitForLock() {
         for (int attempt = 0; attempt < LOCK_ATTEMPTS; attempt++) {
-            String lockToken = feedReactionCountRedisRepository.lock().orElse(null);
+            String lockToken = redisFeedReactionCountStore.lock().orElse(null);
             if (lockToken != null) {
                 return lockToken;
             }

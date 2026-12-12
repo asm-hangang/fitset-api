@@ -2,7 +2,7 @@ package com.fitset.core.user.service;
 
 import com.fitset.core.user.domain.Nickname;
 import com.fitset.core.user.domain.NicknameOccupancy;
-import com.fitset.core.user.repository.NicknameReservationRedisRepository;
+import com.fitset.core.user.store.RedisNicknameReservationStore;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -11,18 +11,18 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class NicknameReservationService {
 
-    private final NicknameReservationRedisRepository nicknameReservationRedisRepository;
+    private final RedisNicknameReservationStore redisNicknameReservationStore;
 
     public NicknameOccupancy reservationOf(Nickname nickname) {
-        return nicknameReservationRedisRepository.findReservation(nickname);
+        return redisNicknameReservationStore.findReservation(nickname);
     }
 
     public void reserve(Nickname nickname, UUID userId) {
-        nicknameReservationRedisRepository.reserve(nickname, userId);
+        redisNicknameReservationStore.reserve(nickname, userId);
     }
 
     public void release(Nickname nickname) {
-        nicknameReservationRedisRepository.release(nickname);
+        redisNicknameReservationStore.release(nickname);
     }
 
     public void verifyNotReservedByOther(Nickname nickname, UUID userId) {

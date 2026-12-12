@@ -1,4 +1,4 @@
-package com.fitset.core.social.repository;
+package com.fitset.core.social.cache;
 
 import com.fitset.core.social.domain.TimelineEntry;
 import com.fitset.global.common.PageQuery;
@@ -28,7 +28,7 @@ import org.springframework.stereotype.Repository;
 @lombok.extern.slf4j.Slf4j
 @Repository
 @RequiredArgsConstructor
-public class FeedTimelineRedisRepository {
+public class RedisFeedTimelineCache {
 
     public static final int CAPACITY = 100;
 

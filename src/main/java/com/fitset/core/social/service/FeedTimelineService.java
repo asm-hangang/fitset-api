@@ -1,9 +1,9 @@
 package com.fitset.core.social.service;
 
+import com.fitset.core.social.cache.RedisFeedTimelineCache;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.domain.HomeTimelineSlice;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.social.repository.FeedTimelineRedisRepository;
 import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.global.common.PageQuery;
 import java.util.List;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class FeedTimelineService {
 
-    private final FeedTimelineRedisRepository feedTimelineRedisRepository;
+    private final RedisFeedTimelineCache redisFeedTimelineCache;
     private final FeedRepository feedRepository;
     private final FollowRepository followRepository;
 
@@ -25,7 +25,7 @@ public class FeedTimelineService {
 
         List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
         List<UUID> authorIds = HomeTimelineSlice.authorIdsOf(loginUserId, followeeIds);
-        Slice<UUID> feedIds = feedTimelineRedisRepository
+        Slice<UUID> feedIds = redisFeedTimelineCache
                 .findPage(
                         loginUserId,
                         pageQuery,
@@ -43,6 +43,6 @@ public class FeedTimelineService {
     }
 
     public void resetFollowerTimeline(UUID followerId) {
-        feedTimelineRedisRepository.deleteByUserId(followerId);
+        redisFeedTimelineCache.deleteByUserId(followerId);
     }
 }

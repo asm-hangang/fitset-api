@@ -59,7 +59,7 @@ graph LR;
     L["EventListener<br/>{대상}EventListener"];
     S["Service<br/>{대상}Service — 공개 메서드 하나 = API 하나 · 트랜잭션 경계"];
     T["DTO<br/>Request.toXxx · Response.from/of"];
-    R["Repository · Client<br/>XxxRepository · XxxQueryDslRepository · XxxRedisRepository · XxxClient"];
+    R["Repository · Client<br/>XxxRepository · XxxQueryDslRepository · RedisXxxCache · RedisXxxStore · XxxClient"];
     E["Entity<br/>규칙 · 불변식"];
     C --> S;
     C --> T;
@@ -223,7 +223,7 @@ src/test/java/com/fitset
 │   ├── domain/             엔티티·값 객체 단위                         XxxTest
 │   ├── service/            서비스 단위 — 리포지토리 목                 {대상}ServiceTest
 │   └── repository/         리포지토리 슬라이스 — @DataJpaTest          XxxRepositoryTest
-│                           Redis 저장소 — Redis 컨테이너               XxxRedisRepositoryTest
+│                           Redis 저장소 — Redis 컨테이너               RedisXxxCacheTest · RedisXxxStoreTest
 ├── core/support/           앱 인수·문서·리포지토리 테스트의 공통 부모
 ├── admin/<도메인>/          관리자 — controller/(인수·문서) · service/ · domain/ · repository/ · dto/
 ├── admin/support/          관리자 인수·문서 테스트의 공통 부모

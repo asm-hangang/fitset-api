@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.core.auth.service.AuthenticationService;
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.social.repository.FeedReactionCountRedisRepository;
+import com.fitset.core.social.store.RedisFeedReactionCountStore;
 import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.jayway.jsonpath.JsonPath;
@@ -42,7 +42,7 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     StringRedisTemplate redisTemplate;
 
     @Autowired
-    FeedReactionCountRedisRepository feedReactionCountRedisRepository;
+    RedisFeedReactionCountStore redisFeedReactionCountStore;
 
     private final UUID author = UUID.randomUUID();
     private final UUID fan = UUID.randomUUID();
@@ -128,7 +128,7 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     void flushIsIdempotentAfterCleanupFailure() throws Exception {
         // given
         like(fan);
-        feedReactionCountRedisRepository
+        redisFeedReactionCountStore
                 .startFlush()
                 .forEach(count -> transactionTemplate.executeWithoutResult(status ->
                         feedRepository.updateReactionCounts(count.feedId(), count.likeCount(), count.commentCount())));
