@@ -31,6 +31,7 @@ test "$(sql -e 'SELECT COUNT(*) FROM workout_set')" = 1000000
 test "$(sql -e 'SELECT COUNT(*) FROM workout_heart_rate JOIN rehearsal_hr_ids USING(workout_id)')" = 24
 sql -e 'CREATE DATABASE candidate'
 docker exec -i "$id" mysql candidate <../../../src/main/resources/db/schema.sql
+test "$(sql -e 'SELECT COUNT(*) FROM workout_history w JOIN workout_exercise_history e ON e.workout_history_id=w.id JOIN workout_exercise_set_history s ON s.workout_exercise_history_id=e.id WHERE w.active_duration=60 AND s.rest=90 AND s.duration IS NULL')" = 1000000
 metadata() {
     sql -e "SELECT table_name,ordinal_position,column_name,column_type,is_nullable,column_default,extra FROM information_schema.columns WHERE table_schema='$1' AND table_name!='rehearsal_hr_ids' ORDER BY 1,2;
     SELECT table_name,index_name,seq_in_index,column_name,non_unique FROM information_schema.statistics WHERE table_schema='$1' ORDER BY 1,2,3;

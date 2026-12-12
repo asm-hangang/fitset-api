@@ -1,5 +1,6 @@
 -- Dedicated MySQL session with writers stopped. DDL commits per statement. Stop on error.
 SET SESSION lock_wait_timeout=5;
+DROP VIEW workout_exercise_set_history, workout_exercise_history, workout_history;
 ALTER TABLE workout_heart_rate ADD COLUMN id BINARY(16) NULL FIRST;
 UPDATE workout_heart_rate h LEFT JOIN rehearsal_hr_ids b USING(workout_id) SET h.id=COALESCE(b.id,UUID_TO_BIN(UUID()));
 ALTER TABLE workout_heart_rate MODIFY id BINARY(16) NOT NULL, DROP PRIMARY KEY, ADD PRIMARY KEY(id), ADD UNIQUE KEY uk_workout_heart_rate_workout(workout_id);

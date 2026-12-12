@@ -541,3 +541,17 @@ CREATE TABLE IF NOT EXISTS report (
     PRIMARY KEY (id),
     UNIQUE KEY uk_report (reporter_id, target_type, target_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- fitset-ai가 새 테이블로 전환될 때까지 기존 조회 계약을 유지한다.
+CREATE OR REPLACE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW workout_history AS
+SELECT id, user_id, started_at, ended_at, active_duration_seconds AS active_duration, deleted_at
+FROM workout;
+
+CREATE OR REPLACE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW workout_exercise_history AS
+SELECT id, workout_id AS workout_history_id, exercise_id, sort_order
+FROM workout_exercise;
+
+CREATE OR REPLACE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW workout_exercise_set_history AS
+SELECT id, workout_exercise_id AS workout_exercise_history_id, sort_order,
+       duration_seconds AS duration, rest_seconds AS rest, weight, reps
+FROM workout_set;
