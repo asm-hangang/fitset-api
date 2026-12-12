@@ -23,7 +23,7 @@ class InternalFollowAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(follower, "팔로워"));
         userProfileRepository.save(UserProfileFixture.profile(followee, "팔로이"));
         followRepository.save(new Follow(follower, followee));
-        userProfileRepository.addFollowerCount(follower, 3);
+        followerCountRepository.addFollowerCount(follower, 3);
 
         // when
         mockMvc.perform(put("/internal/v1/follower-counts")).andExpect(status().isNoContent());

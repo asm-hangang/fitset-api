@@ -22,6 +22,7 @@ import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.social.repository.FollowRepository;
+import com.fitset.core.social.repository.FollowerCountRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.repository.RoutineRepository;
 import com.fitset.core.training.repository.WorkoutQueryDslRepository;
@@ -74,6 +75,9 @@ public abstract class RepositoryTestSupport {
 
     @Autowired
     protected FollowRepository followRepository;
+
+    @Autowired
+    protected FollowerCountRepository followerCountRepository;
 
     @Autowired
     protected BlockRepository blockRepository;

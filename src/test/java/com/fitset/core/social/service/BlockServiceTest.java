@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
@@ -13,9 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.core.social.domain.Block;
 import com.fitset.core.social.dto.BlockListResponse;
-import com.fitset.core.social.event.UnfollowedEvent;
 import com.fitset.core.social.repository.BlockRepository;
-import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
@@ -31,7 +28,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -50,13 +46,10 @@ class BlockServiceTest {
     BlockRepository blockRepository;
 
     @Mock
-    FollowRepository followRepository;
+    FollowRelationService followRelationService;
 
     @Mock
     UserProfileRepository userProfileRepository;
-
-    @Mock
-    ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     BlockService blockService;
@@ -144,22 +137,18 @@ class BlockServiceTest {
     class CreateBlock {
 
         @Test
-        @DisplayName("처음 차단하면 저장하고 양방향 팔로우 관계를 지워 지운 쪽만 팔로워 수를 줄이고 언팔로우 이벤트를 발행한다")
+        @DisplayName("처음 차단하면 저장하고 양방향 팔로우 해제를 요청한다")
         void savesAndDeletesFollowsOnFirstBlock() {
             // given
             given(blockRepository.existsByBlockerIdAndBlockedId(me, target)).willReturn(false);
-            given(followRepository.deleteByFollowerIdAndFolloweeId(me, target)).willReturn(1);
-            given(followRepository.deleteByFollowerIdAndFolloweeId(target, me)).willReturn(0);
 
             // when
             blockService.createBlock(me, target);
 
             // then
             verify(blockRepository).save(any(Block.class));
-            verify(userProfileRepository).addFollowerCount(target, -1);
-            verify(userProfileRepository, never()).addFollowerCount(eq(me), anyLong());
-            verify(eventPublisher).publishEvent(new UnfollowedEvent(me, target));
-            verify(eventPublisher, never()).publishEvent(new UnfollowedEvent(target, me));
+            verify(followRelationService).unfollow(me, target);
+            verify(followRelationService).unfollow(target, me);
         }
 
         @Test
@@ -173,7 +162,7 @@ class BlockServiceTest {
 
             // then
             verify(blockRepository, never()).save(any());
-            verifyNoInteractions(followRepository);
+            verifyNoInteractions(followRelationService);
         }
 
         @Test
@@ -184,7 +173,7 @@ class BlockServiceTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.BLOCK_SELF_NOT_ALLOWED);
             verify(blockRepository, never()).save(any());
-            verifyNoInteractions(followRepository);
+            verifyNoInteractions(followRelationService);
         }
 
         @Test
