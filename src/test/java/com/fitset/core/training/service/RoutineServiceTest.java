@@ -163,7 +163,8 @@ class RoutineServiceTest {
         @Test
         @DisplayName("종목 이름과 종류, 세트가 순서대로 붙는다")
         void assemblesExercisesInOrder() {
-            savedRoutine();
+            given(routineRepository.findWithExercisesByIdAndDeletedAtIsNull(routineId))
+                    .willReturn(Optional.of(RoutineFixture.chestTemplate(owner, routineId, exerciseId)));
             exercisesExist();
 
             RoutineDetailResponse response = routineService.getRoutine(owner, routineId);
@@ -189,7 +190,8 @@ class RoutineServiceTest {
         @Test
         @DisplayName("존재하지 않는 루틴이면 ROUTINE_NOT_FOUND 예외가 발생한다")
         void notFoundWhenMissing() {
-            noRoutine();
+            given(routineRepository.findWithExercisesByIdAndDeletedAtIsNull(routineId))
+                    .willReturn(Optional.empty());
 
             assertThatThrownBy(() -> routineService.getRoutine(owner, routineId))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -200,7 +202,8 @@ class RoutineServiceTest {
         @Test
         @DisplayName("소유자가 아니면 ROUTINE_FORBIDDEN 예외가 발생한다")
         void forbiddenWhenNotOwner() {
-            savedRoutine();
+            given(routineRepository.findWithExercisesByIdAndDeletedAtIsNull(routineId))
+                    .willReturn(Optional.of(RoutineFixture.chestTemplate(owner, routineId, exerciseId)));
 
             assertThatThrownBy(() -> routineService.getRoutine(UUID.randomUUID(), routineId))
                     .isInstanceOf(FitsetErrorResponseException.class)

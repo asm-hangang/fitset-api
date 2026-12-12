@@ -22,7 +22,6 @@ public record UpdateRoutineRequest(
     }
 
     public void applyTo(Routine routine) {
-        routine.reset(name, Boolean.TRUE.equals(isAiGenerated), this.exercises.size());
-        RoutineExerciseRequest.addTo(routine, exercises);
+        routine.update(name, Boolean.TRUE.equals(isAiGenerated), RoutineExerciseRequest.toSpecs(exercises));
     }
 }

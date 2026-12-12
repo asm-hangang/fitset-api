@@ -26,6 +26,7 @@ public class RoutineSet extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "routine_exercise_id", nullable = false)
+    @Getter(AccessLevel.NONE)
     private RoutineExercise routineExercise;
 
     @Column(name = "sort_order", nullable = false)

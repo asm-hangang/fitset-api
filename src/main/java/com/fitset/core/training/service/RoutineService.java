@@ -46,7 +46,9 @@ public class RoutineService {
 
     @Transactional(readOnly = true)
     public RoutineDetailResponse getRoutine(UUID loginUserId, UUID routineId) {
-        Routine routine = requireActiveRoutine(routineId);
+        Routine routine = routineRepository
+                .findWithExercisesByIdAndDeletedAtIsNull(routineId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
         routine.verifyOwner(loginUserId);
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(routine.exerciseIds());
 

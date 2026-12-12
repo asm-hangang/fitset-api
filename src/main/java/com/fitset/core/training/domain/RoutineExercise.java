@@ -14,6 +14,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -31,6 +32,7 @@ public class RoutineExercise extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "routine_id", nullable = false)
+    @Getter(AccessLevel.NONE)
     private Routine routine;
 
     @Column(name = "exercise_id", nullable = false)
@@ -43,6 +45,22 @@ public class RoutineExercise extends BaseEntity {
     @OrderBy("sortOrder asc")
     @BatchSize(size = 100)
     private final List<RoutineSet> sets = new ArrayList<>();
+
+    public record SetSpec(BigDecimal defaultWeight, int targetReps, int targetDuration) {}
+
+    public record Spec(UUID exerciseId, List<SetSpec> sets) {
+        public Spec {
+            if (sets.isEmpty()) throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+            sets = List.copyOf(sets);
+        }
+    }
+
+    RoutineExercise(Routine routine, Spec spec, int sortOrder) {
+        this(routine, spec.exerciseId(), sortOrder);
+        for (SetSpec set : spec.sets()) {
+            addSet(set.defaultWeight(), set.targetReps(), set.targetDuration());
+        }
+    }
 
     RoutineExercise(Routine routine, UUID exerciseId, int sortOrder) {
         this.routine = routine;
@@ -58,5 +76,9 @@ public class RoutineExercise extends BaseEntity {
         sets.add(set);
 
         return set;
+    }
+
+    public List<RoutineSet> getSets() {
+        return Collections.unmodifiableList(sets);
     }
 }

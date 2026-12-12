@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.core.training.domain.Routine;
 import com.fitset.fixture.training.RoutineFixture;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +17,22 @@ import org.springframework.data.domain.PageRequest;
 class RoutineRepositoryTest extends RepositoryTestSupport {
 
     private final UUID me = UUID.randomUUID();
+
+    @Test
+    @DisplayName("루틴 20건의 종목과 세트를 세 번의 쿼리로 읽는다")
+    void batchesRoutinePage() {
+        UUID exerciseId = saveBenchPress().getId();
+        for (int i = 0; i < 20; i++) {
+            Routine routine = RoutineFixture.routine(me, "루틴 " + i);
+            routine.addExercise(exerciseId).addSet(BigDecimal.TEN, 10, 0);
+            routineRepository.save(routine);
+        }
+        assertQueryCount(3, () -> assertThat(routineRepository
+                        .findActivePage(me, PageRequest.of(0, 20))
+                        .getContent())
+                .hasSize(20)
+                .allSatisfy(routine -> assertThat(routine.setCount()).isPositive()));
+    }
 
     @Nested
     @DisplayName("지우지 않은 루틴을 조회할 때")

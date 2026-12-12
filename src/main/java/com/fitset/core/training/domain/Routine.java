@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -65,6 +66,11 @@ public class Routine extends BaseEntity {
         this.aiGenerated = aiGenerated;
     }
 
+    public Routine(UUID userId, UUID clientId, String name, boolean aiGenerated, List<RoutineExercise.Spec> exercises) {
+        this(userId, clientId, name, aiGenerated);
+        replaceExercises(exercises);
+    }
+
     private static void verifyName(String name) {
         if (name.length() > MAX_NAME_LENGTH) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
@@ -87,13 +93,24 @@ public class Routine extends BaseEntity {
         this.deletedAt = Instant.now();
     }
 
-    public void reset(String name, boolean aiGenerated, int exerciseCount) {
-        if (exerciseCount > MAX_EXERCISES) throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+    public void update(String name, boolean aiGenerated, List<RoutineExercise.Spec> replacements) {
         verifyName(name);
+        replaceExercises(replacements);
         this.name = name;
         this.aiGenerated = aiGenerated;
-        exercises.clear();
         markUpdated();
+    }
+
+    private void replaceExercises(List<RoutineExercise.Spec> replacements) {
+        if (replacements.isEmpty() || replacements.size() > MAX_EXERCISES) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        List<RoutineExercise> updated = new ArrayList<>();
+        for (RoutineExercise.Spec spec : replacements) {
+            updated.add(new RoutineExercise(this, spec, updated.size()));
+        }
+        exercises.clear();
+        exercises.addAll(updated);
     }
 
     public RoutineExercise addExercise(UUID exerciseId) {
@@ -114,5 +131,9 @@ public class Routine extends BaseEntity {
         return exercises.stream()
                 .mapToInt(exercise -> exercise.getSets().size())
                 .sum();
+    }
+
+    public List<RoutineExercise> getExercises() {
+        return Collections.unmodifiableList(exercises);
     }
 }

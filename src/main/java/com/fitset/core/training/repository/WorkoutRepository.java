@@ -14,10 +14,13 @@ import org.springframework.data.repository.query.Param;
 
 public interface WorkoutRepository extends JpaRepository<Workout, UUID> {
 
+    @Query("select distinct w from Workout w left join fetch w.exercises where w.id = :id and w.deletedAt is null")
+    Optional<Workout> findWithExercisesByIdAndDeletedAtIsNull(@Param("id") UUID id);
+
     Optional<Workout> findByIdAndDeletedAtIsNull(UUID id);
 
     @Query("select distinct w from Workout w left join fetch w.exercises where w.id in :ids")
-    List<Workout> findAllByIdIn(@Param("ids") Collection<UUID> ids);
+    List<Workout> findAllWithExercisesByIdIn(@Param("ids") Collection<UUID> ids);
 
     Optional<Workout> findByUserIdAndClientId(UUID userId, UUID clientId);
 

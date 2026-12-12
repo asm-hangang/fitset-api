@@ -1,5 +1,7 @@
 package com.fitset.core.support;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.fitset.core.app.repository.AppConfigRepository;
 import com.fitset.core.auth.repository.UserConsentRepository;
 import com.fitset.core.auth.repository.UserRepository;
@@ -116,6 +118,23 @@ public abstract class RepositoryTestSupport {
         @Bean
         JPAQueryFactory jpaQueryFactory(EntityManager entityManager) {
             return new JPAQueryFactory(entityManager);
+        }
+    }
+
+    protected void assertQueryCount(long expected, Runnable query) {
+        em.flush();
+        em.clear();
+        var stats = em.getEntityManagerFactory()
+                .unwrap(org.hibernate.SessionFactory.class)
+                .getStatistics();
+        boolean previous = stats.isStatisticsEnabled();
+        try {
+            stats.setStatisticsEnabled(true);
+            long before = stats.getPrepareStatementCount();
+            query.run();
+            assertThat(stats.getPrepareStatementCount() - before).isEqualTo(expected);
+        } finally {
+            stats.setStatisticsEnabled(previous);
         }
     }
 

@@ -73,19 +73,14 @@ public class WorkoutService {
 
     @Transactional(readOnly = true)
     public Workout getWorkoutById(UUID workoutId) {
-        Workout workout = requireActiveWorkout(workoutId);
-        workout.setCount();
-        workout.heartRate();
-
-        return workout;
+        return workoutRepository
+                .findWithExercisesByIdAndDeletedAtIsNull(workoutId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
     }
 
     @Transactional(readOnly = true)
     public List<Workout> getWorkoutsByIds(Collection<UUID> workoutIds) {
-        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
-        workouts.forEach(Workout::setCount);
-
-        return workouts;
+        return workoutRepository.findAllWithExercisesByIdIn(workoutIds);
     }
 
     @Transactional(readOnly = true)

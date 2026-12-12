@@ -23,9 +23,7 @@ public record CreateRoutineRequest(
     }
 
     public Routine toRoutine(UUID userId) {
-        Routine routine = new Routine(userId, clientId, name, Boolean.TRUE.equals(isAiGenerated));
-        RoutineExerciseRequest.addTo(routine, exercises);
-
-        return routine;
+        return new Routine(
+                userId, clientId, name, Boolean.TRUE.equals(isAiGenerated), RoutineExerciseRequest.toSpecs(exercises));
     }
 }

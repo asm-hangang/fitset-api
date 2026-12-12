@@ -50,7 +50,7 @@ public class AdminContentService {
     public FeedListResponse getFeeds(@Nullable UUID userId, PageQuery pageQuery) {
         Slice<Feed> feeds = feedRepository.findLatestPage(userId, pageQuery.toPageRequest());
         Feeds latestFeeds = new Feeds(feeds.getContent());
-        List<Workout> workouts = workoutRepository.findAllByIdIn(latestFeeds.workoutIds());
+        List<Workout> workouts = workoutRepository.findAllWithExercisesByIdIn(latestFeeds.workoutIds());
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(latestFeeds.authorIds());
         List<UUID> feedIds = latestFeeds.ids();
         FeedCounts likeCounts = new FeedCounts(feedLikeRepository.countAllByFeedIdIn(feedIds));
