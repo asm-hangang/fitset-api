@@ -150,7 +150,7 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
                                                 .description("세트 수"),
                                         fieldWithPath("items[].lastPerformedAt")
                                                 .type(STRING)
-                                                .description("이 루틴으로 마지막 운동한 시각. 없으면 null")
+                                                .description("본인이 이 루틴으로 마지막 운동한 시각. 없으면 null")
                                                 .optional(),
                                         fieldWithPath("items[].updatedAt")
                                                 .type(STRING)

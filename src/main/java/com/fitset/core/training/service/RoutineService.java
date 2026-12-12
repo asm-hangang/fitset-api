@@ -38,7 +38,8 @@ public class RoutineService {
     public RoutineListResponse getRoutines(UUID loginUserId, @Nullable Instant updatedSince, PageQuery pageQuery) {
         Slice<Routine> routines = findRoutinePage(loginUserId, updatedSince, pageQuery);
         Routines listed = new Routines(routines.getContent());
-        List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(listed.ids());
+        List<RoutineLastPerformed> lastPerformed =
+                workoutRepository.findLastPerformedByUserAndRoutines(loginUserId, listed.ids());
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(listed.exerciseIds());
 
         return RoutineListResponse.of(routines, lastPerformed, exercises);

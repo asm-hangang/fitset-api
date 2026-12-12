@@ -35,9 +35,10 @@ public interface WorkoutRepository extends JpaRepository<Workout, UUID> {
             """
             select new com.fitset.core.training.domain.RoutineLastPerformed(w.routineId, max(w.startedAt))
             from Workout w
-            where w.routineId in :routineIds and w.deletedAt is null
+            where w.userId = :userId and w.routineId in :routineIds and w.deletedAt is null
             group by w.routineId""")
-    List<RoutineLastPerformed> findLastPerformedByRoutineIdIn(@Param("routineIds") Collection<UUID> routineIds);
+    List<RoutineLastPerformed> findLastPerformedByUserAndRoutines(
+            @Param("userId") UUID userId, @Param("routineIds") Collection<UUID> routineIds);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Workout w set w.routineId = null, w.updatedAt = :now where w.routineId = :routineId")

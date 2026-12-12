@@ -113,7 +113,7 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
     class FindByRoutine {
 
         @Test
-        @DisplayName("고른 루틴만 지운 기록을 빼고 센다")
+        @DisplayName("선택한 루틴에서 본인이 지우지 않은 마지막 운동만 센다")
         void countsSelectedRoutinesExcludingDeleted() {
             UUID routine = UUID.randomUUID();
             UUID unselected = UUID.randomUUID();
@@ -123,9 +123,10 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
                     .findByIdAndDeletedAtIsNull(routineWorkoutOf(me, routine, "2026-07-07T09:00:00Z"))
                     .orElseThrow()
                     .deleteBy(me);
+            routineWorkoutOf(other, routine, "2026-07-09T09:00:00Z");
             routineWorkoutOf(me, unselected, "2026-07-08T09:00:00Z");
 
-            assertThat(workoutRepository.findLastPerformedByRoutineIdIn(List.of(routine)))
+            assertThat(workoutRepository.findLastPerformedByUserAndRoutines(me, List.of(routine)))
                     .containsExactly(new RoutineLastPerformed(routine, Instant.parse("2026-07-05T09:00:00Z")));
         }
 
