@@ -27,6 +27,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -39,6 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @DisplayName("홈 피드 타임라인·카드 캐시 (실제 커밋)")
+@Tag("integration")
 class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
 
     @Autowired

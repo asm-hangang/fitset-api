@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.redis.test.autoconfigure.DataRedisTest;
@@ -17,6 +18,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 @DataRedisTest
 @Import({RedisTestContainerConfig.class, RedisNicknameReservationStore.class})
 @DisplayName("닉네임 선점 저장소")
+@Tag("integration")
 class RedisNicknameReservationStoreTest {
 
     @Autowired

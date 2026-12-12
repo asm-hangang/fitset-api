@@ -16,6 +16,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.redis.test.autoconfigure.DataRedisTest;
@@ -26,6 +27,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 @DataRedisTest
 @Import({RedisTestContainerConfig.class, RedisRankingBoardCache.class})
 @DisplayName("랭킹 보드 캐시")
+@Tag("integration")
 class RedisRankingBoardCacheTest {
 
     private static final RankingBoard BOARD = RankingBoard.WORKOUT_VOLUME;

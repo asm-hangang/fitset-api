@@ -167,19 +167,7 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
-    @DisplayName("프로필을 생성하면 201과 만들어진 식별자만 응답한다")
-    void createProfile() throws Exception {
-        mockMvc.perform(post("/api/v1/users/me/profile")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(profileBody()))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.profileId").exists())
-                .andExpect(jsonPath("$.nickname").doesNotExist());
-    }
-
-    @Test
-    @DisplayName("만든 프로필은 조회로 다시 읽힌다")
+    @DisplayName("프로필을 만들면 식별자만 반환하고 조회하면 저장한 값이 보인다")
     void readCreatedProfile() throws Exception {
         // given
         UUID userId = UUID.randomUUID();
@@ -187,7 +175,9 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(profileBody()))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.profileId").exists())
+                .andExpect(jsonPath("$.nickname").doesNotExist());
 
         // when & then
         mockMvc.perform(get("/api/v1/users/me/profile").header(HttpHeaders.AUTHORIZATION, bearer(userId)))

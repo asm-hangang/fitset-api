@@ -1,8 +1,30 @@
 # FitSet 테스트 코드 컨벤션
 
 > 스택: JUnit 5 · AssertJ · Mockito · Spring Boot Test (`spring-boot-starter-test`)
-> 테스트는 **단위 테스트**와 **인수 테스트** 두 종류로 검증한다. 로직은 빠른 단위 테스트로 두껍게, 흐름은 인수 테스트로 얇게 검증한다.
-> 여기에 API 문서를 만드는 **문서 테스트**(§6)를 따로 둔다 — 검증이 아니라 스펙 생성이 목적이다.
+도메인 규칙은 단위 테스트로, 저장소 쿼리와 외부 자원 연동은 통합 테스트로 검증한다. 인수 테스트는 인증과 요청 검증이 연결되는 지점, 여러 API를 거치는 사용자 흐름에 집중한다.
+
+## 테스트 실행
+
+저장소 루트에서 실행한다. 통합·인수·전체 테스트는 Docker가 필요하다.
+
+| 명령 | 대상 | 분류 기준 |
+|---|---|---|
+| `./gradlew unitTest` | 도메인, 서비스, DTO | 아래 네 태그가 없는 테스트 |
+| `./gradlew integrationTest` | JPA, Redis, 설정, 이벤트, 동시성 | `integration` |
+| `./gradlew acceptanceTest` | MockMvc로 검증하는 사용자 시나리오 | `acceptance` 중 `integration` 제외 |
+| `./gradlew documentTest` | 앱·관리자 MVC 문서와 스니펫 | `document` |
+| `./gradlew architectureTest` | ArchUnit 규칙 | `architecture` |
+| `./gradlew test` | 전체 회귀 검사와 JaCoCo | 태그 필터 없음 |
+
+기능을 개발할 때는 `./gradlew unitTest --tests '*WorkoutTest*'`처럼 범위를 좁힌다. 결과는 `build/reports/tests/<태스크>/index.html`에서 확인한다. PR에서는 `./gradlew spotlessCheck test bootJar`로 전체 검증과 문서 패키징을 확인한다. CI는 회원 탈퇴 시나리오를 실제 스키마로 한 번 더 실행한다.
+
+### 새 테스트를 추가할 때
+
+1. 같은 규칙을 검증하는 테스트가 있는지 찾는다. 요청과 준비 데이터가 같고 응답 필드만 다르면 한 시나리오로 합친다. 하위 계층으로 옮길 때는 기존 검증을 먼저 재현하고, HTTP 바인딩과 권한 검증은 인수 테스트에 남긴다.
+2. `RepositoryTestSupport`, `AcceptanceTestSupport`, `ApiDocumentTestSupport`의 태그는 상속된다. Redis 슬라이스나 설정 컨텍스트처럼 기반 클래스가 없는 통합 테스트에는 `@Tag("integration")`을 붙인다. 인수 기반을 재사용하는 통합 테스트에도 이 태그를 붙인다. 혼합 클래스는 해당 `@Nested`에만 태그를 붙인다.
+3. 독립된 기능이 늘면 `WorkoutSyncAcceptanceTest`, `WorkoutIdempotencyAcceptanceTest`처럼 분리한다. 같은 도메인의 여러 테스트에서 쓰는 요청 헬퍼만 패키지 안의 지원 클래스에 공유한다.
+4. 시각을 입력받는 규칙에는 고정된 시각을 사용한다. 경계 직전과 정각을 모두 검증한다. 랭킹은 `Clock`으로 집계 시각과 운동 시작을 맞춘다. Redis의 절대 만료 시각을 고려해 통합 테스트에서는 최근 시각을 기준으로 고정한다.
+5. 실제 커밋이 필요한 테스트는 자신이 만든 DB 행과 Redis 키를 정리한다. 단독 실행과 전체 실행에서 같은 결과가 나오는지 확인한다.
 
 ## 1. 단위 테스트 (Unit)
 
@@ -168,7 +190,7 @@ class ExerciseAcceptanceTest extends AcceptanceTestSupport {
 - 클래스명: 단위·리포지토리 슬라이스 `{대상}Test`, 인수 `{기능}AcceptanceTest`(기능 시나리오가 아닌 컨텍스트 테스트는 `{대상}IntegrationTest`), 문서 `{대상}ApiDocumentTest`.
 - **패키지는 프로덕션을 그대로 미러링한다.** 테스트는 대상 클래스와 같은 패키지에 둔다 — `unit`·`integration` 으로 먼저 가르지 않는다. 종류는 클래스 이름(`XxxTest`·`XxxIntegrationTest`)이 이미 말한다.
   - 대상 클래스가 있는 도메인의 계층 패키지에 둔다 — 엔티티는 `com.fitset.core.<도메인>.domain`, 서비스는 `.service`, 리포지토리는 `.repository`, 요청 record 는 `.dto`, 컨트롤러(인수·문서) 테스트는 `.controller`(`core.training.controller.WorkoutAcceptanceTest`). 관리자는 같은 모양으로 `com.fitset.admin.<도메인>.*`, 설정·인증·외부 연동 테스트는 `com.fitset.global.*`. 기능 이름으로 짓는 인수 테스트(`NicknameAvailabilityAcceptanceTest`)는 그 API 의 컨트롤러가 있는 도메인에 둔다
-  - 앱과 관리자는 각자 `AcceptanceTestSupport`·`ApiDocumentTestSupport` 를 갖는다(`com.fitset.core.support`·`com.fitset.admin.support`, 리포지토리 슬라이스의 `RepositoryTestSupport` 는 `core.support`). 같은 애플리케이션(`FitsetApplication`)을 띄우지만 문서 테스트가 목으로 바꾸는 서비스가 다르다
+  - 앱과 관리자는 각각 `core.support`와 `admin.support`의 `AcceptanceTestSupport`를 사용한다. 문서는 `global.support.ApiDocumentTestSupport`에서 하나의 `@WebMvcTest` 컨텍스트와 JWT 설정을 공유한다.
 - 앱 API 로 쓰고 관리자 API 로 읽는 식으로 두 진입점을 넘나드는 테스트는 만들지 않는다. 읽는 쪽 테스트가 리포지토리로 상태를 직접 심는다(`appConfigRepository.save(AppConfigFixture.config(...))`)
   - 픽스처: 도메인마다 `com.fitset.fixture.<도메인>` 한 곳 (§5)
 - **클래스·메서드 이름은 영어, 사람이 읽는 설명은 `@DisplayName` 으로 한글.** 테스트 결과(IDE·Gradle 리포트)가 한글 문장으로 읽히도록 쓴다. 식별자에 한글·`_` 를 쓰지 않는다. 준비 헬퍼(`savedRoutine()`·`noRoutine()`·`exercisesExist()`)도 영어다.
@@ -252,7 +274,9 @@ followRepository.save(new Follow(ownerId, friendId));
 src/test/java/com/fitset
 ├── core/support/
 │   ├── AcceptanceTestSupport.java                   // @SpringBootTest 셋업·MockMvc·bearer·시드용 리포지토리·saveBenchPress
-│   └── ApiDocumentTestSupport.java                  // 문서 테스트 셋업 — 앱 서비스 전부 @MockitoBean
+│   └── RepositoryTestSupport.java                   // JPA 슬라이스
+├── global/support/
+│   └── ApiDocumentTestSupport.java                  // 앱·관리자 공통 MVC 문서 테스트
 ├── core/training/
 │   ├── controller/
 │   │   ├── WorkoutAcceptanceTest.java               // 인수 — 컨트롤러와 같은 패키지, @Nested 없이 평평하게

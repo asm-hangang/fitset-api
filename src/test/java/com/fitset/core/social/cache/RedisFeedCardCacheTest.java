@@ -18,6 +18,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -31,6 +32,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @Import({RedisTestContainerConfig.class, RedisFeedCardCache.class})
 @ImportAutoConfiguration(JacksonAutoConfiguration.class)
 @DisplayName("피드 카드 캐시 캐시")
+@Tag("integration")
 class RedisFeedCardCacheTest {
 
     @Autowired

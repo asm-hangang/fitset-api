@@ -17,7 +17,7 @@ import com.fitset.core.exercise.dto.EquipmentListResponse;
 import com.fitset.core.exercise.dto.ExerciseDetailResponse;
 import com.fitset.core.exercise.dto.ExerciseListResponse;
 import com.fitset.core.exercise.dto.MuscleListResponse;
-import com.fitset.core.support.ApiDocumentTestSupport;
+import com.fitset.global.support.ApiDocumentTestSupport;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

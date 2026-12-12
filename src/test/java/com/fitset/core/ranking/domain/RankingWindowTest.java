@@ -18,6 +18,17 @@ class RankingWindowTest {
     class Of {
 
         @Test
+        @DisplayName("KST 월요일이자 새해 첫날 자정에 주간과 월간이 동시에 바뀐다")
+        void rollsOverBothPeriodsAtNewYear() {
+            Instant midnight = Instant.parse("2023-12-31T15:00:00Z");
+            for (RankingPeriod period : new RankingPeriod[] {RankingPeriod.WEEKLY, RankingPeriod.MONTHLY}) {
+                assertThat(RankingWindow.of(period, midnight.minusNanos(1)).endExclusive())
+                        .isEqualTo(midnight);
+                assertThat(RankingWindow.of(period, midnight).startInclusive()).isEqualTo(midnight);
+            }
+        }
+
+        @Test
         @DisplayName("주간은 이번 주 월요일부터 다음 주 월요일 직전까지다")
         void weeklyFromMondayToNextMonday() {
             RankingWindow window = RankingWindow.of(RankingPeriod.WEEKLY, NOW);

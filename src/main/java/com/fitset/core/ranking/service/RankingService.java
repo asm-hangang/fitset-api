@@ -21,7 +21,7 @@ import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +33,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class RankingService {
 
+    private final Clock clock;
     private final WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
     private final WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
     private final RedisRankingBoardCache redisRankingBoardCache;
@@ -41,7 +42,7 @@ public class RankingService {
 
     public WorkoutVolumeRankingResponse getWorkoutVolumeRanking(
             UUID loginUserId, RankingPeriod period, RankingScope scope, PageQuery pageQuery) {
-        RankingWindow window = RankingWindow.of(period, Instant.now());
+        RankingWindow window = RankingWindow.of(period, clock.instant());
         RankingAudience audience = audienceOf(scope, loginUserId);
         Slice<UserVolume> volumes = readVolumePage(window, audience, pageQuery);
         List<UUID> userIds =
@@ -53,7 +54,7 @@ public class RankingService {
 
     public MyWorkoutVolumeRankResponse getMyWorkoutVolumeRank(
             UUID loginUserId, RankingPeriod period, RankingScope scope) {
-        RankingWindow window = RankingWindow.of(period, Instant.now());
+        RankingWindow window = RankingWindow.of(period, clock.instant());
         RankingAudience audience = audienceOf(scope, loginUserId);
         RankingStanding standing = readVolumeStanding(loginUserId, window, audience);
 
@@ -62,7 +63,7 @@ public class RankingService {
 
     public WorkoutDurationRankingResponse getWorkoutDurationRanking(
             UUID loginUserId, RankingPeriod period, RankingScope scope, PageQuery pageQuery) {
-        RankingWindow window = RankingWindow.of(period, Instant.now());
+        RankingWindow window = RankingWindow.of(period, clock.instant());
         RankingAudience audience = audienceOf(scope, loginUserId);
         Slice<UserDuration> durations = readDurationPage(window, audience, pageQuery);
         List<UUID> userIds =
@@ -74,7 +75,7 @@ public class RankingService {
 
     public MyWorkoutDurationRankResponse getMyWorkoutDurationRank(
             UUID loginUserId, RankingPeriod period, RankingScope scope) {
-        RankingWindow window = RankingWindow.of(period, Instant.now());
+        RankingWindow window = RankingWindow.of(period, clock.instant());
         RankingAudience audience = audienceOf(scope, loginUserId);
         RankingStanding standing = readDurationStanding(loginUserId, window, audience);
 
@@ -82,13 +83,13 @@ public class RankingService {
     }
 
     public void updateBoards(UUID userId) {
-        for (RankingWindow window : RankingWindow.allOf(Instant.now())) {
+        for (RankingWindow window : RankingWindow.allOf(clock.instant())) {
             updateBoard(userId, window);
         }
     }
 
     public void rebuildBoards() {
-        for (RankingWindow window : RankingWindow.allOf(Instant.now())) {
+        for (RankingWindow window : RankingWindow.allOf(clock.instant())) {
             rebuildBoard(window);
         }
     }

@@ -7,13 +7,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.admin.support.AcceptanceTestSupport;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.report.domain.ReportTargetType;
+import com.fitset.core.training.domain.Workout;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.fixture.report.ReportFixture;
-import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.fixture.user.UserFixture;
+import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,11 +30,10 @@ class AdminDashboardAcceptanceTest extends AcceptanceTestSupport {
         UUID reporter = userRepository.save(UserFixture.userEntity()).getId();
         Exercise bench = saveBenchPress();
         saveBenchFeed(author, bench);
-        Instant todayStart = LocalDate.now(ZoneId.of("Asia/Seoul"))
-                .atStartOfDay(ZoneId.of("Asia/Seoul"))
-                .toInstant();
-        workoutRepository.save(
-                WorkoutFixture.benchWorkoutEntity(reporter, null, bench.getId(), todayStart, Instant.now()));
+        Instant now = Instant.now();
+        Workout today = new Workout(reporter, UUID.randomUUID(), null, now, now, 0);
+        today.addExercise(bench.getId()).addSet(bench.getExerciseType(), BigDecimal.TEN, 5, null, 0);
+        workoutRepository.save(today);
         reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author));
 
         // when & then

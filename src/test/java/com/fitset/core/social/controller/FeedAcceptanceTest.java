@@ -1,199 +1,26 @@
 package com.fitset.core.social.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedLike;
-import com.fitset.core.social.domain.FeedVisibility;
-import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.social.FeedFixture;
-import com.fitset.fixture.user.BodyWeightHistoryFixture;
 import com.fitset.fixture.user.UserProfileFixture;
-import com.jayway.jsonpath.JsonPath;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 
 @DisplayName("피드 관련 기능")
-class FeedAcceptanceTest extends AcceptanceTestSupport {
-
-    private void seedReactionCounts(UUID feedId) {
-        List<UUID> ids = List.of(feedId);
-        FeedCounts likes = new FeedCounts(feedLikeRepository.countAllByFeedIdIn(ids));
-        FeedCounts comments = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(ids));
-        feedRepository.updateReactionCounts(feedId, likes.countOf(feedId), comments.countOf(feedId));
-    }
-
-    private UUID workoutIdOf(UUID feedId) {
-        return em.find(Feed.class, feedId).getWorkoutId();
-    }
-
-    private static final String COMMENT_BODY = """
-            { "content": "축하해요!" }""";
-
-    @Test
-    @DisplayName("피드 목록의 workoutId 로 기록과 피드를 함께 받는다")
-    void getWorkoutWithFeed() throws Exception {
-        // given
-        UUID userId = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(userId, "헬창러"));
-        UUID feedId = saveBenchFeed(userId);
-        String workoutId = JsonPath.read(
-                mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                        .andExpect(jsonPath("$.items[0].id").value(feedId.toString()))
-                        .andReturn()
-                        .getResponse()
-                        .getContentAsString(StandardCharsets.UTF_8),
-                "$.items[0].workoutId");
-
-        // when & then
-        mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.startedAt").value("2026-07-03T09:00:00Z"))
-                .andExpect(jsonPath("$.activeDuration").value(3600))
-                .andExpect(jsonPath("$.exercises.length()").value(1))
-                .andExpect(jsonPath("$.exercises[0].sets.length()").value(2))
-                .andExpect(jsonPath("$.exercises[0].sets[0].weight").value(60.0))
-                .andExpect(jsonPath("$.feed.id").value(feedId.toString()))
-                .andExpect(jsonPath("$.feed.author.nickname").value("헬창러"))
-                .andExpect(jsonPath("$.feed.title").value(FeedFixture.BENCH_FEED_TITLE))
-                .andExpect(jsonPath("$.feed.primaryMuscles.length()").value(1))
-                .andExpect(jsonPath("$.feed.primaryMuscles[0].name").value("가슴"))
-                .andExpect(jsonPath("$.feed.primaryMuscles[0].muscleId").exists())
-                .andExpect(jsonPath("$.feed.secondaryMuscles[0].name").value("삼두"))
-                .andExpect(jsonPath("$.feed.likeCount").value(0))
-                .andExpect(jsonPath("$.feed.likedByMe").value(false))
-                .andExpect(jsonPath("$.feed.comments.length()").value(0));
-    }
-
-    @Test
-    @DisplayName("v2 기록 상세의 feedId 로 피드 글과 댓글을 따로 받는다")
-    void getPostFromWorkoutFeedAndComments() throws Exception {
-        // given
-        UUID author = UUID.randomUUID();
-        UUID commenter = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(author, "헬창러"));
-        userProfileRepository.save(UserProfileFixture.profile(commenter, "득근왕"));
-        UUID feedId = saveBenchFeed(author);
-        feedCommentRepository.save(new FeedComment(feedId, commenter, FeedFixture.COMMENT_CONTENT));
-
-        // when & then
-        mockMvc.perform(get("/api/v2/workouts/{workoutId}", workoutIdOf(feedId))
-                        .header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.exercises[0].sets.length()").value(2))
-                .andExpect(jsonPath("$.feedId").value(feedId.toString()))
-                .andExpect(jsonPath("$.feed").doesNotExist());
-        mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId).header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(feedId.toString()))
-                .andExpect(jsonPath("$.workoutId").value(workoutIdOf(feedId).toString()))
-                .andExpect(jsonPath("$.author.nickname").value("헬창러"))
-                .andExpect(jsonPath("$.title").value(FeedFixture.BENCH_FEED_TITLE))
-                .andExpect(jsonPath("$.primaryMuscles[0].name").value("가슴"))
-                .andExpect(jsonPath("$.likedByMe").value(false));
-        mockMvc.perform(get("/api/v1/feeds/{feedId}/comments", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].author.nickname").value("득근왕"))
-                .andExpect(jsonPath("$.items[0].content").value(FeedFixture.COMMENT_CONTENT));
-    }
-
-    @Test
-    @DisplayName("다른 사람의 공개 피드면 칼로리와 최고 기록을 작성자 기준으로 본다")
-    void getWorkoutOfOtherUserUsesAuthorStats() throws Exception {
-        // given
-        UUID author = UUID.randomUUID();
-        UUID viewer = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(author));
-        userProfileRepository.save(UserProfileFixture.profile(viewer));
-        bodyWeightHistoryRepository.save(
-                BodyWeightHistoryFixture.bodyWeightHistory(author, "70.0", "2026-07-01T00:00:00Z"));
-        UUID feedId = saveBenchFeed(author);
-
-        // when & then
-        mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutIdOf(feedId))
-                        .header(HttpHeaders.AUTHORIZATION, bearer(viewer)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.calories").value(245))
-                .andExpect(jsonPath("$.exercises[0].sets[0].personalRecord").value(true))
-                .andExpect(jsonPath("$.feed.likedByMe").value(false));
-    }
-
-    @Test
-    @DisplayName("기록을 수정하면 피드에도 반영된다")
-    void updateWorkoutReflectsFeed() throws Exception {
-        // given
-        UUID userId = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(userId));
-        Exercise bench = saveBenchPress();
-        UUID feedId = saveBenchFeed(userId, bench);
-
-        // when
-        mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutIdOf(feedId))
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(
-                                """
-                                {
-                                  "startedAt": "2026-07-03T09:00:00Z",
-                                  "endedAt": "2026-07-03T10:05:00Z",
-                                  "activeDuration": 1800,
-                                  "exercises": [
-                                    { "exerciseId": "%s", "sets": [ { "weight": 80, "reps": 5 } ] }
-                                  ]
-                                }"""
-                                        .formatted(bench.getId())))
-                .andExpect(status().isNoContent());
-
-        // then
-        mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].activeDuration").value(1800))
-                .andExpect(jsonPath("$.items[0].setCount").value(1))
-                .andExpect(jsonPath("$.items[0].totalVolume").value(400.0))
-                .andExpect(jsonPath("$.items[0].maxWeight").value(80.0));
-    }
-
-    @Test
-    @DisplayName("기록을 지우면 피드도 사라진다")
-    void deleteWorkoutRemovesFeed() throws Exception {
-        // given
-        UUID userId = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(userId));
-        UUID feedId = saveBenchFeed(userId);
-        UUID workoutId = workoutIdOf(feedId);
-
-        // when
-        mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                .andExpect(status().isNoContent());
-
-        // then
-        mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                .andExpect(jsonPath("$.items.length()").value(0));
-        mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("WORKOUT_NOT_FOUND"));
-    }
-
+class FeedAcceptanceTest extends FeedAcceptanceSupport {
     @Test
     @DisplayName("피드 목록은 내 피드와 팔로우한 사용자의 피드를 최신순으로 작성자·좋아요·댓글 수와 함께 준다")
     void getFeeds() throws Exception {
@@ -402,144 +229,10 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(jsonPath("$.hasNext").value(false));
     }
 
-    @Test
-    @DisplayName("팔로우하지 않은 사용자의 피드는 목록에 없다")
-    void getFeedsExcludesNotFollowed() throws Exception {
-        // given
-        UUID me = UUID.randomUUID();
-        UUID stranger = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(me));
-        userProfileRepository.save(UserProfileFixture.profile(stranger));
-        saveBenchFeed(stranger);
-
-        // when & then
-        mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(0));
-    }
-
-    @Test
-    @DisplayName("팔로우한 사용자의 나만 보기는 빠지고 내 나만 보기는 보인다")
-    void getFeedsShowsOnlyMyPrivate() throws Exception {
-        // given
-        UUID me = UUID.randomUUID();
-        UUID friend = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(me));
-        userProfileRepository.save(UserProfileFixture.profile(friend));
-        saveFollow(me, friend);
-        Exercise bench = saveBenchPress();
-        saveBenchFeed(friend, bench, FeedVisibility.PRIVATE, false);
-        UUID friendPublic = saveBenchFeed(friend, bench, FeedVisibility.PUBLIC, false);
-        UUID myPrivate = saveBenchFeed(me, bench, FeedVisibility.PRIVATE, false);
-
-        // when & then
-        mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(2))
-                .andExpect(jsonPath("$.items[0].id").value(myPrivate.toString()))
-                .andExpect(jsonPath("$.items[1].id").value(friendPublic.toString()));
-    }
-
-    @Test
-    @DisplayName("기록을 저장할 때 고른 공개 범위와 무게 숨기기가 그대로 읽힌다")
-    void getWorkoutKeepsVisibilityAndHideWeight() throws Exception {
-        // given
-        UUID me = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(me));
-        Exercise bench = saveBenchPress();
-        UUID feedId = saveBenchFeed(me, bench, FeedVisibility.PRIVATE, true);
-
-        // when & then
-        mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutIdOf(feedId))
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.feed.visibility").value("PRIVATE"))
-                .andExpect(jsonPath("$.feed.hideWeight").value(true))
-                .andExpect(jsonPath("$.feed.hideHeartRate").value(true))
-                .andExpect(jsonPath("$.exercises[0].sets[0].weight").value(60.0));
-    }
-
-    @Test
-    @DisplayName("무게를 숨긴 피드는 작성자가 아니면 중량이 null 이다")
-    void hideWeightHidesFromOthers() throws Exception {
-        // given
-        UUID me = UUID.randomUUID();
-        UUID friend = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(me));
-        userProfileRepository.save(UserProfileFixture.profile(friend));
-        saveFollow(me, friend);
-        Exercise bench = saveBenchPress();
-        UUID feedId = saveBenchFeed(friend, bench, FeedVisibility.PUBLIC, true);
-
-        // when & then
-        mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                .andExpect(jsonPath("$.items[0].hideWeight").value(true))
-                .andExpect(jsonPath("$.items[0].totalVolume").value(nullValue()))
-                .andExpect(jsonPath("$.items[0].maxWeight").value(nullValue()))
-                .andExpect(jsonPath("$.items[0].exerciseCount").value(1))
-                .andExpect(jsonPath("$.items[0].setCount").value(2));
-        mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutIdOf(feedId))
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.exercises[0].sets[0].weight").value(nullValue()))
-                .andExpect(jsonPath("$.exercises[0].sets[0].oneRepMax").value(nullValue()))
-                .andExpect(jsonPath("$.exercises[0].sets[0].reps").value(10));
-        mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutIdOf(feedId))
-                        .header(HttpHeaders.AUTHORIZATION, bearer(friend)))
-                .andExpect(jsonPath("$.exercises[0].sets[0].weight").value(60.0));
-    }
-
-    @Test
-    @DisplayName("비공개 피드는 작성자가 아니면 상세·댓글·좋아요가 403 FEED_FORBIDDEN 을 응답한다")
-    void privateFeedForbiddenForOthers() throws Exception {
-        // given
-        UUID me = UUID.randomUUID();
-        UUID author = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(me));
-        userProfileRepository.save(UserProfileFixture.profile(author));
-        saveFollow(me, author);
-        Exercise bench = saveBenchPress();
-        UUID feedId = saveBenchFeed(author, bench, FeedVisibility.PRIVATE, false);
-
-        // when & then
-        mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutIdOf(feedId))
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
-        mockMvc.perform(post("/api/v1/feeds/{feedId}/comments", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(COMMENT_BODY))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
-        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId).header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
-    }
-
-    @Test
-    @DisplayName("사용자 피드의 비공개는 작성자 본인에게만 보인다")
-    void getUserFeedsShowsPrivateOnlyToAuthor() throws Exception {
-        // given
-        UUID author = UUID.randomUUID();
-        UUID follower = UUID.randomUUID();
-        UUID stranger = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(author));
-        userProfileRepository.save(UserProfileFixture.profile(follower));
-        userProfileRepository.save(UserProfileFixture.profile(stranger));
-        saveFollow(follower, author);
-        Exercise bench = saveBenchPress();
-        saveBenchFeed(author, bench, FeedVisibility.PUBLIC, false);
-        saveBenchFeed(author, bench, FeedVisibility.PRIVATE, false);
-
-        // when & then
-        mockMvc.perform(get("/api/v1/users/{userId}/feeds", author).header(HttpHeaders.AUTHORIZATION, bearer(author)))
-                .andExpect(jsonPath("$.items.length()").value(2));
-        mockMvc.perform(get("/api/v1/users/{userId}/feeds", author).header(HttpHeaders.AUTHORIZATION, bearer(follower)))
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].visibility").value("PUBLIC"));
-        mockMvc.perform(get("/api/v1/users/{userId}/feeds", author).header(HttpHeaders.AUTHORIZATION, bearer(stranger)))
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].visibility").value("PUBLIC"));
+    private void seedReactionCounts(UUID feedId) {
+        List<UUID> ids = List.of(feedId);
+        FeedCounts likes = new FeedCounts(feedLikeRepository.countAllByFeedIdIn(ids));
+        FeedCounts comments = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(ids));
+        feedRepository.updateReactionCounts(feedId, likes.countOf(feedId), comments.countOf(feedId));
     }
 }

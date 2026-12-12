@@ -12,6 +12,7 @@ import com.fitset.core.auth.service.AuthenticationService;
 import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.ranking.RankingAcceptanceSupport;
 import com.fitset.core.ranking.cache.RedisRankingBoardCache;
 import com.fitset.core.ranking.domain.RankingAudience;
 import com.fitset.core.ranking.domain.RankingBoard;
@@ -19,20 +20,19 @@ import com.fitset.core.ranking.domain.RankingPeriod;
 import com.fitset.core.ranking.domain.RankingStanding;
 import com.fitset.core.ranking.domain.RankingWindow;
 import com.fitset.core.social.domain.Follow;
-import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -45,7 +45,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @DisplayName("랭킹 보드 (실제 커밋)")
-class RankingBoardIntegrationTest extends AcceptanceTestSupport {
+@Tag("integration")
+class RankingBoardIntegrationTest extends RankingAcceptanceSupport {
 
     private static final List<String> RANKING_PATHS = List.of(
             "/api/v1/rankings/workout-volume", "/api/v1/rankings/workout-volume/me",
@@ -149,13 +150,13 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
     }
 
     private void saveWorkoutJustNow(UUID userId) {
-        Instant now = Instant.now();
+
         workoutRepository.save(
-                WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), now.minusSeconds(3600), now));
+                WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), clock.instant(), workoutEnd()));
     }
 
     private UUID createWorkoutJustNow(UUID userId) throws Exception {
-        Instant now = Instant.now();
+
         String body =
                 """
                 {
@@ -168,7 +169,7 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
                   ],
                   "feed": { "content": "오운완", "visibility": "PUBLIC", "hideWeight": false }
                 }"""
-                        .formatted(UUID.randomUUID(), now.minusSeconds(3600), now, bench.getId());
+                        .formatted(UUID.randomUUID(), clock.instant(), workoutEnd(), bench.getId());
         String response = mockMvc.perform(post("/api/v1/workouts")
                         .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -199,14 +200,14 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
     }
 
     private void clearBoards() {
-        RankingWindow.allOf(Instant.now()).forEach(window -> {
+        RankingWindow.allOf(clock.instant()).forEach(window -> {
             for (RankingBoard board : RankingBoard.values()) {
                 redisTemplate.delete(board.keyOf(window));
             }
         });
     }
 
-    private static RankingWindow currentWeek() {
-        return RankingWindow.of(RankingPeriod.WEEKLY, Instant.now());
+    private RankingWindow currentWeek() {
+        return RankingWindow.of(RankingPeriod.WEEKLY, clock.instant());
     }
 }
