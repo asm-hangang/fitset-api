@@ -19,11 +19,9 @@ public class ProfileRegistrationService {
     public NicknameAvailabilityResponse getNicknameAvailability(UUID loginUserId, String nickname) {
         Nickname candidate = new Nickname(nickname);
         if (!profileService.nicknameOwnership(candidate).isAvailableTo(loginUserId)
-                || !nicknameReservationService.reservationOf(candidate).isAvailableTo(loginUserId)) {
+                || !nicknameReservationService.tryReserve(candidate, loginUserId)) {
             return NicknameAvailabilityResponse.of(false);
         }
-
-        nicknameReservationService.reserve(candidate, loginUserId);
 
         return NicknameAvailabilityResponse.of(true);
     }
@@ -33,7 +31,7 @@ public class ProfileRegistrationService {
         nicknameReservationService.verifyNotReservedByOther(nickname, loginUserId);
 
         CreateUserProfileResponse response = profileService.createProfile(loginUserId, request);
-        nicknameReservationService.release(nickname);
+        nicknameReservationService.release(nickname, loginUserId);
 
         return response;
     }
@@ -43,6 +41,6 @@ public class ProfileRegistrationService {
         nicknameReservationService.verifyNotReservedByOther(nickname, loginUserId);
 
         profileService.updateProfile(loginUserId, request);
-        nicknameReservationService.release(nickname);
+        nicknameReservationService.release(nickname, loginUserId);
     }
 }
