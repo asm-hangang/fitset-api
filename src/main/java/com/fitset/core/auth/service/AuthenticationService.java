@@ -1,4 +1,4 @@
-package com.fitset.core.auth.facade;
+package com.fitset.core.auth.service;
 
 import com.fitset.core.app.domain.AppConfig;
 import com.fitset.core.app.service.AppConfigService;
@@ -10,17 +10,14 @@ import com.fitset.core.auth.domain.UserConsents;
 import com.fitset.core.auth.domain.WithdrawnExternalAccount;
 import com.fitset.core.auth.dto.LoginRequest;
 import com.fitset.core.auth.dto.LoginResponse;
-import com.fitset.core.auth.service.AccountService;
-import com.fitset.core.auth.service.ConsentService;
-import com.fitset.core.auth.service.TokenService;
 import com.fitset.core.user.service.ProfileService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
-@Component
+@Service
 @RequiredArgsConstructor
-public class AccountFacade {
+public class AuthenticationService {
 
     private final AccountService accountService;
     private final ConsentService consentService;

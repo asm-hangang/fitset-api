@@ -1,4 +1,4 @@
-package com.fitset.core.social.legacy.facade;
+package com.fitset.core.social.legacy.service;
 
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
@@ -11,45 +11,32 @@ import com.fitset.core.social.domain.SharedWorkout;
 import com.fitset.core.social.service.CommentService;
 import com.fitset.core.social.service.FeedLikeService;
 import com.fitset.core.social.service.FeedReactionCountService;
-import com.fitset.core.social.service.FeedService;
+import com.fitset.core.social.service.WorkoutDetailService;
+import com.fitset.core.social.service.WorkoutDetailService.WorkoutDetail;
 import com.fitset.core.training.domain.Workout;
-import com.fitset.core.training.dto.CreateWorkoutRequest;
-import com.fitset.core.training.dto.CreateWorkoutResponse;
-import com.fitset.core.training.facade.WorkoutFacade.WorkoutDetail;
 import com.fitset.core.training.legacy.dto.WorkoutDetailResponse;
-import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.domain.UserProfile;
-import com.fitset.core.user.service.BodyWeightService;
 import com.fitset.core.user.service.ProfileService;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Service;
 
-@Component
+@Service
 @RequiredArgsConstructor
-public class LegacyWorkoutFeedFacade {
+public class LegacyWorkoutFeedService {
 
-    private final WorkoutService workoutService;
-    private final FeedService feedService;
-    private final BodyWeightService bodyWeightService;
+    private final WorkoutDetailService workoutDetailService;
     private final ExerciseService exerciseService;
     private final ProfileService profileService;
     private final FeedLikeService feedLikeService;
     private final FeedReactionCountService feedReactionCountService;
     private final CommentService commentService;
 
-    @Transactional
-    public CreateWorkoutResponse createWorkout(UUID loginUserId, CreateWorkoutRequest request) {
-        return workoutService.createWorkout(loginUserId, request);
-    }
-
     public WorkoutDetailResponse getWorkout(UUID loginUserId, UUID workoutId) {
-        WorkoutDetail detail = WorkoutDetail.load(
-                workoutService, exerciseService, bodyWeightService, feedService, loginUserId, workoutId);
+        WorkoutDetail detail = workoutDetailService.load(loginUserId, workoutId);
         SharedWorkout shared = detail.shared();
         return WorkoutDetailResponse.of(detail.response(), feedOf(shared.feed(), shared.workout(), loginUserId));
     }

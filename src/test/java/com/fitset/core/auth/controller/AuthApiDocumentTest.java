@@ -30,7 +30,7 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("소셜 로그인")
     void login() throws Exception {
-        given(accountFacade.login(any()))
+        given(authenticationService.login(any()))
                 .willReturn(new LoginResponse(
                         "Bearer",
                         ACCESS_TOKEN,

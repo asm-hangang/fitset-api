@@ -1,4 +1,4 @@
-package com.fitset.core.user.facade;
+package com.fitset.core.user.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -17,8 +17,6 @@ import com.fitset.core.user.dto.CreateUserProfileRequest;
 import com.fitset.core.user.dto.CreateUserProfileResponse;
 import com.fitset.core.user.dto.NicknameAvailabilityResponse;
 import com.fitset.core.user.dto.UpdateUserProfileRequest;
-import com.fitset.core.user.service.NicknameReservationService;
-import com.fitset.core.user.service.ProfileService;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
@@ -36,8 +34,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("프로필 파사드")
-class ProfileFacadeTest {
+@DisplayName("프로필 서비스")
+class ProfileRegistrationServiceTest {
 
     @Mock
     ProfileService profileService;
@@ -46,7 +44,7 @@ class ProfileFacadeTest {
     NicknameReservationService nicknameReservationService;
 
     @InjectMocks
-    ProfileFacade profileFacade;
+    ProfileRegistrationService profileRegistrationService;
 
     private final UUID loginUserId = UUID.randomUUID();
     private final Nickname nickname = new Nickname(UserProfileFixture.NICKNAME);
@@ -61,7 +59,7 @@ class ProfileFacadeTest {
             given(profileService.isNicknameTakenByOther(nickname, loginUserId)).willReturn(true);
 
             NicknameAvailabilityResponse response =
-                    profileFacade.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
+                    profileRegistrationService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isFalse();
             verify(nicknameReservationService, never()).reserve(any(), any());
@@ -75,7 +73,7 @@ class ProfileFacadeTest {
                     .willReturn(true);
 
             NicknameAvailabilityResponse response =
-                    profileFacade.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
+                    profileRegistrationService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isFalse();
             verify(nicknameReservationService, never()).reserve(any(), any());
@@ -89,7 +87,7 @@ class ProfileFacadeTest {
                     .willReturn(false);
 
             NicknameAvailabilityResponse response =
-                    profileFacade.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
+                    profileRegistrationService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isTrue();
             verify(nicknameReservationService).reserve(nickname, loginUserId);
@@ -119,7 +117,7 @@ class ProfileFacadeTest {
                     .given(nicknameReservationService)
                     .verifyNotReservedByOther(nickname, loginUserId);
 
-            assertThatThrownBy(() -> profileFacade.createProfile(loginUserId, createRequest()))
+            assertThatThrownBy(() -> profileRegistrationService.createProfile(loginUserId, createRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
@@ -135,7 +133,7 @@ class ProfileFacadeTest {
             given(profileService.createProfile(loginUserId, request))
                     .willReturn(new CreateUserProfileResponse(profileId));
 
-            CreateUserProfileResponse response = profileFacade.createProfile(loginUserId, request);
+            CreateUserProfileResponse response = profileRegistrationService.createProfile(loginUserId, request);
 
             assertThat(response.profileId()).isEqualTo(profileId);
             InOrder order = inOrder(nicknameReservationService, profileService);
@@ -169,7 +167,7 @@ class ProfileFacadeTest {
                     .given(nicknameReservationService)
                     .verifyNotReservedByOther(newNickname, loginUserId);
 
-            assertThatThrownBy(() -> profileFacade.updateProfile(loginUserId, updateRequest()))
+            assertThatThrownBy(() -> profileRegistrationService.updateProfile(loginUserId, updateRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
@@ -182,7 +180,7 @@ class ProfileFacadeTest {
         void updatesThenReleasesReservation() {
             UpdateUserProfileRequest request = updateRequest();
 
-            profileFacade.updateProfile(loginUserId, request);
+            profileRegistrationService.updateProfile(loginUserId, request);
 
             InOrder order = inOrder(nicknameReservationService, profileService);
             order.verify(nicknameReservationService).verifyNotReservedByOther(newNickname, loginUserId);

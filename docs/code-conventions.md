@@ -1,8 +1,8 @@
 # FitSet 코드 컨벤션 (계층별)
 
 > 스택: Spring Boot 4.1 · Java 25 · base package `com.fitset`
-> 아키텍처: Controller → (Facade →) Service → Repository · Domain 의 단방향 의존.
-> 기본은 3계층이고, 외부 I/O 와 DB 트랜잭션을 분리해야 하는 흐름만 선택적 파사드(`facade/`)가 맡는다. 서비스는 필요한 도메인의 리포지토리를 직접 주입해 조합하고, 엔티티가 규칙을 가진다. 입·출력은 도메인의 `dto/` 에 `Request`·`Response` 로 두고, DTO 가 자기 변환을 가진다.
+> 기본 구조는 Controller → Service → Repository 다.
+> 서비스는 흐름과 트랜잭션을 관리하고 도메인 객체는 비즈니스 규칙을 지킨다.
 
 ## 결정 기록
 
@@ -23,7 +23,6 @@
 | 폴더 | 담는 것 |
 | --- | --- |
 | `controller/` | `{대상}Controller`·`Internal{대상}Controller`(서버 cron 이 부르는 `/internal/v1/**`)·`Admin{대상}Controller` |
-| `facade/` | `{대상}Facade`(`@Component`, §3) — 외부 I/O 와 DB 트랜잭션을 분리해야 할 때만 둔다 |
 | `service/` | `{대상}Service`·`Admin{대상}Service`(`@Service`)만 둔다 |
 | `dto/` | `{동작}{대상}Request`·`…Response` record |
 | `listener/` | `{대상}EventListener` |
@@ -62,7 +61,6 @@ src/main/java/com/fitset
 ```
 core/training/
 ├── controller/   RoutineController · WorkoutController · MuscleRecoveryController
-├── facade/       WorkoutFacade
 ├── service/      RoutineService · WorkoutService · MuscleRecoveryService
 ├── dto/          CreateRoutineRequest · RoutineDetailResponse · …
 ├── domain/       Routine · RoutineExercise · RoutineSet · Workout · …
@@ -73,12 +71,12 @@ core/training/
 
 - **도메인을 먼저 나누고, 그 아래는 계층으로 나눈다.** 한 기능의 컨트롤러·서비스·DTO·리스너·엔티티가 `core/{도메인}/` 한 곳에 모여, 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않는다. 도메인 이름은 API 리소스·에러 코드와 같은 말을 쓴다(`/routines`·`ROUTINE_*` → `core.training`).
 - **도메인은 한 단계뿐이다.** `core/` 의 도메인은 바운디드 컨텍스트 아홉이고, 그 아래를 `feed/like`·`training/workout` 같은 하위 도메인으로 다시 나누지 않는다([결정 기록](decisions/2026-11-28-package-structure.md)). 한 도메인에 서비스가 여럿이면 `service/` 에 나란히 둔다(`social/service/` 의 `FeedService`·`FeedLikeService`·`CommentService` …). 컨텍스트 사이 의존 규칙(`BoundedContextArchitectureTest`, 컨트롤러·DTO 에서 나가는 의존은 진입점이라 제외한다)이 이 아홉 단위로 걸린다.
-- **계층 폴더는 클래스 이름의 접미어를 따른다.** `{대상}Controller` 는 `controller/`, `{대상}Facade` 는 `facade/`, `{대상}Service` 는 `service/`, `{대상}Repository` 는 `repository/`, `{대상}Event` 는 `event/`, `{대상}EventListener` 는 `listener/`, `Request`·`Response` 는 `dto/`, 외부 기술을 감싼 클래스는 `infra/`, 나머지 엔티티·enum·값 객체는 `domain/` 이다. `mapper/`·`usecase/`·`component/` 폴더와 `service/` 안의 `@Component` 보조 클래스(Reader·Remover 등)는 두지 않는다. 이름과 위치가 맞지 않으면 `LayerArchitectureTest` 가 빌드를 막는다.
-- **컨트롤러·파사드·리스너·DTO 는 주 도메인에 둔다.** 리스너는 받는 이벤트가 아니라 위임하는 서비스·파사드를 따른다 — `NotificationEventListener` 는 소셜 이벤트를 받지만 `NotificationService` 에 위임하므로 `core/notification/listener/` 에 있다. 서비스·파사드가 같은 도메인의 `dto/` 를 import 하는 것은 허용한다 — DTO 가 자기 변환을 가지므로 흐름만 남는다.
-- **관리자 쪽은 `admin/{도메인}/` 에 둔다.** 관리자 컨트롤러·서비스·관리자 전용 엔티티·리포지토리·DTO 를 `admin/` 아래 도메인별 계층 폴더로 둔다. 도메인 이름은 `core/` 와 같은 말을 쓰고(`AdminContentService` → `admin/social`, `AdminAppConfigService` → `admin/app`), 지표(대시보드·운동·사용자·소셜·앱 이용)는 관리자에만 있는 `admin/metrics` 다. 관리자 서비스(`Admin{대상}Service`)는 필요한 `admin`·`core` 도메인의 리포지토리를 직접 주입해 여러 도메인을 합치는 관리자 흐름을 조립한다(`AdminUserService`, `AdminContentService`). `core/` 는 `admin/` 을 참조하지 않는다. `admin/` 밖에서 관리자 서비스를 부르는 곳은 접속기록 인터셉터(`AdminAccessLogInterceptor` → `AdminAccessLogService`)뿐이고, cron 진입점 `InternalReportController` 는 `admin/report/controller/` 에 있다. 컨트롤러는 자기 도메인의 서비스 하나를 주입해 위임만 한다.
-- **액터가 다르면 진입점 흐름을 따로 둔다.** 여러 리포지토리를 순서대로 부르는 조회·관리자 집계 흐름은 도메인 규칙이 아니라 애플리케이션 흐름이라, 앱과 관리자가 각자 둔다(우발적 중복). 종목·장비·앱 설정 조회는 앱 쪽(`ExerciseService.getExercises` …)과 관리자 쪽(`AdminExerciseService.getExercises` …)이 따로 있고 `dto/` 도 각자라, 한쪽 응답을 바꿔도 다른 쪽은 그대로다. 순서를 지켜야 하는 연쇄 삭제도 서비스가 서비스를 주입하지 않으므로 관리자 서비스(`AdminContentService`)가 소유 도메인 서비스(`FeedService`·`CommentService`)와 같은 순서를 직접 적는다 — 한쪽의 삭제 순서를 바꾸면 나머지도 함께 바꾸고, 순서는 각 서비스 테스트의 `InOrder` 로 잠근다. 다른 컨텍스트의 일이 끝나 콘텐츠를 지워야 하면 순서를 복사하지 않고 이벤트를 발행해 소유 서비스가 지우게 한다(신고 해결 — `AdminReportService` 가 `global/event/` 의 `FeedReportResolvedEvent`·`CommentReportResolvedEvent` 를 발행하고 `FeedRemovalEventListener`·`CommentRemovalEventListener` 가 `FeedService.deleteReportedFeed`·`CommentService.deleteReportedComment` 에 위임한다). **서비스가 주입하는 리포지토리가 예닐곱을 넘으면 feature 가 둘 섞였거나 애그리거트 경계가 어긋난 것이다** — feature 를 소유 서비스로 나누고(탈퇴 정리는 `FeedService.deleteAllOf`·`FollowService.deleteAllOf`), 생명주기가 같은 엔티티는 애그리거트로 묶는다(심박은 `Workout.recordHeartRate`). 규칙이 엔티티 하나의 값에 달려 있으면 그 엔티티 메서드로 둔다.
+- **계층 폴더는 클래스 이름의 접미어를 따른다.** `{대상}Controller` 는 `controller/`, `{대상}Service` 는 `service/`, `{대상}Repository` 는 `repository/`, `{대상}Event` 는 `event/`, `{대상}EventListener` 는 `listener/`, `Request`·`Response` 는 `dto/`, 외부 기술을 감싼 클래스는 `infra/`, 나머지 엔티티·enum·값 객체는 `domain/` 이다. `mapper/`·`usecase/`·`component/` 폴더와 `service/` 안의 `@Component` 보조 클래스(Reader·Remover 등)는 두지 않는다. 이름과 위치가 맞지 않으면 `LayerArchitectureTest` 가 빌드를 막는다.
+- **컨트롤러·리스너·DTO 는 주 도메인에 둔다.** 리스너는 받는 이벤트가 아니라 위임하는 서비스를 따른다 — `NotificationEventListener` 는 소셜 이벤트를 받지만 `NotificationService` 에 위임하므로 `core/notification/listener/` 에 있다. 서비스가 같은 도메인의 `dto/` 를 import 하는 것은 허용한다 — DTO 가 자기 변환을 가지므로 흐름만 남는다.
+- **관리자 쪽은 `admin/{도메인}/` 에 둔다.** 관리자 컨트롤러·서비스·관리자 전용 엔티티·리포지토리·DTO 를 `admin/` 아래 도메인별 계층 폴더로 둔다. 도메인 이름은 `core/` 와 같은 말을 쓰고(`AdminContentService` → `admin/social`, `AdminAppConfigService` → `admin/app`), 지표(대시보드·운동·사용자·소셜·앱 이용)는 관리자에만 있는 `admin/metrics` 다. 관리자 서비스(`Admin{대상}Service`)는 필요한 `admin`·`core` 도메인의 리포지토리를 직접 주입해 여러 도메인을 합치는 관리자 흐름을 조립한다(`AdminUserService`, `AdminContentService`). `core/` 는 `admin/` 을 참조하지 않는다. `admin/` 밖에서 관리자 서비스를 부르는 곳은 접속기록 인터셉터(`AdminAccessLogInterceptor` → `AdminAccessLogService`)뿐이고, cron 진입점 `InternalReportController` 는 `admin/report/controller/` 에 있다. 컨트롤러는 필요한 서비스를 주입해 위임만 한다.
+- 사용자와 관리자 API의 응답은 각각 정의한다. 피드와 댓글의 연쇄 삭제처럼 순서와 이벤트가 같은 작업은 소유 서비스에 위임한다.
 - **`domain/` 폴더에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
-- **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 파사드·서비스 메서드 하나를 읽으면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. `XxxReader`·`XxxRemover`·`XxxWriter`·`XxxManager`·`XxxValidator` 같은 서비스 아래 보조 계층을 두지 않는다([결정 기록](decisions/2026-12-04-selective-facade.md)). 교차 도메인 조합은 서비스가 직접 하고, 외부 I/O 와 DB 트랜잭션을 분리해야 하는 흐름만 서비스 위쪽 `facade/` 로 올린다(§3).
+- 서비스가 실행 순서를 정하고 엔티티와 값 객체가 정책을 판단한다. Reader·Writer·Policy를 별도 계층으로 강제하지 않는다.
 - **같은 도메인 안에서는 리포지토리를 직접 쓴다.** `component/` 폴더는 두지 않는다 — 외부 기술을 감싼 것은 그 기술을 쓰는 도메인의 `infra/` 다.
 - **설정 클래스는 컴포넌트 스캔으로 켠다.** 설정 클래스는 `@Configuration(proxyBeanMethods = false)` 이고, 공통 설정은 `global/`(`JwtConfig`·`MediaStorageConfig`·`SlackClientConfig`·`QuerydslConfig`·`WebConfig`)에, 한 도메인만 쓰는 외부 연동의 설정은 그 도메인의 `infra/`(`OAuthClientConfig`·`FcmConfig`·`MlModelClientConfig`·`FeedFanOutQueueConfig`·`AnalyticsClientConfig`)에 둔다. 소셜 로그인 대신 dev 프로필에서만 쓰는 테스트 로그인 설정도 `core/auth/infra/`(`TestLoginConfig`·`TestLoginProperties`)다. 그 설정이 쓰는 빈 클래스는 `@Component` 없이 설정이 `@Import` 한다. 설정 없이 공용 빈만 쓰는 도메인 `infra/` 클래스는 `@Component` 다(`SlackReportNotifier`·`SlackSignupNotifier`). 엔티티·JPA 리포지토리는 `FitsetApplication` 이 `com.fitset` 전체를 스캔해 등록한다.
 - **외부 기술(SDK·외부 API 호출)은 그 기술을 쓰는 도메인의 `infra/` 에 둔다**([결정 기록](decisions/2026-11-29-infra-in-domain.md)). 소셜 로그인은 `core/auth/infra/`, 푸시는 `core/notification/infra/`, 홈 피드 fan-out 큐는 `core/social/infra/` 에 있어, 한 기능을 보려고 `global/` 을 따로 열지 않는다. 여러 도메인이 함께 쓰는 것만 `global/infra/<기술>/` 에 둔다 — 미디어(`MediaProperties`·`MediaStorage`), Firebase 자격증명(`FirebaseProperties`, 푸시와 앱 이용 지표가 함께 씀), Slack 웹훅 전송(`SlackWebhookClient`)과 오류 알림, 외부 호출 로그(`ClientLoggingInterceptor`). 외부 연동은 입출력에 가까운 저수준 세부사항이라 서비스와 다른 속도로 바뀐다. 그래서 도메인 안에서도 `infra/` 로 떼어 두고, `domain/` 은 `infra/` 를 모른다(`LayerArchitectureTest`). infra 클래스의 공개 메서드는 SDK 타입 대신 우리 타입·문자열만 주고받는다(`FcmClient.send(tokens, title, body, data)`). 사용자에게 보이는 문구처럼 제품 규칙인 것은 도메인에 남긴다(`core/notification/domain/PushMessage`). Slack 알림도 전송은 `global` 의 `SlackWebhookClient` 가 하고, 문구는 각 도메인의 알림(`core/report/infra/SlackReportNotifier`·`core/user/infra/SlackSignupNotifier`)이 만든다.
@@ -101,22 +99,21 @@ core/training/
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다.**
 - **`@Configuration`은 외부 라이브러리 객체를 만들거나 프로퍼티 record 를 등록할 때만 둔다**(`OAuthClientConfig`의 `RestClient`, `QuerydslConfig` 의 `JPAQueryFactory`, `TestLoginConfig` 의 `TestLoginProperties`).
 
-**참조는 계층 순서로만 흐른다** — `XxxController` → (`XxxFacade` →) `XxxService` → `XxxRepository`·`XxxClient`.
+**참조는 계층 순서로만 흐른다** — `XxxController` → `XxxService` → `XxxRepository`·`XxxClient`.
 
 | 계층 | 자리 | 이름 | 책임 |
 | --- | --- | --- | --- |
-| Presentation | `@RestController` | `{대상}Controller` | HTTP ↔ `Request`/`Response` · 입력 데이터 유효성 검증 · 서비스 또는 파사드 위임 |
-| Facade (선택) | `@Component` | `{대상}Facade` | 외부 I/O 와 DB 트랜잭션 경계 분리(§3) |
+| Presentation | `@RestController` | `{대상}Controller` | HTTP ↔ `Request`/`Response` · 입력 데이터 유효성 검증 · 서비스 위임 |
 | Service | `@Service` | `{대상}Service` | 리포지토리·클라이언트를 다루는 흐름 · 교차 도메인 조합 · 트랜잭션 경계 |
 | DTO | `dto/` record | `{동작}{대상}Request` · `{대상}Response` | 바깥과 주고받는 형태와 그 변환(`toXxx`·`from`·`of`) |
 | Repository · Client | 스프링 데이터 · `@Repository` · 클라이언트 | `XxxRepository` · `XxxClient` | 자원 접근 — DB · Redis · 외부 공급자 |
 | Domain | `@Entity` | `domain/` | 비즈니스 규칙 · 불변식 |
 
-- **서비스는 리포지토리·클라이언트를 직접 주입한다.** 다른 도메인의 데이터가 필요하면 그 도메인의 리포지토리를 주입해 서비스 안에서 조합한다(`RoutineService` → `ExerciseRepository`, `MemberService` → `UserProfileRepository`·`WorkoutRepository`). 교차 도메인 조합만을 위해 파사드를 두지 않는다. 컨텍스트 사이 의존 방향은 `BoundedContextArchitectureTest` 가 강제한다.
-- **서비스는 다른 서비스나 파사드를 주입하지 않는다.** 파사드도 다른 파사드를 주입하지 않는다(`LayerArchitectureTest`).
-- **진짜 중복과 우발적 중복을 가른다.** 코드 텍스트가 같아도 액터나 변경 이유가 다르면 중복이 아니다 — 사용자 조회와 관리자 조회는 각자 둔다. 같은 액터가 같은 이유로 바꾸는 규칙은 엔티티 메서드·서비스의 private 메서드·값의 정적 팩토리·소유 도메인 서비스에 둔다. 요청·응답 record 는 모양이 같아도 API 마다 따로 둔다 — 생성과 수정의 종목·세트는 지금 같아도 따로 바뀔 수 있다(§7). 단 같은 서비스·파사드 안에서 같은 모양을 같은 이유로 돌려주는 조회는 Response 를 함께 쓴다(`FeedFacade.getFeeds`·`getUserFeeds` 의 `FeedListResponse`, `MemberService.getUsers`·`getRecommendedUsers` 의 `UserListResponse`).
-- **나를 읽는 feature 의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** notification 은 알림 목록을 조립하려고 social 을 읽으므로, social 이 알림까지 직접 쓰면 둘이 서로를 참조하게 된다. 이벤트 record 는 발행하는 feature 의 폴더에 `XxxEvent` 로 두고, 받는 feature 의 **리스너**(`{대상}EventListener`)가 받아 제 서비스나 파사드에 위임한다(`NotificationEventListener` → `NotificationService`, `PushEventListener` → `PushFacade`).
-- **컨트롤러는 서비스 또는 파사드 하나만 주입한다.** 결과를 **합치는** 것은 생성 응답(식별자 → 상세)만 허용하고, 그때도 같은 서비스·파사드의 두 메서드를 차례로 부른다(§1).
+- **서비스는 리포지토리·클라이언트를 직접 주입한다.** 다른 도메인의 데이터가 필요하면 그 도메인의 리포지토리를 주입해 서비스 안에서 조합한다(`RoutineService` → `ExerciseRepository`, `MemberService` → `UserProfileRepository`·`WorkoutRepository`). 컨텍스트 사이 의존 방향은 `BoundedContextArchitectureTest` 가 강제한다.
+- 서비스는 다른 서비스를 주입할 수 있다. 서비스 간 순환 의존은 `LayerArchitectureTest` 로 막고 컨텍스트 의존 방향은 `BoundedContextArchitectureTest` 로 검사한다.
+- **진짜 중복과 우발적 중복을 가른다.** 코드 텍스트가 같아도 액터나 변경 이유가 다르면 중복이 아니다 — 사용자 조회와 관리자 조회는 각자 둔다. 같은 액터가 같은 이유로 바꾸는 규칙은 엔티티 메서드·서비스의 private 메서드·값의 정적 팩토리·소유 도메인 서비스에 둔다. 요청·응답 record 는 모양이 같아도 API 마다 따로 둔다 — 생성과 수정의 종목·세트는 지금 같아도 따로 바뀔 수 있다(§7). 단 같은 서비스 안에서 같은 모양을 같은 이유로 돌려주는 조회는 Response 를 함께 쓴다(`FeedQueryService.getFeeds`·`getUserFeeds` 의 `FeedListResponse`, `MemberService.getUsers`·`getRecommendedUsers` 의 `UserListResponse`).
+- **나를 읽는 feature 의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** notification 은 알림 목록을 조립하려고 social 을 읽으므로, social 이 알림까지 직접 쓰면 둘이 서로를 참조하게 된다. 이벤트 record 는 발행하는 feature 의 폴더에 `XxxEvent` 로 두고, 받는 feature 의 **리스너**(`{대상}EventListener`)가 받아 제 서비스에 위임한다(`NotificationEventListener` → `NotificationService`, `PushEventListener` → `PushNotificationService`).
+- 컨트롤러는 각 요청을 담당 서비스에 직접 위임한다. 생성 후 상세 응답을 조회할 때는 두 서비스를 차례로 호출할 수 있다.
 
 ## 포맷
 
@@ -142,7 +139,7 @@ core/training/
   - 응답을 `ResponseEntity`로 감싸지 않는다 → 상태 코드는 `@ResponseStatus`가 말한다.
   - 엔티티를 응답에 그대로 노출 금지 → `Response` 로 바꾼다(변환은 `Response` 의 정적 팩토리가 한다, §7).
 - **규칙**
-  - **feature 당 컨트롤러 하나, 서비스 하나.** API 가 여럿이어도 컨트롤러는 하나다 — 한 feature 는 스웨거 태그도 하나다.
+  - 컨트롤러는 기능별로 묶는다.
   - 클래스명 `{대상}Controller`, `@RestController`. 경로는 클래스에 묶지 않고 **핸들러마다 전체 경로**를 적는다.
   - 상태 코드는 `@ResponseStatus`로 **모든 핸들러에** 명시한다(조회 200, 생성 201, 본문 없는 성공 204).
   - **핸들러 하나는 서비스 메서드 하나를 부른다. 상세를 돌려주는 생성 응답은 생성 → 조회 두 메서드를 부른다.** 운동 기록 커밋이 그렇다 — **생성 메서드는 식별자만 돌려주고 컨트롤러가 조회 메서드로 상세를 만든다**(`WorkoutController.createWorkout` → `createWorkout` 의 id 로 `getWorkout`). 그 밖에 생성은 만들어진 리소스 식별자만 돌려준다.
@@ -197,7 +194,7 @@ public class RoutineController {
   - **이벤트 리스너는 `{대상}EventListener` 에 두고 서비스에 위임한다.** 리스너는 컨트롤러처럼 프레임워크가 부르는 진입점이다 — `@Component` + `@RequiredArgsConstructor`, 위임하는 서비스가 있는 도메인의 `listener/` 에 둔다. 도메인의 `listener/` 를 열면 그 도메인이 어떤 이벤트를 언제·어떤 순서로 처리하는지(탈퇴 `@Order` 포함) 보인다. 리스너는 리포지토리를 주입하지 않는다 — `BoundedContextArchitectureTest.listenersDelegateToServices` 가 막는다. SQS 메시지를 받는 `FeedFanOutListener` 는 이벤트 리스너가 아니라 큐 설정이 `@Import` 하는 `@SqsListener` 구성요소라 `core/social/infra/` 에 둔다.
     - **리스너가 갖는 것**: 언제·어떤 순서로 불리는지다. 같은 트랜잭션 안에서 처리하면 `@EventListener`, 커밋 뒤에 외부로 내보내면 `@TransactionalEventListener`(롤백 뒤는 `phase = AFTER_ROLLBACK`), 요청 스레드를 붙잡지 않으려면 `@Async`, 탈퇴 순서는 `@Order(UserWithdrawnEvent.*_ORDER)`. 메서드 하나가 이벤트에서 값을 꺼내 서비스 메서드 하나를 부른다 — 분기·조회·저장을 두지 않는다.
     - **서비스가 갖는 것**: 흐름과 `@Transactional`. 이벤트 record 가 아니라 값을 받는다 — `NotificationService.notifyFeedLiked(Feed feed, UUID likerId)`·`PushService.sendPushNotification(Notification notification)`·`FeedReactionCountService.addDelta(feedId, reaction, delta)`. 그래서 `FollowedEvent`·`UnfollowedEvent` 두 리스너가 `FeedTimelineService.resetFollowerTimeline(followerId)` 하나를 부른다. 서비스에는 이벤트 애너테이션을 달지 않는다.
-    - 리스너 하나는 서비스 하나에 대응한다(`PushEventListener` → `PushService`, `FeedReactionCountEventListener` → `FeedReactionCountService`). 서비스 하나를 두 리스너가 부르는 것은 받는 이벤트의 출처가 달라 리스너를 나눠 둔 경우다(`FeedWorkoutEventListener`·`FeedCacheEventListener` → `FeedService`).
+    - 리스너는 이벤트별로 담당 서비스를 호출한다. 예를 들어 `FeedCacheEventListener` 는 카드와 작성자 캐시를 각 서비스에 위임한다.
     - `@Async`·`@Transactional(REQUIRES_NEW)` 가 함께 걸리던 메서드는 `@Async` 를 리스너에, `@Transactional` 을 서비스에 둔다 — 리스너가 다른 빈의 메서드를 부르므로 두 프록시가 모두 적용된다.
   - **주기 작업은 서비스 메서드다**(`AdminReportService.purgeExpiredReports` — 서버의 cron 이 부르는 내부 API).
   - **주기 작업은 `@Scheduled` 로 돌리지 않는다.** 컨테이너마다 따로 돌아, 배포 중 새 컨테이너와 옛 컨테이너가 함께 떠 있는 동안 중복 실행되기 때문이다. 서비스 메서드를 `Internal{대상}Controller` 의 `/internal/v1/**`(인증 없음, 밖에서 오는 요청은 nginx 가 404 로 막음)로 열고, 서버의 cron(`fitset-platform` 의 `ec2/compose/crontab`)이 컨테이너 안에서 curl 로 한 번 부른다. 응답은 `204`.
@@ -210,13 +207,13 @@ public class RoutineController {
   - **재전송 판단은 `orElse(null)` 과 조기 반환으로 적는다.** 재전송(`clientId`)처럼 "이미 만든 게 있으면 그걸 돌려주고, 없으면 새로 만든다"는 `Routine created = routineRepository.findByUserIdAndClientId(...).orElse(null)` 로 받아 있으면 바로 돌려주고, 없을 때의 조회 → 검증 → 저장은 그 아래에 이어 적는다(`RoutineService.createRoutine`·`WorkoutService.createWorkout`). `Optional` 을 지역 변수로 받아 `isPresent()`·`get()` 으로 푸는 것은 두지 않는다.
   - **없을 수 있는 하나는 `orElse(null)` 로 받아 `@Nullable` 지역 변수에 둔다**(`AdminUserService.getUser` 의 `profile`). 응답에서 어떻게 보일지는 `Response.of` 가 정한다.
 - **하지 말 것**
-  - **다른 feature 의 서비스를 부르지 않는다.** 같은 서비스 안에서도 공개 메서드가 공개 메서드를 부르지 않는다 — 합치는 자리는 컨트롤러의 생성 응답뿐이다(§1). 같은 흐름 조각은 private 메서드로 나눠 쓴다.
+  - 트랜잭션을 시작하기 위해 같은 클래스의 메서드에 붙인 `@Transactional` 에 의존하지 않는다.
   - 응답·엔티티 조립을 공개 메서드에 펼치지 않는다 → 응답 조립은 `Response.of`, 엔티티 조립은 `Request.toXxx`, 요청에서 뽑는 키는 `Request` 메서드로 둔다.
   - **흐름 자체를 private 메서드로 숨기지 않는다.** 조회 → 검증 → 저장의 각 문장은 공개 메서드에 그대로 남는다. void 검증 메서드를 `map` 에 끼우려고 `return routine` 을 덧댄 어댑터도 만들지 않는다.
   - 유스케이스·`Input`·`Output`·매퍼를 두지 않는다. 흐름은 서비스 메서드, 변환은 DTO 다.
 - **규칙**
   - 클래스명 `{대상}Service`(`RoutineService`·`WorkoutService`, 관리자는 `Admin{대상}Service`), `@Service` + `@RequiredArgsConstructor`. 
-  - **feature 마다 서비스는 하나다.** API 로 불리든 이벤트·주기 작업으로 불리든 그 feature 의 흐름은 한 서비스에 둔다 — 호출 경로로 서비스를 나누지 않는다(`{대상}EventService` 를 두지 않는다). 한 도메인에 feature 가 여럿이면 그 도메인의 `service/` 에 feature 마다 서비스를 하나씩 나란히 둔다 — 소셜은 `FeedService`·`FeedLikeService`·`FeedTimelineService`·`FeedReactionCountService`·`WorkoutDetailService`·`CommentService`·`FollowService`·`BlockService`·`MemberService`, 알림은 `NotificationService`·`PushService`. 엔티티·리포지토리·이벤트는 feature 로 나누지 않고 도메인의 `domain/`·`repository/`·`event/` 에 함께 둔다. 컨트롤러는 URL 단위로 나눠 둬도 된다 — 여러 컨트롤러가 서비스 하나를 주입한다(`AuthController`·`WithdrawalController` → `AccountService`). dev 프로필에서만 뜨는 테스트 로그인도 feature 하나라 `TestLoginService`(`@Profile("dev")`)로 따로 둔다.
+  - 서비스는 책임 단위로 나누며 호출 경로만으로 분리하지 않는다. 한 도메인에 여러 서비스를 둘 수 있다.
   - **공개 메서드 하나 = API 하나.** 이름은 동작으로 — 조회 `get{대상}`·`get{대상}s`, 생성 `create{대상}`, 전체 교체 `update{대상}`, 삭제 `delete{대상}`, 그 밖은 동사로(`likeFeed`·`follow`·`readAllNotifications`·`registerPushToken`). 액터가 다르면(사용자·관리자) 같은 조회라도 따로 둔다(`AdminExerciseService.getExercises`).
 
 ```java
@@ -266,21 +263,11 @@ public class RoutineService {
 
 ---
 
-## 3. Facade (선택적 파사드)
+## 3. 서비스 조합과 트랜잭션
 
-**외부 I/O(Redis·OAuth·Apple·Kakao·FCM)와 DB 트랜잭션을 분리해야 할 때만 `facade/` 에 `{대상}Facade`(`@Component`)를 둔다**([결정 기록](decisions/2026-12-10-facade-only-for-io-separation.md)).
+외부 I/O를 수행하는 흐름은 트랜잭션 밖에서 실행한다. DB 쓰기는 별도 서비스의 `@Transactional` 메서드에 위임한다. 예를 들어 `AuthenticationService` 는 OAuth 검증 후 `AccountService.loginOrRegister` 를 호출한다.
 
-- **언제 두는가**
-  - 한 흐름에 Redis·외부 HTTP 호출과 DB 작업이 섞여, 외부 I/O 중에 DB 커넥션을 점유하지 않도록 `@Transactional` 서비스 메서드 여럿을 트랜잭션 밖에서 차례로 불러야 할 때(`AccountFacade`, `ProfileFacade`, `FeedFacade`, `PushFacade`, `WorkoutFacade.getWorkout`).
-  - 외부 I/O 가 섞여도 DB 쪽이 트랜잭션이 필요 없는 읽기 쿼리뿐이면 파사드를 두지 않는다. 서비스가 Redis 리포지토리와 조회 리포지토리를 직접 조합하고, 그 메서드에는 `@Transactional` 을 두지 않는다(`RankingService`).
-  - 교차 도메인 조합만 필요한 흐름은 파사드를 두지 않는다. 서비스가 다른 도메인의 리포지토리를 직접 주입해 한 트랜잭션 안에서 조합한다(`RoutineService`, `MemberService`, `NotificationService`, `AdminReportService`).
-  - 그 밖의 기능은 `Controller`/`EventListener` → `Service` → `Repository` 3계층을 유지한다.
-- **규칙**
-  - `facade/` 패키지에는 이름이 `Facade` 로 끝나는 `@Component` 만 둔다.
-  - 파사드는 **서비스만 주입한다** — 리포지토리·컨트롤러·다른 파사드를 주입하지 않는다(`LayerArchitectureTest` 가 강제).
-  - Redis·외부 HTTP 호출이 포함된 파사드 메서드에는 `@Transactional` 을 두지 않는다. DB 작업은 각 서비스 메서드의 짧은 트랜잭션으로 실행해 외부 I/O 중 DB 커넥션을 점유하지 않는다.
-  - 컨트롤러가 서비스 또는 파사드 하나만 주입하도록, 파사드가 있는 컨트롤러의 나머지 API 는 파사드가 서비스에 그대로 위임한다(`WorkoutFacade.createWorkout` → `WorkoutService.createWorkout`).
-  - `open-in-view: false` 환경에서 비트랜잭션 파사드가 지연 로딩 컬렉션이 있는 엔티티를 다룰 때는 반환하는 서비스의 `@Transactional(readOnly = true)` 안에서 필요한 연관을 초기화한다(`WorkoutService.getWorkoutById`·`getWorkoutsByIds`).
+`open-in-view: false` 환경에서는 반환 후 필요한 지연 로딩 컬렉션을 조회 트랜잭션 안에서 초기화한다.
   - public 메서드는 조합 순서가 한눈에 읽히도록 높은 추상화 수준을 유지하고, 스트림 변환·캐시 폴백 조합 같은 세부 절차는 private 헬퍼로 분리한다.
 - 서비스가 조회 실패 및 차단 정책을 결정하고 엔티티가 자신의 상태를 검증한다.
 

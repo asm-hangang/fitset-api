@@ -4,12 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.fitset.core.auth.controller.TestLoginController;
-import com.fitset.core.auth.repository.RefreshTokenRepository;
 import com.fitset.core.auth.repository.UserRepository;
 import com.fitset.core.auth.service.TestLoginService;
+import com.fitset.core.auth.service.TokenService;
 import com.fitset.global.exception.FitsetInitializationException;
-import com.fitset.global.security.token.JwtProvider;
-import com.fitset.global.security.token.RefreshTokenGenerator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -24,9 +22,7 @@ class TestLoginConfigTest {
             .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
             .withUserConfiguration(TestLoginConfig.class, TestLoginService.class, TestLoginController.class)
             .withBean(UserRepository.class, () -> mock(UserRepository.class))
-            .withBean(RefreshTokenRepository.class, () -> mock(RefreshTokenRepository.class))
-            .withBean(JwtProvider.class, () -> mock(JwtProvider.class))
-            .withBean(RefreshTokenGenerator.class, () -> mock(RefreshTokenGenerator.class));
+            .withBean(TokenService.class, () -> mock(TokenService.class));
 
     @Nested
     @DisplayName("테스트 로그인 빈을 띄울 때")

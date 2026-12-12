@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.core.auth.facade.AccountFacade;
+import com.fitset.core.auth.service.AuthenticationService;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.social.repository.FeedReactionCountRedisRepository;
 import com.fitset.core.support.AcceptanceTestSupport;
@@ -33,7 +33,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
 
     @Autowired
-    AccountFacade accountFacade;
+    AuthenticationService authenticationService;
 
     @Autowired
     TransactionTemplate transactionTemplate;
@@ -66,9 +66,9 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
 
     @AfterEach
     void cleanUp() {
-        accountFacade.withdraw(author);
-        accountFacade.withdraw(fan);
-        accountFacade.withdraw(other);
+        authenticationService.withdraw(author);
+        authenticationService.withdraw(fan);
+        authenticationService.withdraw(other);
         transactionTemplate.executeWithoutResult(status -> {
             exerciseRepository.delete(bench);
             muscleCategoryRepository.deleteAll(muscleCategoryRepository.findAll().stream()

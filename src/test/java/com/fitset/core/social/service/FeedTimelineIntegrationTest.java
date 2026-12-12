@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.core.auth.facade.AccountFacade;
+import com.fitset.core.auth.service.AuthenticationService;
 import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.MuscleCategory;
@@ -45,7 +45,7 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
     FeedTimelineRedisRepository feedTimelineRedisRepository;
 
     @Autowired
-    AccountFacade accountFacade;
+    AuthenticationService authenticationService;
 
     @Autowired
     TransactionTemplate transactionTemplate;
@@ -80,8 +80,8 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
     @AfterEach
     void cleanUp() {
         transactionTemplate.executeWithoutResult(status -> feedFanOutOutboxRepository.deleteAllInBatch());
-        accountFacade.withdraw(author);
-        accountFacade.withdraw(follower);
+        authenticationService.withdraw(author);
+        authenticationService.withdraw(follower);
         transactionTemplate.executeWithoutResult(status -> {
             exerciseRepository.delete(bench);
             muscleCategoryRepository.deleteAll(List.of(chest, triceps));

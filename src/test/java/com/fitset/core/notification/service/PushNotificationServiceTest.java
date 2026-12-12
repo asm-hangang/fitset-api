@@ -1,4 +1,4 @@
-package com.fitset.core.notification.facade;
+package com.fitset.core.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.core.notification.domain.Notification;
 import com.fitset.core.notification.domain.PushMessage;
-import com.fitset.core.notification.service.PushService;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.Follow;
 import com.fitset.core.social.service.CommentService;
@@ -36,8 +35,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("푸시 파사드")
-class PushFacadeTest {
+@DisplayName("푸시 서비스")
+class PushNotificationServiceTest {
 
     @Mock
     PushService pushService;
@@ -55,7 +54,7 @@ class PushFacadeTest {
     CommentService commentService;
 
     @InjectMocks
-    PushFacade pushFacade;
+    PushNotificationService pushNotificationService;
 
     @Nested
     @DisplayName("푸시를 보낼 때")
@@ -73,7 +72,7 @@ class PushFacadeTest {
             setting.apply(true, true, true, false, 90);
             given(optionService.getUserSettingOrDefault(followee)).willReturn(setting);
 
-            pushFacade.sendPushNotification(notification);
+            pushNotificationService.sendPushNotification(notification);
 
             verifyNoInteractions(pushService, profileService);
         }
@@ -84,7 +83,7 @@ class PushFacadeTest {
             given(optionService.getUserSettingOrDefault(followee)).willReturn(UserSetting.defaultOf(followee));
             given(pushService.getTokens(followee)).willReturn(List.of());
 
-            pushFacade.sendPushNotification(notification);
+            pushNotificationService.sendPushNotification(notification);
 
             verify(pushService, never()).send(anyList(), any());
             verify(pushService, never()).deleteTokens(anyList());
@@ -98,7 +97,7 @@ class PushFacadeTest {
             given(profileService.getByUserId(follower)).willReturn(UserProfileFixture.profile(follower));
             given(pushService.send(eq(List.of("alive", "dead")), any())).willReturn(List.of("dead"));
 
-            pushFacade.sendPushNotification(notification);
+            pushNotificationService.sendPushNotification(notification);
 
             verify(pushService).send(eq(List.of("alive", "dead")), any());
             verify(pushService).deleteTokens(List.of("dead"));
@@ -118,27 +117,12 @@ class PushFacadeTest {
             given(feedService.findById(feed.getId())).willReturn(feed);
             given(pushService.send(eq(List.of("alive")), any())).willReturn(List.of());
 
-            pushFacade.sendPushNotification(feedLikeNotification);
+            pushNotificationService.sendPushNotification(feedLikeNotification);
 
             ArgumentCaptor<PushMessage> message = ArgumentCaptor.forClass(PushMessage.class);
             verify(pushService).send(eq(List.of("alive")), message.capture());
             assertThat(message.getValue().body()).startsWith(FeedFixture.BENCH_FEED_TITLE);
             verify(pushService, never()).deleteTokens(anyList());
-        }
-    }
-
-    @Nested
-    @DisplayName("푸시 토큰을 지울 때")
-    class DeletePushTokens {
-
-        @Test
-        @DisplayName("푸시 서비스에 위임한다")
-        void delegatesToPushService() {
-            UUID userId = UUID.randomUUID();
-
-            pushFacade.deletePushTokens(userId);
-
-            verify(pushService).deletePushTokens(userId);
         }
     }
 }

@@ -1,4 +1,4 @@
-package com.fitset.core.training.facade;
+package com.fitset.core.social.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -15,11 +15,7 @@ import com.fitset.core.social.domain.FeedSharing;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.domain.SharedWorkout;
 import com.fitset.core.social.dto.WorkoutDetailV2Response;
-import com.fitset.core.social.legacy.facade.LegacyWorkoutFeedFacade;
-import com.fitset.core.social.service.CommentService;
-import com.fitset.core.social.service.FeedLikeService;
-import com.fitset.core.social.service.FeedReactionCountService;
-import com.fitset.core.social.service.FeedService;
+import com.fitset.core.social.legacy.service.LegacyWorkoutFeedService;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutExerciseSet;
 import com.fitset.core.training.legacy.dto.WorkoutDetailResponse;
@@ -34,6 +30,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -44,8 +41,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("운동 기록 파사드")
-class WorkoutFacadeTest {
+@DisplayName("운동 기록 서비스")
+class WorkoutDetailServiceTest {
 
     @Mock
     WorkoutService workoutService;
@@ -72,10 +69,20 @@ class WorkoutFacadeTest {
     CommentService commentService;
 
     @InjectMocks
-    WorkoutFacade workoutFacade;
+    WorkoutDetailService workoutDetailService;
 
-    @InjectMocks
-    LegacyWorkoutFeedFacade legacyWorkoutFeedFacade;
+    LegacyWorkoutFeedService legacyWorkoutFeedService;
+
+    @BeforeEach
+    void setUp() {
+        legacyWorkoutFeedService = new LegacyWorkoutFeedService(
+                workoutDetailService,
+                exerciseService,
+                profileService,
+                feedLikeService,
+                feedReactionCountService,
+                commentService);
+    }
 
     private final UUID owner = UUID.randomUUID();
     private final UUID stranger = UUID.randomUUID();
@@ -124,7 +131,7 @@ class WorkoutFacadeTest {
             workoutExists();
             given(feedService.getSharedWorkout(workout, owner)).willReturn(new SharedWorkout(workout, null));
 
-            WorkoutDetailResponse response = legacyWorkoutFeedFacade.getWorkout(owner, workoutId);
+            WorkoutDetailResponse response = legacyWorkoutFeedService.getWorkout(owner, workoutId);
 
             assertThat(response.id()).isEqualTo(workoutId);
             assertThat(response.feed()).isNull();
@@ -150,7 +157,7 @@ class WorkoutFacadeTest {
                     .willReturn(List.of(firstSet.getId()));
             WorkoutFixture.heartRate(workout);
 
-            WorkoutDetailResponse response = legacyWorkoutFeedFacade.getWorkout(owner, workoutId);
+            WorkoutDetailResponse response = legacyWorkoutFeedService.getWorkout(owner, workoutId);
 
             assertThat(response.calories()).isEqualTo(245);
             assertThat(response.exercises().getFirst().sets())
@@ -165,7 +172,7 @@ class WorkoutFacadeTest {
             workoutExists();
             feedExists(stranger, FeedVisibility.PUBLIC, true, true);
 
-            WorkoutDetailResponse response = legacyWorkoutFeedFacade.getWorkout(stranger, workoutId);
+            WorkoutDetailResponse response = legacyWorkoutFeedService.getWorkout(stranger, workoutId);
 
             assertThat(response.exercises().getFirst().sets()).allSatisfy(set -> {
                 assertThat(set.weight()).isNull();
@@ -181,7 +188,7 @@ class WorkoutFacadeTest {
             feedExists(stranger, FeedVisibility.PUBLIC, false, false);
             WorkoutFixture.heartRate(workout);
 
-            WorkoutDetailResponse response = legacyWorkoutFeedFacade.getWorkout(stranger, workoutId);
+            WorkoutDetailResponse response = legacyWorkoutFeedService.getWorkout(stranger, workoutId);
 
             assertThat(response.heartRate().averageBpm()).isEqualTo(WorkoutFixture.AVERAGE_BPM);
             assertThat(response.heartRate().maxBpm()).isNull();
@@ -205,7 +212,7 @@ class WorkoutFacadeTest {
             given(feedService.getSharedWorkout(workout, stranger)).willReturn(new SharedWorkout(workout, feed));
             given(exerciseService.getExercisesByIds(Set.of(exerciseId))).willReturn(List.of(bench));
 
-            WorkoutDetailV2Response response = workoutFacade.getWorkoutV2(stranger, workoutId);
+            WorkoutDetailV2Response response = workoutDetailService.getWorkoutV2(stranger, workoutId);
 
             assertThat(response.feedId()).isEqualTo(feed.getId());
             verifyNoInteractions(commentService, feedLikeService, feedReactionCountService, profileService);
@@ -221,7 +228,7 @@ class WorkoutFacadeTest {
             given(feedService.getSharedWorkout(workout, stranger)).willReturn(new SharedWorkout(workout, feed));
             given(exerciseService.getExercisesByIds(Set.of(exerciseId))).willReturn(List.of(bench));
 
-            WorkoutDetailV2Response response = workoutFacade.getWorkoutV2(stranger, workoutId);
+            WorkoutDetailV2Response response = workoutDetailService.getWorkoutV2(stranger, workoutId);
 
             assertThat(response.exercises().getFirst().sets()).allSatisfy(set -> {
                 assertThat(set.weight()).isNull();

@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.core.auth.facade.AccountFacade;
+import com.fitset.core.auth.service.AuthenticationService;
 import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.MuscleCategory;
@@ -58,7 +58,7 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
     StringRedisTemplate redisTemplate;
 
     @Autowired
-    AccountFacade accountFacade;
+    AuthenticationService authenticationService;
 
     @Autowired
     TransactionTemplate transactionTemplate;
@@ -90,7 +90,7 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
 
     @AfterEach
     void cleanUp() {
-        List.of(me, followee, stranger).forEach(accountFacade::withdraw);
+        List.of(me, followee, stranger).forEach(authenticationService::withdraw);
         transactionTemplate.executeWithoutResult(status -> {
             exerciseRepository.delete(bench);
             muscleCategoryRepository.deleteAll(List.of(chest, triceps));

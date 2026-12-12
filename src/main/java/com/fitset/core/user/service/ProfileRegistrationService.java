@@ -1,27 +1,20 @@
-package com.fitset.core.user.facade;
+package com.fitset.core.user.service;
 
 import com.fitset.core.user.domain.Nickname;
 import com.fitset.core.user.dto.CreateUserProfileRequest;
 import com.fitset.core.user.dto.CreateUserProfileResponse;
 import com.fitset.core.user.dto.NicknameAvailabilityResponse;
 import com.fitset.core.user.dto.UpdateUserProfileRequest;
-import com.fitset.core.user.dto.UserProfileResponse;
-import com.fitset.core.user.service.NicknameReservationService;
-import com.fitset.core.user.service.ProfileService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
-@Component
+@Service
 @RequiredArgsConstructor
-public class ProfileFacade {
+public class ProfileRegistrationService {
 
     private final ProfileService profileService;
     private final NicknameReservationService nicknameReservationService;
-
-    public UserProfileResponse getProfile(UUID loginUserId) {
-        return profileService.getProfile(loginUserId);
-    }
 
     public NicknameAvailabilityResponse getNicknameAvailability(UUID loginUserId, String nickname) {
         Nickname candidate = new Nickname(nickname);

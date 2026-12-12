@@ -10,7 +10,7 @@ import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.FitsetApplication;
 import com.fitset.core.app.service.AppConfigService;
 import com.fitset.core.app.service.MlModelService;
-import com.fitset.core.auth.facade.AccountFacade;
+import com.fitset.core.auth.service.AuthenticationService;
 import com.fitset.core.auth.service.ConsentService;
 import com.fitset.core.auth.service.TokenService;
 import com.fitset.core.exercise.service.ExerciseService;
@@ -18,19 +18,21 @@ import com.fitset.core.notification.service.NotificationService;
 import com.fitset.core.notification.service.PushService;
 import com.fitset.core.ranking.service.RankingService;
 import com.fitset.core.report.service.ReportService;
-import com.fitset.core.social.facade.FeedFacade;
-import com.fitset.core.social.legacy.facade.LegacyWorkoutFeedFacade;
+import com.fitset.core.social.legacy.service.LegacyWorkoutFeedService;
 import com.fitset.core.social.service.BlockService;
 import com.fitset.core.social.service.CommentService;
 import com.fitset.core.social.service.FeedLikeService;
+import com.fitset.core.social.service.FeedQueryService;
 import com.fitset.core.social.service.FollowService;
 import com.fitset.core.social.service.MemberService;
-import com.fitset.core.training.facade.WorkoutFacade;
+import com.fitset.core.social.service.WorkoutDetailService;
 import com.fitset.core.training.service.MuscleRecoveryService;
 import com.fitset.core.training.service.RoutineService;
-import com.fitset.core.user.facade.ProfileFacade;
+import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.service.BodyWeightService;
 import com.fitset.core.user.service.OptionService;
+import com.fitset.core.user.service.ProfileRegistrationService;
+import com.fitset.core.user.service.ProfileService;
 import com.fitset.global.security.token.JwtProvider;
 import com.fitset.global.security.web.JwtAuthenticationFilter;
 import java.util.UUID;
@@ -66,7 +68,7 @@ public abstract class ApiDocumentTestSupport {
     protected AppConfigService appConfigService;
 
     @MockitoBean
-    protected AccountFacade accountFacade;
+    protected AuthenticationService authenticationService;
 
     @MockitoBean
     protected TokenService tokenService;
@@ -96,7 +98,7 @@ public abstract class ApiDocumentTestSupport {
     protected ReportService reportService;
 
     @MockitoBean
-    protected FeedFacade feedFacade;
+    protected FeedQueryService feedQueryService;
 
     @MockitoBean
     protected FeedLikeService feedLikeService;
@@ -114,7 +116,10 @@ public abstract class ApiDocumentTestSupport {
     protected BlockService blockService;
 
     @MockitoBean
-    protected ProfileFacade profileFacade;
+    protected ProfileService profileService;
+
+    @MockitoBean
+    protected ProfileRegistrationService profileRegistrationService;
 
     @MockitoBean
     protected BodyWeightService bodyWeightService;
@@ -123,10 +128,13 @@ public abstract class ApiDocumentTestSupport {
     protected OptionService optionService;
 
     @MockitoBean
-    protected WorkoutFacade workoutFacade;
+    protected WorkoutService workoutService;
 
     @MockitoBean
-    protected LegacyWorkoutFeedFacade legacyWorkoutFeedFacade;
+    protected WorkoutDetailService workoutDetailService;
+
+    @MockitoBean
+    protected LegacyWorkoutFeedService legacyWorkoutFeedService;
 
     @MockitoBean
     protected RoutineService routineService;

@@ -1,8 +1,9 @@
 package com.fitset.core.training.legacy.controller;
 
-import com.fitset.core.social.legacy.facade.LegacyWorkoutFeedFacade;
+import com.fitset.core.social.legacy.service.LegacyWorkoutFeedService;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.legacy.dto.WorkoutDetailResponse;
+import com.fitset.core.training.service.WorkoutService;
 import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -21,12 +22,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class LegacyWorkoutController {
 
-    private final LegacyWorkoutFeedFacade legacyWorkoutFeedFacade;
+    private final WorkoutService workoutService;
+    private final LegacyWorkoutFeedService legacyWorkoutFeedService;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/workouts/{workoutId}")
     public WorkoutDetailResponse getWorkout(@LoginUser UUID loginUserId, @PathVariable UUID workoutId) {
-        return legacyWorkoutFeedFacade.getWorkout(loginUserId, workoutId);
+        return legacyWorkoutFeedService.getWorkout(loginUserId, workoutId);
     }
 
     @Retryable(includes = DataIntegrityViolationException.class, maxRetries = 1, delay = 0)
@@ -34,8 +36,7 @@ public class LegacyWorkoutController {
     @PostMapping("/api/v1/workouts")
     public WorkoutDetailResponse createWorkout(
             @LoginUser UUID loginUserId, @Valid @RequestBody CreateWorkoutRequest request) {
-        UUID workoutId =
-                legacyWorkoutFeedFacade.createWorkout(loginUserId, request).workoutId();
+        UUID workoutId = workoutService.createWorkout(loginUserId, request).workoutId();
 
         return getWorkout(loginUserId, workoutId);
     }

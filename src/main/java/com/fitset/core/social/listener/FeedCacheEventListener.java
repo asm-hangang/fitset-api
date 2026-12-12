@@ -1,7 +1,8 @@
 package com.fitset.core.social.listener;
 
 import com.fitset.core.social.event.FeedChangedEvent;
-import com.fitset.core.social.facade.FeedFacade;
+import com.fitset.core.social.service.FeedAuthorService;
+import com.fitset.core.social.service.FeedCardService;
 import com.fitset.core.user.event.UserProfileChangedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -11,15 +12,16 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class FeedCacheEventListener {
 
-    private final FeedFacade feedFacade;
+    private final FeedCardService feedCardService;
+    private final FeedAuthorService feedAuthorService;
 
     @TransactionalEventListener
     public void invalidateCards(FeedChangedEvent event) {
-        feedFacade.invalidateCards(event.feedIds());
+        feedCardService.invalidateAll(event.feedIds());
     }
 
     @TransactionalEventListener
     public void invalidateAuthor(UserProfileChangedEvent event) {
-        feedFacade.invalidateAuthor(event.userId());
+        feedAuthorService.invalidate(event.userId());
     }
 }

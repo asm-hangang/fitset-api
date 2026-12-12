@@ -2,7 +2,7 @@ package com.fitset.core.social.controller;
 
 import com.fitset.core.social.dto.FeedDetailResponse;
 import com.fitset.core.social.dto.FeedListResponse;
-import com.fitset.core.social.facade.FeedFacade;
+import com.fitset.core.social.service.FeedQueryService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.web.LoginUser;
 import java.util.UUID;
@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class FeedController {
 
-    private final FeedFacade feedFacade;
+    private final FeedQueryService feedQueryService;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/feeds")
@@ -26,13 +26,13 @@ public class FeedController {
             @LoginUser UUID loginUserId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return feedFacade.getFeeds(loginUserId, PageQuery.of(page, limit));
+        return feedQueryService.getFeeds(loginUserId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/feeds/{feedId}")
     public FeedDetailResponse getFeed(@LoginUser UUID loginUserId, @PathVariable UUID feedId) {
-        return feedFacade.getFeed(loginUserId, feedId);
+        return feedQueryService.getFeed(loginUserId, feedId);
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -42,6 +42,6 @@ public class FeedController {
             @PathVariable UUID userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return feedFacade.getUserFeeds(loginUserId, userId, PageQuery.of(page, limit));
+        return feedQueryService.getUserFeeds(loginUserId, userId, PageQuery.of(page, limit));
     }
 }
