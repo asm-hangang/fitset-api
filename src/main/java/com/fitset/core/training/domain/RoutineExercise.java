@@ -22,7 +22,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.BatchSize;
 
 @Entity
-@Table(name = "workout_exercise_template")
+@Table(name = "routine_exercise")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class RoutineExercise extends BaseEntity {
@@ -30,7 +30,7 @@ public class RoutineExercise extends BaseEntity {
     private static final int MAX_SETS = 100;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "workout_template_id", nullable = false)
+    @JoinColumn(name = "routine_id", nullable = false)
     private Routine routine;
 
     @Column(name = "exercise_id", nullable = false)

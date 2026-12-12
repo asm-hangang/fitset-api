@@ -24,7 +24,7 @@ import org.hibernate.annotations.BatchSize;
 import org.jspecify.annotations.Nullable;
 
 @Entity
-@Table(name = "workout_exercise_history")
+@Table(name = "workout_exercise")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class WorkoutExercise extends BaseEntity {
@@ -32,7 +32,7 @@ public class WorkoutExercise extends BaseEntity {
     private static final int MAX_SETS = 100;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "workout_history_id", nullable = false)
+    @JoinColumn(name = "workout_id", nullable = false)
     private Workout workout;
 
     @Column(name = "exercise_id", nullable = false)

@@ -262,11 +262,11 @@ CREATE TABLE IF NOT EXISTS exercise_muscle (
     CONSTRAINT fk_exercise_muscle_muscle   FOREIGN KEY (muscle_id)   REFERENCES muscle (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 루틴(운동 템플릿) 계층: workout_template → workout_exercise_template → workout_exercise_set_template.
+-- 루틴(운동 템플릿) 계층: routine → routine_exercise → routine_set.
 -- is_ai_generated 은 Hibernate 의 boolean → BIT(1) 매핑과 정합.
 -- deleted_at: 지우면 행과 하위 종목·세트를 남기고 시각만 적는다(다른 기기 동기화·어드민 조회용). 조회는 deleted_at IS NULL 로 거른다.
 -- client_id: 앱이 만든 식별자. 재전송된 생성 요청을 (user_id, client_id) 로 알아보고 처음 만든 것을 돌려준다. 지운 행도 제약에 남는다.
-CREATE TABLE IF NOT EXISTS workout_template (
+CREATE TABLE IF NOT EXISTS routine (
     id              BINARY(16)   NOT NULL,
     user_id         BINARY(16)   NOT NULL,
     client_id       BINARY(16)   NOT NULL,
@@ -276,99 +276,99 @@ CREATE TABLE IF NOT EXISTS workout_template (
     updated_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     deleted_at      DATETIME(6),
     PRIMARY KEY (id),
-    UNIQUE KEY uk_workout_template_client (user_id, client_id),
+    UNIQUE KEY uk_routine_client (user_id, client_id),
     KEY idx_routine_user_updated (user_id, updated_at, id),
-    CONSTRAINT fk_workout_template_user FOREIGN KEY (user_id) REFERENCES social_user (id)
+    CONSTRAINT fk_routine_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS workout_exercise_template (
+CREATE TABLE IF NOT EXISTS routine_exercise (
     id          BINARY(16)  NOT NULL,
-    workout_template_id  BINARY(16)  NOT NULL,
+    routine_id  BINARY(16)  NOT NULL,
     exercise_id BINARY(16)  NOT NULL,
     sort_order  INTEGER     NOT NULL,
     created_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_workout_exercise_template_template FOREIGN KEY (workout_template_id)  REFERENCES workout_template (id),
-    CONSTRAINT fk_workout_exercise_template_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
+    CONSTRAINT fk_routine_exercise_routine FOREIGN KEY (routine_id)  REFERENCES routine (id),
+    CONSTRAINT fk_routine_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS workout_exercise_set_template (
+CREATE TABLE IF NOT EXISTS routine_set (
     id                      BINARY(16)   NOT NULL,
-    workout_exercise_template_id     BINARY(16)   NOT NULL,
+    routine_exercise_id     BINARY(16)   NOT NULL,
     sort_order              INTEGER      NOT NULL,
     default_weight          DECIMAL(6,2) NOT NULL DEFAULT 0,
     target_reps             INTEGER      NOT NULL DEFAULT 0,
-    target_duration INTEGER      NOT NULL DEFAULT 0,
+    target_duration_seconds INTEGER      NOT NULL DEFAULT 0,
     created_at              DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at              DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_workout_exercise_set_template_parent FOREIGN KEY (workout_exercise_template_id) REFERENCES workout_exercise_template (id)
+    CONSTRAINT fk_routine_set_parent FOREIGN KEY (routine_exercise_id) REFERENCES routine_exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 워크아웃(완료한 운동 기록) 계층: workout_history → workout_exercise_history → workout_exercise_set_history.
+-- 워크아웃(완료한 운동 기록) 계층: workout → workout_exercise → workout_set.
 -- 세트 weight·reps·duration은 종목에 따라 비워 둔다. rest 기본값은 0이다.
--- workout_template_id 는 어떤 루틴으로 시작한 운동 기록인지의 참조. 빈 운동이면 NULL.
+-- routine_id 는 어떤 루틴으로 시작한 운동 기록인지의 참조. 빈 운동이면 NULL.
 -- 루틴이 삭제돼도 운동 기록 자체는 남아야 하므로 ON DELETE SET NULL(루틴 없이 한 운동과 같은 상태가 된다).
---   루틴은 deleted_at 으로 지우므로 FK 가 돌지 않는다. 루틴을 지울 때 애플리케이션이 workout_template_id 를 NULL 로 비운다.
+--   루틴은 deleted_at 으로 지우므로 FK 가 돌지 않는다. 루틴을 지울 때 애플리케이션이 routine_id 를 NULL 로 비운다.
 -- deleted_at: 지우면 행과 하위 종목·세트를 남기고 시각만 적는다(다른 기기 동기화·어드민 조회용). 조회는 deleted_at IS NULL 로 거른다.
 -- client_id: 앱이 만든 식별자. 재전송된 생성 요청을 (user_id, client_id) 로 알아보고 처음 만든 것을 돌려준다. 지운 행도 제약에 남는다.
 -- total_volume: 세트 중량×횟수의 합. 기록을 저장·수정할 때 세트에서 다시 센다. 볼륨 랭킹이 세트 행을 읽지 않게 둔다.
--- idx_workout_history_started_at: 랭킹은 사용자로 먼저 좁히지 못하고 기간으로만 걸러 전 사용자를 접는다. 그 범위 스캔용.
+-- idx_workout_started_at: 랭킹은 사용자로 먼저 좁히지 못하고 기간으로만 걸러 전 사용자를 접는다. 그 범위 스캔용.
 --   볼륨 랭킹이 테이블 행을 읽지 않도록 user_id·total_volume·deleted_at 까지 담는다.
-CREATE TABLE IF NOT EXISTS workout_history (
+CREATE TABLE IF NOT EXISTS workout (
     id                      BINARY(16)  NOT NULL,
     user_id                 BINARY(16)  NOT NULL,
     client_id               BINARY(16)  NOT NULL,
-    workout_template_id              BINARY(16),
+    routine_id              BINARY(16),
     started_at              DATETIME(6) NOT NULL,
     ended_at                DATETIME(6) NOT NULL,
-    active_duration         INTEGER     NOT NULL,
+    active_duration_seconds         INTEGER     NOT NULL,
     total_volume            DECIMAL(15,2) NOT NULL DEFAULT 0,
     created_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     deleted_at              DATETIME(6),
     PRIMARY KEY (id),
-    UNIQUE KEY uk_workout_history_client (user_id, client_id),
+    UNIQUE KEY uk_workout_client (user_id, client_id),
     KEY idx_workout_user_timeline (user_id, deleted_at, started_at, id),
     KEY idx_workout_user_updated (user_id, updated_at, id),
-    KEY idx_workout_history_started_at (started_at, user_id, total_volume, deleted_at),
-    CONSTRAINT fk_workout_history_user    FOREIGN KEY (user_id)    REFERENCES social_user (id),
-    CONSTRAINT fk_workout_history_template FOREIGN KEY (workout_template_id) REFERENCES workout_template (id) ON DELETE SET NULL
+    KEY idx_workout_started_at (started_at, user_id, total_volume, deleted_at),
+    CONSTRAINT fk_workout_user    FOREIGN KEY (user_id)    REFERENCES social_user (id),
+    CONSTRAINT fk_workout_routine FOREIGN KEY (routine_id) REFERENCES routine (id) ON DELETE SET NULL
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS workout_exercise_history (
+CREATE TABLE IF NOT EXISTS workout_exercise (
     id          BINARY(16)  NOT NULL,
-    workout_history_id  BINARY(16)  NOT NULL,
+    workout_id  BINARY(16)  NOT NULL,
     exercise_id BINARY(16)  NOT NULL,
     sort_order  INTEGER     NOT NULL,
     created_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_workout_exercise_history_history  FOREIGN KEY (workout_history_id)  REFERENCES workout_history (id),
-    CONSTRAINT fk_workout_exercise_history_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
+    CONSTRAINT fk_workout_exercise_workout  FOREIGN KEY (workout_id)  REFERENCES workout (id),
+    CONSTRAINT fk_workout_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- user_id/exercise_id 는 상위 테이블에서 내려온 값이다. 개인 최고 기록 후보를 먼저 좁힌다. 운동 삭제 여부와 달성 시점은 상위 운동을 조인해 확인한다.
 -- record_value 는 종목 유형대로 최고 기록을 비교할 값이다(중량·횟수=Epley 1RM, 맨몸=reps, 시간=duration). 0 이하이거나 없으면 NULL.
 --   세트를 저장할 때 엔티티가 계산해 넣는다. 종목 유형은 바꾸지 않으므로 다시 계산할 일이 없다.
 -- weight/reps/duration 은 그 종목에 해당하는 것만 채운다. 비워 둔 것과 0 을 기록한 것은 다르다.
-CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
+CREATE TABLE IF NOT EXISTS workout_set (
     id                  BINARY(16)   NOT NULL,
-    workout_exercise_history_id BINARY(16)   NOT NULL,
+    workout_exercise_id BINARY(16)   NOT NULL,
     user_id             BINARY(16)   NOT NULL,
     exercise_id         BINARY(16)   NOT NULL,
     sort_order          INTEGER      NOT NULL,
     weight              DECIMAL(6,2),
     reps                INTEGER,
-    duration    INTEGER,
-    rest        INTEGER      NOT NULL,
+    duration_seconds    INTEGER,
+    rest_seconds        INTEGER      NOT NULL,
     record_value DECIMAL(10,2),
     created_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    KEY idx_workout_exercise_set_history_record (user_id, exercise_id, record_value),
-    CONSTRAINT fk_workout_exercise_set_history_parent FOREIGN KEY (workout_exercise_history_id) REFERENCES workout_exercise_history (id)
+    KEY idx_workout_set_record (user_id, exercise_id, record_value),
+    CONSTRAINT fk_workout_set_parent FOREIGN KEY (workout_exercise_id) REFERENCES workout_exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- 피드 계층: feed → feed_comment → feed_comment_like / feed_like.
@@ -378,7 +378,6 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
 -- 워치가 잰 심박 요약. 건강 민감정보라 기록이 소프트 삭제돼도 이 행은 바로 지운다.
 -- user_id 는 회원 탈퇴 때 한 번에 지우려고 함께 둔다.
 CREATE TABLE IF NOT EXISTS workout_heart_rate (
-    id           BINARY(16)  NOT NULL,
     workout_id   BINARY(16)  NOT NULL,
     user_id      BINARY(16)  NOT NULL,
     average_bpm  INTEGER     NOT NULL,
@@ -387,10 +386,9 @@ CREATE TABLE IF NOT EXISTS workout_heart_rate (
     zone_seconds JSON        NOT NULL,
     created_at   DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at   DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_workout_heart_rate_workout (workout_id),
+    PRIMARY KEY (workout_id),
     KEY idx_workout_heart_rate_user (user_id),
-    CONSTRAINT fk_workout_heart_rate_workout FOREIGN KEY (workout_id) REFERENCES workout_history (id),
+    CONSTRAINT fk_workout_heart_rate_workout FOREIGN KEY (workout_id) REFERENCES workout (id),
     CONSTRAINT fk_workout_heart_rate_user    FOREIGN KEY (user_id)    REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -423,7 +421,7 @@ CREATE TABLE IF NOT EXISTS feed (
     UNIQUE KEY uk_feed_workout (workout_id),
     KEY idx_feed_user_created_visibility (user_id, created_at, visibility),
     CONSTRAINT fk_feed_user   FOREIGN KEY (user_id)    REFERENCES social_user (id),
-    CONSTRAINT fk_feed_workout FOREIGN KEY (workout_id) REFERENCES workout_history (id)
+    CONSTRAINT fk_feed_workout FOREIGN KEY (workout_id) REFERENCES workout (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS feed_comment (
@@ -543,3 +541,17 @@ CREATE TABLE IF NOT EXISTS report (
     PRIMARY KEY (id),
     UNIQUE KEY uk_report (reporter_id, target_type, target_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- fitset-ai가 새 테이블로 전환될 때까지 기존 조회 계약을 유지한다.
+CREATE OR REPLACE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW workout_history AS
+SELECT id, user_id, started_at, ended_at, active_duration_seconds AS active_duration, deleted_at
+FROM workout;
+
+CREATE OR REPLACE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW workout_exercise_history AS
+SELECT id, workout_id AS workout_history_id, exercise_id, sort_order
+FROM workout_exercise;
+
+CREATE OR REPLACE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW workout_exercise_set_history AS
+SELECT id, workout_exercise_id AS workout_exercise_history_id, sort_order,
+       duration_seconds AS duration, rest_seconds AS rest, weight, reps
+FROM workout_set;
