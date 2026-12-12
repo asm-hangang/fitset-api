@@ -117,8 +117,8 @@ class RoutineServiceTest {
             Routine neverPerformed = RoutineFixture.chestTemplate(owner, neverPerformedRoutineId, exerciseId);
             given(routineRepository.findActivePage(owner, FIRST_PAGE))
                     .willReturn(new SliceImpl<>(List.of(performed, neverPerformed), FIRST_PAGE, true));
-            given(workoutRepository.findLastPerformedByRoutineIdIn(
-                            List.of(performedRoutineId, neverPerformedRoutineId)))
+            given(workoutRepository.findLastPerformedByUserAndRoutines(
+                            owner, List.of(performedRoutineId, neverPerformedRoutineId)))
                     .willReturn(List.of(new RoutineLastPerformed(performedRoutineId, LAST_PERFORMED_AT)));
             exercisesExist();
 
