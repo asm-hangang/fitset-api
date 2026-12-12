@@ -1,7 +1,7 @@
 package com.fitset.core.social.controller;
 
-import com.fitset.core.social.dto.FeedDetailResponse;
 import com.fitset.core.social.dto.FeedListResponse;
+import com.fitset.core.social.dto.FeedResponse;
 import com.fitset.core.social.service.FeedQueryService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.web.LoginUser;
@@ -31,7 +31,7 @@ public class FeedController {
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/feeds/{feedId}")
-    public FeedDetailResponse getFeed(@LoginUser UUID loginUserId, @PathVariable UUID feedId) {
+    public FeedResponse getFeed(@LoginUser UUID loginUserId, @PathVariable UUID feedId) {
         return feedQueryService.getFeed(loginUserId, feedId);
     }
 
