@@ -26,7 +26,7 @@ class UserSettingTest {
             UserSetting setting = UserSetting.defaultOf(UUID.randomUUID());
 
             // when
-            setting.apply(true, false, true, true, 90);
+            setting.updatePreferences(true, false, true, true, 90);
 
             // then
             assertThat(NotificationType.FEED_LIKE.isAllowedBy(setting)).isFalse();
@@ -42,7 +42,7 @@ class UserSettingTest {
             UserSetting setting = UserSetting.defaultOf(UUID.randomUUID());
 
             // when
-            setting.apply(true, true, false, true, 90);
+            setting.updatePreferences(true, true, false, true, 90);
 
             // then
             assertThat(NotificationType.COMMENT.isAllowedBy(setting)).isFalse();
@@ -57,7 +57,7 @@ class UserSettingTest {
             UserSetting setting = UserSetting.defaultOf(UUID.randomUUID());
 
             // when
-            setting.apply(true, true, true, false, 90);
+            setting.updatePreferences(true, true, true, false, 90);
 
             // then
             assertThat(NotificationType.FOLLOW.isAllowedBy(setting)).isFalse();
@@ -68,23 +68,26 @@ class UserSettingTest {
 
     @Nested
     @DisplayName("기본 휴식 시간을 바꿀 때")
-    class Apply {
+    class UpdatePreferences {
 
         @Test
         @DisplayName("범위 안이면 바뀐다")
         void changesWhenInRange() {
-            assertThatCode(() -> UserSetting.defaultOf(UUID.randomUUID()).apply(true, true, true, true, 600))
+            assertThatCode(() ->
+                            UserSetting.defaultOf(UUID.randomUUID()).updatePreferences(true, true, true, true, 600))
                     .doesNotThrowAnyException();
         }
 
         @Test
         @DisplayName("범위 밖이면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenOutOfRange() {
-            assertThatThrownBy(() -> UserSetting.defaultOf(UUID.randomUUID()).apply(true, true, true, true, -1))
+            assertThatThrownBy(() ->
+                            UserSetting.defaultOf(UUID.randomUUID()).updatePreferences(true, true, true, true, -1))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
-            assertThatThrownBy(() -> UserSetting.defaultOf(UUID.randomUUID()).apply(true, true, true, true, 601))
+            assertThatThrownBy(() ->
+                            UserSetting.defaultOf(UUID.randomUUID()).updatePreferences(true, true, true, true, 601))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

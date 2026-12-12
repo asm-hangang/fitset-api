@@ -8,8 +8,8 @@ import com.fitset.core.social.service.CommentService;
 import com.fitset.core.social.service.FeedService;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.domain.UserSetting;
-import com.fitset.core.user.service.OptionService;
 import com.fitset.core.user.service.ProfileService;
+import com.fitset.core.user.service.UserPreferenceService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -21,13 +21,13 @@ import org.springframework.stereotype.Service;
 public class PushNotificationService {
 
     private final PushService pushService;
-    private final OptionService optionService;
+    private final UserPreferenceService userPreferenceService;
     private final ProfileService profileService;
     private final FeedService feedService;
     private final CommentService commentService;
 
     public void sendPushNotification(Notification notification) {
-        UserSetting setting = optionService.getUserSettingOrDefault(notification.getRecipientId());
+        UserSetting setting = userPreferenceService.getUserSettingOrDefault(notification.getRecipientId());
         if (!notification.getType().isAllowedBy(setting)) {
             return;
         }

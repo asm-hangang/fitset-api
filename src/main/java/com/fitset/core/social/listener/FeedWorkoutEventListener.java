@@ -20,12 +20,12 @@ public class FeedWorkoutEventListener {
     }
 
     @EventListener
-    public void retitleFeed(WorkoutUpdatedEvent event) {
-        feedService.retitleFeed(event.workoutId(), event.title());
+    public void updateFeedTitle(WorkoutUpdatedEvent event) {
+        feedService.updateTitleByWorkoutId(event.workoutId(), event.title());
     }
 
     @EventListener
-    public void deleteFeed(WorkoutDeletedEvent event) {
-        feedService.deleteFeed(event.workoutId());
+    public void deleteWorkoutFeed(WorkoutDeletedEvent event) {
+        feedService.deleteByWorkoutId(event.workoutId());
     }
 }

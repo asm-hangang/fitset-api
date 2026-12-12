@@ -89,7 +89,7 @@ public class FeedService {
     }
 
     @Transactional
-    public void retitleFeed(UUID workoutId, String title) {
+    public void updateTitleByWorkoutId(UUID workoutId, String title) {
         Feed feed = feedRepository.findByWorkoutId(workoutId).orElse(null);
         if (feed == null) {
             return;
@@ -100,7 +100,7 @@ public class FeedService {
     }
 
     @Transactional
-    public void deleteFeed(UUID workoutId) {
+    public void deleteByWorkoutId(UUID workoutId) {
         feedRepository.findByWorkoutId(workoutId).ifPresent(this::removeFeed);
     }
 

@@ -35,7 +35,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("옵션 서비스")
-class OptionServiceTest {
+class UserPreferenceServiceTest {
     @org.junit.jupiter.api.BeforeEach
     void existingReferences() {
         org.mockito.Mockito.lenient()
@@ -53,7 +53,7 @@ class OptionServiceTest {
     MuscleCategoryRepository muscleCategoryRepository;
 
     @InjectMocks
-    OptionService optionService;
+    UserPreferenceService userPreferenceService;
 
     private final UUID loginUserId = UUID.randomUUID();
     private final UUID chestId = UUID.randomUUID();
@@ -68,7 +68,7 @@ class OptionServiceTest {
         void returnsEmptyWhenNoAvoidedMuscle() {
             given(userAvoidedMuscleRepository.findAllByUserId(loginUserId)).willReturn(List.of());
 
-            AvoidedMuscleListResponse response = optionService.getAvoidedMuscles(loginUserId);
+            AvoidedMuscleListResponse response = userPreferenceService.getAvoidedMuscles(loginUserId);
 
             assertThat(response.items()).isEmpty();
         }
@@ -85,7 +85,7 @@ class OptionServiceTest {
                             MuscleCategoryFixture.chestEntity(chestId),
                             MuscleCategoryFixture.tricepsEntity(tricepsId)));
 
-            AvoidedMuscleListResponse response = optionService.getAvoidedMuscles(loginUserId);
+            AvoidedMuscleListResponse response = userPreferenceService.getAvoidedMuscles(loginUserId);
 
             assertThat(response.items())
                     .extracting(AvoidedMuscleListResponse.MuscleResponse::muscleId)
@@ -114,7 +114,7 @@ class OptionServiceTest {
             given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId)))
                     .willReturn(0L);
 
-            assertThatThrownBy(() -> optionService.updateAvoidedMuscles(
+            assertThatThrownBy(() -> userPreferenceService.updateAvoidedMuscles(
                             loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, tricepsId))))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -125,7 +125,7 @@ class OptionServiceTest {
         @Test
         @DisplayName("기존 목록을 지우고 새 목록을 저장한다")
         void replacesExistingWithNew() {
-            optionService.updateAvoidedMuscles(
+            userPreferenceService.updateAvoidedMuscles(
                     loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, tricepsId)));
 
             verify(userAvoidedMuscleRepository).deleteAllByUserId(loginUserId);
@@ -140,7 +140,8 @@ class OptionServiceTest {
         @Test
         @DisplayName("같은 근육을 여러 번 보내도 한 번만 저장한다")
         void savesDuplicateOnce() {
-            optionService.updateAvoidedMuscles(loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, chestId)));
+            userPreferenceService.updateAvoidedMuscles(
+                    loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, chestId)));
 
             assertThat(savedAvoidedMuscles())
                     .extracting(UserAvoidedMuscle::getMuscleId)
@@ -150,7 +151,7 @@ class OptionServiceTest {
         @Test
         @DisplayName("빈 목록을 보내면 기존 목록만 지운다")
         void deletesOnlyWhenEmpty() {
-            optionService.updateAvoidedMuscles(loginUserId, new UpdateAvoidedMusclesRequest(List.of()));
+            userPreferenceService.updateAvoidedMuscles(loginUserId, new UpdateAvoidedMusclesRequest(List.of()));
 
             verify(userAvoidedMuscleRepository).deleteAllByUserId(loginUserId);
             assertThat(savedAvoidedMuscles()).isEmpty();
@@ -166,7 +167,7 @@ class OptionServiceTest {
         void returnsDefaultWithoutSavingWhenMissing() {
             given(userSettingRepository.findByUserId(loginUserId)).willReturn(Optional.empty());
 
-            UserSettingResponse response = optionService.getSetting(loginUserId);
+            UserSettingResponse response = userPreferenceService.getSetting(loginUserId);
 
             assertThat(response.restEndNotificationEnabled()).isTrue();
             assertThat(response.likeNotificationEnabled()).isTrue();
@@ -181,11 +182,11 @@ class OptionServiceTest {
         void returnsSavedValues() {
             // given
             UserSetting setting = UserSetting.defaultOf(loginUserId);
-            setting.apply(false, true, false, true, 120);
+            setting.updatePreferences(false, true, false, true, 120);
             given(userSettingRepository.findByUserId(loginUserId)).willReturn(Optional.of(setting));
 
             // when
-            UserSettingResponse response = optionService.getSetting(loginUserId);
+            UserSettingResponse response = userPreferenceService.getSetting(loginUserId);
 
             // then
             assertThat(response.restEndNotificationEnabled()).isFalse();
@@ -212,7 +213,7 @@ class OptionServiceTest {
             given(userSettingRepository.save(any())).willAnswer(invocation -> invocation.getArgument(0));
 
             // when
-            optionService.updateSetting(loginUserId, requestOf(120));
+            userPreferenceService.updateSetting(loginUserId, requestOf(120));
 
             // then
             ArgumentCaptor<UserSetting> captor = ArgumentCaptor.forClass(UserSetting.class);
@@ -234,7 +235,7 @@ class OptionServiceTest {
             given(userSettingRepository.findByUserId(loginUserId)).willReturn(Optional.of(setting));
 
             // when
-            optionService.updateSetting(loginUserId, requestOf(120));
+            userPreferenceService.updateSetting(loginUserId, requestOf(120));
 
             // then
             assertThat(setting.isRestEndNotificationEnabled()).isFalse();
@@ -249,7 +250,7 @@ class OptionServiceTest {
             given(userSettingRepository.findByUserId(loginUserId))
                     .willReturn(Optional.of(UserSetting.defaultOf(loginUserId)));
 
-            assertThatThrownBy(() -> optionService.updateSetting(loginUserId, requestOf(601)))
+            assertThatThrownBy(() -> userPreferenceService.updateSetting(loginUserId, requestOf(601)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

@@ -81,8 +81,8 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     @DisplayName("닉네임 중복확인")
-    void getNicknameAvailability() throws Exception {
-        given(profileRegistrationService.getNicknameAvailability(LOGIN_USER_ID, "인화"))
+    void checkAndReserveNickname() throws Exception {
+        given(profileRegistrationService.checkAndReserveNickname(LOGIN_USER_ID, "인화"))
                 .willReturn(NicknameAvailabilityResponse.of(true));
 
         mockMvc.perform(get("/api/v1/users/nickname-availability")

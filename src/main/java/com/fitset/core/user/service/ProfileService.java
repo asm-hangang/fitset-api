@@ -89,7 +89,7 @@ public class ProfileService {
         verifyNicknameNotTaken(nickname, loginUserId);
         UserProfile profile = getMyProfile(loginUserId);
 
-        profile.apply(
+        profile.updateProfile(
                 nickname,
                 request.toProfileImageUrl(),
                 request.gender(),

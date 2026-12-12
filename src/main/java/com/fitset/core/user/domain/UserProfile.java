@@ -84,7 +84,7 @@ public class UserProfile extends BaseEntity {
         this.level = level;
     }
 
-    public void apply(
+    public void updateProfile(
             Nickname nickname,
             ProfileImageUrl profileImageUrl,
             Gender gender,

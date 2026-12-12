@@ -315,7 +315,7 @@ class FeedTimelineServiceTest {
                     .willReturn(List.of(left));
             given(feedFanOutQueue.isEnabled()).willReturn(true);
 
-            feedFanOutService.relayLeftFanOuts();
+            feedFanOutService.retryPendingFanOuts();
 
             verify(feedFanOutQueue).send(left.getFeedId());
             verify(feedFanOutOutboxRepository).deleteAllByIdInBatch(List.of(left.getId()));
@@ -338,7 +338,7 @@ class FeedTimelineServiceTest {
                     .given(feedFanOutQueue)
                     .send(any());
 
-            assertThatThrownBy(() -> feedFanOutService.relayLeftFanOuts()).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> feedFanOutService.retryPendingFanOuts()).isInstanceOf(IllegalStateException.class);
 
             verify(feedFanOutOutboxRepository).deleteAllByIdInBatch(List.of(sent.getId()));
         }

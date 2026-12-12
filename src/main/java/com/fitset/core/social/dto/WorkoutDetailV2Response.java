@@ -72,7 +72,7 @@ public record WorkoutDetailV2Response(
                 workout.getRoutineId(),
                 workout.getStartedAt(),
                 workout.getEndedAt(),
-                workout.pause(),
+                workout.pauseDurationSeconds(),
                 workout.getActiveDuration(),
                 bodyWeight == null ? null : workout.calories(bodyWeight),
                 workout.getExercises().stream()

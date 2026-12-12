@@ -164,7 +164,7 @@ class FeedServiceTest {
 
     @Nested
     @DisplayName("운동 기록에 연결된 볼 수 있는 피드를 조회할 때")
-    class GetVisibleFeedForWorkout {
+    class GetSharedWorkout {
 
         @Test
         @DisplayName("피드가 없는 기록을 남이 보면 WORKOUT_FORBIDDEN 예외가 발생한다")
@@ -258,7 +258,7 @@ class FeedServiceTest {
 
     @Nested
     @DisplayName("기록이 수정됐을 때")
-    class RetitleFeed {
+    class UpdateTitleByWorkoutId {
 
         @Test
         @DisplayName("피드가 있으면 제목을 바꾸고 그 피드 카드 캐시를 무효화하는 이벤트를 발행한다")
@@ -266,7 +266,7 @@ class FeedServiceTest {
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
 
-            feedService.retitleFeed(workout.getId(), "토요일 아침 등 운동");
+            feedService.updateTitleByWorkoutId(workout.getId(), "토요일 아침 등 운동");
 
             assertThat(feed.getTitle()).isEqualTo("토요일 아침 등 운동");
             verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
@@ -277,7 +277,7 @@ class FeedServiceTest {
         void skipsWhenNoFeed() {
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
 
-            feedService.retitleFeed(workout.getId(), "토요일 아침 등 운동");
+            feedService.updateTitleByWorkoutId(workout.getId(), "토요일 아침 등 운동");
 
             verify(eventPublisher, never()).publishEvent(any());
         }
@@ -285,7 +285,7 @@ class FeedServiceTest {
 
     @Nested
     @DisplayName("피드를 삭제할 때")
-    class DeleteFeed {
+    class DeleteByWorkoutId {
 
         @Test
         @DisplayName("기록이 삭제돼 피드가 있으면 삭제 예고 이벤트를 먼저 발행하고 딸린 댓글·좋아요를 지운 뒤 피드를 지우고 캐시 무효화 이벤트를 발행한다")
@@ -293,7 +293,7 @@ class FeedServiceTest {
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
 
-            feedService.deleteFeed(workout.getId());
+            feedService.deleteByWorkoutId(workout.getId());
 
             InOrder order = inOrder(
                     eventPublisher,
@@ -314,7 +314,7 @@ class FeedServiceTest {
         void skipsWhenNoFeed() {
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
 
-            feedService.deleteFeed(workout.getId());
+            feedService.deleteByWorkoutId(workout.getId());
 
             verify(feedRepository, never()).delete(any());
         }

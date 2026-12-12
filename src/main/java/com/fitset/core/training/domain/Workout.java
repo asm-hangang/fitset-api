@@ -208,7 +208,7 @@ public class Workout extends BaseEntity {
                 .intValue();
     }
 
-    public int pause() {
+    public int pauseDurationSeconds() {
         return (int) Duration.between(startedAt, endedAt).toSeconds() - activeDuration;
     }
 

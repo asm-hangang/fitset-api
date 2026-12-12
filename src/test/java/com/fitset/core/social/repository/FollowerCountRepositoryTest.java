@@ -47,7 +47,7 @@ class FollowerCountRepositoryTest extends RepositoryTestSupport {
             UserProfile loaded = userProfileRepository.findByUserId(me).orElseThrow();
 
             followerCountRepository.addFollowerCount(me, 3);
-            loaded.apply(
+            loaded.updateProfile(
                     new Nickname("새이름"),
                     loaded.getProfileImageUrl(),
                     loaded.getGender(),

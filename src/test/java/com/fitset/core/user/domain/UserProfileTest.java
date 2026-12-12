@@ -62,7 +62,7 @@ class UserProfileTest {
             LocalDate underAge = LocalDate.now().minusYears(13);
 
             // when & then
-            assertThatThrownBy(() -> profile.apply(
+            assertThatThrownBy(() -> profile.updateProfile(
                             new Nickname("헬린이"),
                             new ProfileImageUrl("https://placehold.co/200x200?text=P"),
                             Gender.MALE,
@@ -83,7 +83,7 @@ class UserProfileTest {
             LocalDate birthDate = LocalDate.now().minusYears(20);
 
             // when
-            profile.apply(
+            profile.updateProfile(
                     new Nickname("득근러"),
                     new ProfileImageUrl("https://placehold.co/200x200?text=Q"),
                     Gender.FEMALE,
@@ -142,7 +142,7 @@ class UserProfileTest {
         void outOfRangeOnUpdateToo() {
             UserProfile profile = profileOf(new BigDecimal("175.0"));
 
-            assertThatThrownBy(() -> profile.apply(
+            assertThatThrownBy(() -> profile.updateProfile(
                             new Nickname("헬린이"),
                             new ProfileImageUrl("https://placehold.co/200x200?text=P"),
                             Gender.MALE,

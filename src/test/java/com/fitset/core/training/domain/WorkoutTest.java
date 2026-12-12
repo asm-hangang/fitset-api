@@ -669,7 +669,7 @@ class WorkoutTest {
         void fiveMinutesPauseInHourAndFive() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
-            assertThat(workout.pause()).isEqualTo(300);
+            assertThat(workout.pauseDurationSeconds()).isEqualTo(300);
         }
     }
 

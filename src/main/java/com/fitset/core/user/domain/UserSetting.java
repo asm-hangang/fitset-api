@@ -40,14 +40,14 @@ public class UserSetting extends BaseEntity {
 
     private UserSetting(UUID userId) {
         this.userId = userId;
-        apply(true, true, true, true, DEFAULT_REST);
+        updatePreferences(true, true, true, true, DEFAULT_REST);
     }
 
     public static UserSetting defaultOf(UUID userId) {
         return new UserSetting(userId);
     }
 
-    public void apply(
+    public void updatePreferences(
             boolean restEndNotificationEnabled,
             boolean likeNotificationEnabled,
             boolean commentNotificationEnabled,

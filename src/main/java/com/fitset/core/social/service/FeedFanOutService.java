@@ -38,12 +38,12 @@ public class FeedFanOutService {
         transactionTemplate.executeWithoutResult(status -> feedFanOutOutboxRepository.deleteByFeedId(feedId));
     }
 
-    public void relayLeftFanOuts() {
-        List<FeedFanOutOutbox> leftOutboxes = feedFanOutOutboxRepository.findAllByCreatedAtBeforeOrderByCreatedAt(
+    public void retryPendingFanOuts() {
+        List<FeedFanOutOutbox> pendingOutboxes = feedFanOutOutboxRepository.findAllByCreatedAtBeforeOrderByCreatedAt(
                 Instant.now().minus(RELAY_DELAY), PageRequest.of(0, RELAY_BATCH_SIZE));
         List<UUID> relayedIds = new ArrayList<>();
         try {
-            leftOutboxes.forEach(outbox -> {
+            pendingOutboxes.forEach(outbox -> {
                 publish(outbox.getFeedId());
                 relayedIds.add(outbox.getId());
             });
