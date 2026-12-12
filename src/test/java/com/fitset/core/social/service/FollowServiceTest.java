@@ -4,22 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.core.social.domain.Block;
 import com.fitset.core.social.domain.Follow;
 import com.fitset.core.social.dto.FollowUserListResponse;
-import com.fitset.core.social.event.FollowedEvent;
-import com.fitset.core.social.event.UnfollowedEvent;
 import com.fitset.core.social.repository.BlockRepository;
 import com.fitset.core.social.repository.FollowRepository;
+import com.fitset.core.social.repository.FollowerCountRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
@@ -37,7 +34,6 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.SliceImpl;
 
@@ -64,7 +60,10 @@ class FollowServiceTest {
     BlockService blockService;
 
     @Mock
-    ApplicationEventPublisher eventPublisher;
+    FollowerCountRepository followerCountRepository;
+
+    @Mock
+    FollowRelationService followRelationService;
 
     @InjectMocks
     FollowService followService;
@@ -79,44 +78,11 @@ class FollowServiceTest {
     class CreateFollow {
 
         @Test
-        @DisplayName("처음 팔로우하면 저장하고 팔로우 이벤트를 발행한다")
-        void savesAndPublishesEventOnFirstFollow() {
-            // given
-            given(followRepository.existsByFollowerIdAndFolloweeId(me, target)).willReturn(false);
-            given(followRepository.save(any(Follow.class))).willAnswer(invocation -> invocation.getArgument(0));
-
-            // when
+        @DisplayName("두 프로필과 차단 여부를 확인한 뒤 팔로우한다")
+        void followsAfterVerification() {
             followService.createFollow(me, target);
-
-            // then
-            verify(followRepository).save(any(Follow.class));
-            verify(userProfileRepository).addFollowerCount(target, 1);
-            verify(eventPublisher).publishEvent(any(FollowedEvent.class));
-        }
-
-        @Test
-        @DisplayName("이미 팔로우 중이면 다시 저장하지 않는다")
-        void doesNotSaveWhenAlreadyFollowing() {
-            // given
-            given(followRepository.existsByFollowerIdAndFolloweeId(me, target)).willReturn(true);
-
-            // when
-            followService.createFollow(me, target);
-
-            // then
-            verify(followRepository, never()).save(any());
-            verify(userProfileRepository, never()).addFollowerCount(any(), anyLong());
-            verifyNoInteractions(eventPublisher);
-        }
-
-        @Test
-        @DisplayName("자기 자신이면 FOLLOW_SELF_NOT_ALLOWED 예외가 발생한다")
-        void selfNotAllowedWhenSelf() {
-            assertThatThrownBy(() -> followService.createFollow(me, me))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.FOLLOW_SELF_NOT_ALLOWED);
-            verify(followRepository, never()).save(any());
+            verify(blockService).verifyNotBlockedBetween(me, target);
+            verify(followRelationService).follow(me, target);
         }
 
         @Test
@@ -132,8 +98,7 @@ class FollowServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
-            verify(followRepository, never()).save(any());
-            verifyNoInteractions(eventPublisher);
+            verifyNoInteractions(followRelationService);
         }
 
         @Test
@@ -145,7 +110,7 @@ class FollowServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
-            verify(followRepository, never()).save(any());
+            verifyNoInteractions(followRelationService);
         }
     }
 
@@ -154,26 +119,10 @@ class FollowServiceTest {
     class DeleteFollow {
 
         @Test
-        @DisplayName("상대가 존재하면 팔로우 관계를 지우고 지운 만큼 상대 팔로워 수를 줄인다")
-        void deletesFollowWhenUserExists() {
-            given(followRepository.deleteByFollowerIdAndFolloweeId(me, target)).willReturn(1);
-
+        @DisplayName("상대가 존재하면 팔로우를 해제한다")
+        void unfollowsExistingUser() {
             followService.deleteFollow(me, target);
-
-            verify(userProfileRepository).existsByUserId(target);
-            verify(userProfileRepository).addFollowerCount(target, -1);
-            verify(eventPublisher).publishEvent(new UnfollowedEvent(me, target));
-        }
-
-        @Test
-        @DisplayName("팔로우 중이 아니면 팔로워 수를 바꾸지 않고 언팔로우 이벤트도 발행하지 않는다")
-        void doesNothingWhenNotFollowing() {
-            given(followRepository.deleteByFollowerIdAndFolloweeId(me, target)).willReturn(0);
-
-            followService.deleteFollow(me, target);
-
-            verify(userProfileRepository, never()).addFollowerCount(any(), anyLong());
-            verifyNoInteractions(eventPublisher);
+            verify(followRelationService).unfollow(me, target);
         }
 
         @Test
@@ -185,7 +134,7 @@ class FollowServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
-            verify(followRepository, never()).deleteByFollowerIdAndFolloweeId(me, target);
+            verifyNoInteractions(followRelationService);
         }
     }
 
@@ -363,8 +312,8 @@ class FollowServiceTest {
 
             followService.deleteAllOf(userId);
 
-            InOrder order = inOrder(userProfileRepository, followRepository);
-            order.verify(userProfileRepository).subtractFollowerCountOfFolloweesOf(userId);
+            InOrder order = inOrder(followerCountRepository, followRepository);
+            order.verify(followerCountRepository).decrementForFolloweesOf(userId);
             order.verify(followRepository).deleteAllInvolvingUser(userId);
             verify(blockRepository).deleteAllInvolvingUser(userId);
         }

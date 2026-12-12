@@ -9,7 +9,6 @@ import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -39,29 +38,6 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> 
             order by p.followerCount desc, p.userId asc""")
     Slice<UserProfile> findRecommendedPage(
             @Param("excludedUserIds") Collection<UUID> excludedUserIds, Pageable pageable);
-
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update UserProfile p set p.followerCount = p.followerCount + :delta where p.userId = :userId")
-    void addFollowerCount(@Param("userId") UUID userId, @Param("delta") long delta);
-
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query(
-            """
-            update UserProfile p set p.followerCount = p.followerCount - 1
-            where p.userId in (select f.followeeId from Follow f where f.followerId = :followerId)""")
-    void subtractFollowerCountOfFolloweesOf(@Param("followerId") UUID followerId);
-
-    @Modifying
-    @Query(
-            nativeQuery = true,
-            value =
-                    """
-            update user_profile p
-            left join (select followee_id, count(*) as follower_count from follow group by followee_id) f
-              on f.followee_id = p.user_id
-            set p.follower_count = coalesce(f.follower_count, 0)
-            where p.follower_count <> coalesce(f.follower_count, 0)""")
-    int reconcileFollowerCounts();
 
     boolean existsByUserId(UUID userId);
 

@@ -24,6 +24,7 @@ import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.social.repository.FollowRepository;
+import com.fitset.core.social.repository.FollowerCountRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.repository.RoutineRepository;
@@ -103,6 +104,9 @@ public abstract class AcceptanceTestSupport {
     protected FollowRepository followRepository;
 
     @Autowired
+    protected FollowerCountRepository followerCountRepository;
+
+    @Autowired
     protected BlockRepository blockRepository;
 
     @Autowired
@@ -156,7 +160,7 @@ public abstract class AcceptanceTestSupport {
     /** 팔로워 수 컬럼도 함께 올려 서비스가 팔로우할 때와 같은 상태로 심는다. */
     protected void saveFollow(UUID followerId, UUID followeeId) {
         followRepository.save(new Follow(followerId, followeeId));
-        userProfileRepository.addFollowerCount(followeeId, 1);
+        followerCountRepository.addFollowerCount(followeeId, 1);
     }
 
     protected String bearer(UUID userId) {

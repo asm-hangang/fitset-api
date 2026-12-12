@@ -2,10 +2,9 @@ package com.fitset.core.social.service;
 
 import com.fitset.core.social.domain.Follow;
 import com.fitset.core.social.dto.FollowUserListResponse;
-import com.fitset.core.social.event.FollowedEvent;
-import com.fitset.core.social.event.UnfollowedEvent;
 import com.fitset.core.social.repository.BlockRepository;
 import com.fitset.core.social.repository.FollowRepository;
+import com.fitset.core.social.repository.FollowerCountRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
@@ -15,7 +14,6 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,29 +27,21 @@ public class FollowService {
     private final BlockRepository blockRepository;
     private final BlockService blockService;
     private final UserProfileRepository userProfileRepository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final FollowerCountRepository followerCountRepository;
+    private final FollowRelationService followRelationService;
 
     @Transactional
     public void createFollow(UUID loginUserId, UUID userId) {
         verifyMyProfileExists(loginUserId);
         verifyUserExists(userId);
         blockService.verifyNotBlockedBetween(loginUserId, userId);
-        if (followRepository.existsByFollowerIdAndFolloweeId(loginUserId, userId)) {
-            return;
-        }
-
-        Follow follow = followRepository.save(new Follow(loginUserId, userId));
-        eventPublisher.publishEvent(new FollowedEvent(follow));
-        userProfileRepository.addFollowerCount(userId, 1);
+        followRelationService.follow(loginUserId, userId);
     }
 
     @Transactional
     public void deleteFollow(UUID loginUserId, UUID userId) {
         verifyUserExists(userId);
-        if (followRepository.deleteByFollowerIdAndFolloweeId(loginUserId, userId) > 0) {
-            eventPublisher.publishEvent(new UnfollowedEvent(loginUserId, userId));
-            userProfileRepository.addFollowerCount(userId, -1);
-        }
+        followRelationService.unfollow(loginUserId, userId);
     }
 
     @Transactional(readOnly = true)
@@ -88,7 +78,7 @@ public class FollowService {
 
     @Transactional
     public void reconcileFollowerCounts() {
-        int reconciledCount = userProfileRepository.reconcileFollowerCounts();
+        int reconciledCount = followerCountRepository.reconcileFollowerCounts();
         if (reconciledCount > 0) {
             log.warn("팔로워 수가 follow 와 어긋난 프로필 {}개를 맞췄다", reconciledCount);
         }
@@ -96,7 +86,7 @@ public class FollowService {
 
     @Transactional
     public void deleteAllOf(UUID userId) {
-        userProfileRepository.subtractFollowerCountOfFolloweesOf(userId);
+        followerCountRepository.decrementForFolloweesOf(userId);
 
         followRepository.deleteAllInvolvingUser(userId);
         blockRepository.deleteAllInvolvingUser(userId);
