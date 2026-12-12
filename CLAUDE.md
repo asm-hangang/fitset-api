@@ -39,7 +39,7 @@
   - 서비스는 책임에 따라 나눈다. API·이벤트·주기 작업 등 호출 경로만으로 나누지 않는다.
   - 인자는 로그인 사용자·경로 변수·쿼리 파라미터를 각각, 페이지는 컨트롤러가 만든 `PageQuery.of(page, limit)` 하나, 본문은 `Request` 하나로 받고 `Response` 를 돌려준다.
   - 이벤트 리스너는 서비스 메서드가 아니라 위임하는 서비스가 있는 도메인의 `listener/` 에 `{대상}EventListener`(`@Component`)로 둔다. 리스너는 리포지토리를 주입하지 않는다(ArchUnit 이 막는다). 리스너는 컨트롤러 같은 진입점이라 `@EventListener`·`@TransactionalEventListener`·`@Async`·`@Order` 만 달고 이벤트에서 값을 꺼내 제 서비스 메서드 하나에 위임한다(`NotificationEventListener.notifyFeedLiked(FeedLikedEvent)` → `NotificationService.notifyFeedLiked(feed, likerId)`, `FeedRemovalEventListener.deleteAllOf(UserWithdrawnEvent)` → `FeedService.deleteAllOf(userId)`). 서비스는 이벤트 record 가 아니라 값을 받는다.
-  - 주기 작업은 서비스 메서드다(`AdminReportService.purgeExpiredReports`, `RankingService.rebuildBoards`). 주기 작업은 `@Scheduled` 대신 `Internal{대상}Controller` 의 `/internal/v1/**`(인증 없음, 밖에서 오는 요청은 nginx 가 404)를 서버의 cron(`fitset-platform` 의 `ec2/compose/crontab`)이 컨테이너 안에서 한 번 부른다.
+  - 주기 작업은 서비스 메서드다(`AdminReportService.purgeExpiredReports`, `RankingBoardService.rebuildBoards`). 주기 작업은 `@Scheduled` 대신 `Internal{대상}Controller` 의 `/internal/v1/**`(인증 없음, 밖에서 오는 요청은 nginx 가 404)를 서버의 cron(`fitset-platform` 의 `ec2/compose/crontab`)이 컨테이너 안에서 한 번 부른다.
   - 컨트롤러는 각 요청을 담당 서비스에 직접 위임한다. 생성 후 상세 응답을 조회할 때는 두 서비스를 차례로 호출할 수 있다.
   - `service/` 에는 `@Service` 클래스만 둔다. Reader·Writer·Policy 등을 별도 계층으로 강제하지 않는다.
   - 조회 실패·존재·차단 정책은 서비스의 private 메서드가 결정한다. 리포지토리는 조회 결과를 반환하고 비즈니스 예외를 던지지 않는다.

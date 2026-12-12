@@ -139,7 +139,7 @@ graph LR;
 graph TD;
     W["WorkoutService.createWorkout"];
     W -->|"WorkoutRecordedEvent — 같은 트랜잭션"| F["FeedService.createFeed<br/>피드와 fan-out 아웃박스 저장"];
-    W -->|"WorkoutChangedEvent — 커밋 뒤 · 비동기"| R["RankingService.updateBoards<br/>이 사용자의 랭킹 보드 점수 갱신"];
+    W -->|"WorkoutChangedEvent — 커밋 뒤 · 비동기"| R["RankingBoardService.updateUserRankings<br/>이 사용자의 랭킹 보드 점수 갱신"];
     F -->|"FeedCreatedEvent — 커밋 뒤 · 비동기"| T["FeedFanOutService.relayFanOut<br/>팔로워 타임라인에 넣기"];
 ```
 
@@ -176,7 +176,7 @@ graph LR;
 - 두 작업은 락을 공유한다. 서비스는 DB 갱신 후 커밋 직전에 소유권을 확인한다. 저장소는 커밋 성공 후 소유권을 다시 확인하고 처리 목록을 지운다. 실패하면 다음 실행이 남은 목록부터 재시도한다.
 - 원본 커밋과 Redis 기록은 별개다. Redis 장애로 보정 대상 등록까지 누락되면 전체 보정(`PUT /internal/v1/feed-reaction-counts?all=true`)으로 복구한다.
 
-**랭킹 보드.** 주·월 랭킹은 기간 안의 모든 세트를 집계해야 한다. 지금 주·달의 보드를 Redis ZSET 으로 두고, 기록이 바뀐 사용자의 점수만 커밋 뒤 갱신한다(`RankingService.updateBoards`). 5분마다 DB 집계로 보드를 통째로 다시 만들어 어긋남을 바로잡는다(`rebuildBoards`). 보드가 없거나 Redis 가 닿지 않으면 QueryDSL 집계 쿼리로 응답한다.
+**랭킹 보드.** 주·월 랭킹은 각 기간의 운동 기록에 저장된 총 볼륨과 실제 운동 시간을 사용자별로 합산한다. 지금 주·달의 보드를 Redis ZSET 으로 두고, 기록이 바뀐 사용자의 점수만 커밋 뒤 갱신한다(`RankingBoardService.updateUserRankings`). 5분마다 DB 집계로 보드를 통째로 다시 만들어 어긋남을 바로잡는다(`rebuildBoards`). 보드가 없거나 Redis 가 닿지 않으면 QueryDSL 집계 쿼리로 응답한다.
 
 ## 주기 작업
 
