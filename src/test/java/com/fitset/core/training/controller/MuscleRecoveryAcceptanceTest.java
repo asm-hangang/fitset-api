@@ -59,7 +59,7 @@ class MuscleRecoveryAcceptanceTest extends AcceptanceTestSupport {
         UUID workoutId = workoutRepository
                 .save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), end.minusSeconds(3900), end))
                 .getId();
-        workoutRepository.findByIdAndDeletedAtIsNull(workoutId).orElseThrow().delete();
+        workoutRepository.findByIdAndDeletedAtIsNull(workoutId).orElseThrow().deleteBy(ownerId);
 
         requestRecovery()
                 .andExpect(status().isOk())

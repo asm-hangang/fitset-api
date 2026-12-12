@@ -142,7 +142,7 @@ class RoutineServiceTest {
         @DisplayName("updatedSince 가 있으면 그 이후 변경분을 삭제된 루틴까지 돌려준다")
         void returnsChangesSinceIncludingDeleted() {
             Routine deleted = RoutineFixture.chestTemplate(owner, performedRoutineId, exerciseId);
-            deleted.delete();
+            deleted.deleteBy(owner);
             given(routineRepository.findChangesSince(owner, UPDATED_SINCE, FIRST_PAGE))
                     .willReturn(new SliceImpl<>(List.of(deleted), FIRST_PAGE, false));
             exercisesExist();
@@ -284,7 +284,7 @@ class RoutineServiceTest {
         @Test
         @DisplayName("같은 clientId 의 루틴이 삭제됐으면 ROUTINE_DELETED 예외가 발생한다")
         void routineDeletedWhenSameClientIdDeleted() {
-            savedRoutineWithSameClientId().delete();
+            savedRoutineWithSameClientId().deleteBy(owner);
 
             assertThatThrownBy(() -> routineService.createRoutine(owner, request))
                     .isInstanceOf(FitsetErrorResponseException.class)

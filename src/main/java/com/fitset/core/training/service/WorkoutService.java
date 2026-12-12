@@ -1,7 +1,6 @@
 package com.fitset.core.training.service;
 
-import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.Exercises;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
@@ -100,11 +99,11 @@ public class WorkoutService {
 
         verifyMyProfileExists(loginUserId);
         verifyLinkedRoutineExists(request.routineId());
-        List<Exercise> exercises = requireExercises(request.exerciseIds());
+        Exercises exercises = requireExercises(request.exerciseIds());
 
         Workout workout = workoutRepository.save(request.toWorkout(loginUserId, exercises));
 
-        String title = workout.title(ExerciseMuscles.from(exercises), readMuscles(request.exerciseIds()));
+        String title = workout.title(exercises.muscles(), readMuscles(request.exerciseIds()));
         eventPublisher.publishEvent(new WorkoutRecordedEvent(workout, title, request.toShare()));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
 
@@ -114,13 +113,13 @@ public class WorkoutService {
     @Transactional
     public void updateWorkout(UUID loginUserId, UUID workoutId, UpdateWorkoutRequest request) {
         Workout workout = requireActiveWorkout(workoutId);
-        workout.verifyOwner(loginUserId);
+        Workout.Editor editor = workout.editBy(loginUserId);
         verifyLinkedRoutineExists(request.routineId());
-        List<Exercise> exercises = requireExercises(request.exerciseIds());
+        Exercises exercises = requireExercises(request.exerciseIds());
 
-        request.applyTo(workout, exercises);
+        request.applyTo(editor, exercises);
 
-        String title = workout.title(ExerciseMuscles.from(exercises), readMuscles(request.exerciseIds()));
+        String title = workout.title(exercises.muscles(), readMuscles(request.exerciseIds()));
         eventPublisher.publishEvent(new WorkoutUpdatedEvent(workoutId, title));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
     }
@@ -128,9 +127,7 @@ public class WorkoutService {
     @Transactional
     public void deleteWorkout(UUID loginUserId, UUID workoutId) {
         Workout workout = requireActiveWorkout(workoutId);
-        workout.verifyOwner(loginUserId);
-
-        workout.delete();
+        workout.deleteBy(loginUserId);
         eventPublisher.publishEvent(new WorkoutDeletedEvent(workoutId));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
     }
@@ -164,12 +161,9 @@ public class WorkoutService {
         }
     }
 
-    private List<Exercise> requireExercises(Set<UUID> ids) {
-        List<Exercise> exercises = exerciseRepository.findAllByIdIn(ids);
-        if (exercises.size() != ids.size()) {
-            throw new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
-        }
-
+    private Exercises requireExercises(Set<UUID> ids) {
+        Exercises exercises = new Exercises(exerciseRepository.findAllByIdIn(ids));
+        exercises.verifyContainsAll(ids);
         return exercises;
     }
 }

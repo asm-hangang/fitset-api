@@ -289,7 +289,7 @@ class WorkoutServiceTest {
         @Test
         @DisplayName("같은 clientId 의 기록이 삭제됐으면 WORKOUT_DELETED 예외가 발생한다")
         void workoutDeletedWhenSameClientIdDeleted() {
-            savedWorkoutWithSameClientId().delete();
+            savedWorkoutWithSameClientId().deleteBy(owner);
 
             assertThatThrownBy(() -> workoutService.createWorkout(owner, request))
                     .isInstanceOf(FitsetErrorResponseException.class)

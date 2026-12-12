@@ -122,15 +122,16 @@ class WorkoutTest {
             Workout workout = emptyWorkout();
             workout.addExercise(UUID.randomUUID())
                     .addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60"), 10, null, 90);
-            workout.update(
-                    null,
-                    workout.getStartedAt(),
-                    workout.getEndedAt(),
-                    workout.getActiveDuration(),
-                    List.of(new WorkoutExercise.Spec(
-                            UUID.randomUUID(),
-                            ExerciseType.WEIGHT_AND_REPS,
-                            List.of(new WorkoutExercise.SetSpec(new BigDecimal("100"), 5, null, 90)))));
+            workout.editBy(workout.getUserId())
+                    .update(
+                            null,
+                            workout.getStartedAt(),
+                            workout.getEndedAt(),
+                            workout.getActiveDuration(),
+                            List.of(new WorkoutExercise.Spec(
+                                    UUID.randomUUID(),
+                                    ExerciseType.WEIGHT_AND_REPS,
+                                    List.of(new WorkoutExercise.SetSpec(new BigDecimal("100"), 5, null, 90)))));
 
             // then
             assertThat(workout.getTotalVolume()).isEqualByComparingTo("500");
@@ -162,12 +163,13 @@ class WorkoutTest {
                     List.of(
                             new WorkoutExercise.SetSpec(null, 5, null, 0),
                             new WorkoutExercise.SetSpec(null, -1, null, 0)));
-            assertThatThrownBy(() -> workout.update(
-                            null,
-                            workout.getStartedAt(),
-                            workout.getEndedAt(),
-                            workout.getActiveDuration(),
-                            List.of(invalid)))
+            assertThatThrownBy(() -> workout.editBy(workout.getUserId())
+                            .update(
+                                    null,
+                                    workout.getStartedAt(),
+                                    workout.getEndedAt(),
+                                    workout.getActiveDuration(),
+                                    List.of(invalid)))
                     .isInstanceOf(FitsetErrorResponseException.class);
             assertThat(workout.getExercises()).containsExactly(original);
             assertThat(workout.getTotalVolume()).isEqualByComparingTo("50");
@@ -188,15 +190,16 @@ class WorkoutTest {
         void keepsRecordValueOfReplacedSets() {
             // given
             Workout workout = emptyWorkout();
-            workout.update(
-                    null,
-                    workout.getStartedAt(),
-                    workout.getEndedAt(),
-                    workout.getActiveDuration(),
-                    List.of(new WorkoutExercise.Spec(
-                            UUID.randomUUID(),
-                            ExerciseType.REPS_ONLY,
-                            List.of(new WorkoutExercise.SetSpec(null, 12, 40, 60)))));
+            workout.editBy(workout.getUserId())
+                    .update(
+                            null,
+                            workout.getStartedAt(),
+                            workout.getEndedAt(),
+                            workout.getActiveDuration(),
+                            List.of(new WorkoutExercise.Spec(
+                                    UUID.randomUUID(),
+                                    ExerciseType.REPS_ONLY,
+                                    List.of(new WorkoutExercise.SetSpec(null, 12, 40, 60)))));
 
             // then
             assertThat(workout.getExercises().getFirst().getSets().getFirst().getRecordValue())
@@ -235,7 +238,7 @@ class WorkoutTest {
         void workoutDeletedWhenDeleted() {
             // given
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
-            workout.delete();
+            workout.deleteBy(workout.getUserId());
 
             // when & then
             assertThatThrownBy(workout::verifyNotDeleted)
@@ -511,10 +514,15 @@ class WorkoutTest {
         void forbiddenWhenNotOwner() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
-            assertThatThrownBy(() -> workout.verifyOwner(UUID.randomUUID()))
+            assertThatThrownBy(() -> workout.editBy(UUID.randomUUID()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
+            assertThatThrownBy(() -> workout.deleteBy(UUID.randomUUID()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
+            assertThat(workout.getDeletedAt()).isNull();
         }
 
         @Test

@@ -21,7 +21,7 @@ public record UpdateRoutineRequest(
         return exercises.stream().map(RoutineExerciseRequest::exerciseId).collect(toUnmodifiableSet());
     }
 
-    public void applyTo(Routine routine) {
-        routine.update(name, Boolean.TRUE.equals(isAiGenerated), RoutineExerciseRequest.toSpecs(exercises));
+    public void applyTo(Routine.Editor editor) {
+        editor.update(name, Boolean.TRUE.equals(isAiGenerated), RoutineExerciseRequest.toSpecs(exercises));
     }
 }

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import com.fitset.core.user.domain.Gender;
 import com.fitset.core.user.domain.Level;
 import com.fitset.core.user.domain.Nickname;
+import com.fitset.core.user.domain.NicknameOccupancy;
 import com.fitset.core.user.domain.WorkoutGoal;
 import com.fitset.core.user.dto.CreateUserProfileRequest;
 import com.fitset.core.user.dto.CreateUserProfileResponse;
@@ -56,7 +57,7 @@ class ProfileRegistrationServiceTest {
         @Test
         @DisplayName("다른 사람이 프로필에 쓰는 닉네임이면 사용 불가이고 선점하지 않는다")
         void unavailableWhenUsedByOther() {
-            given(profileService.isNicknameTakenByOther(nickname, loginUserId)).willReturn(true);
+            given(profileService.nicknameOwnership(nickname)).willReturn(new NicknameOccupancy(UUID.randomUUID()));
 
             NicknameAvailabilityResponse response =
                     profileRegistrationService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
@@ -68,9 +69,9 @@ class ProfileRegistrationServiceTest {
         @Test
         @DisplayName("다른 사람이 선점한 닉네임이면 사용 불가이고 선점하지 않는다")
         void unavailableWhenReservedByOther() {
-            given(profileService.isNicknameTakenByOther(nickname, loginUserId)).willReturn(false);
-            given(nicknameReservationService.isReservedByOther(nickname, loginUserId))
-                    .willReturn(true);
+            given(profileService.nicknameOwnership(nickname)).willReturn(new NicknameOccupancy(null));
+            given(nicknameReservationService.reservationOf(nickname))
+                    .willReturn(new NicknameOccupancy(UUID.randomUUID()));
 
             NicknameAvailabilityResponse response =
                     profileRegistrationService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
@@ -82,9 +83,8 @@ class ProfileRegistrationServiceTest {
         @Test
         @DisplayName("아무도 쓰지 않으면 사용 가능이고 로그인 사용자 몫으로 선점한다")
         void availableAndReservedWhenFree() {
-            given(profileService.isNicknameTakenByOther(nickname, loginUserId)).willReturn(false);
-            given(nicknameReservationService.isReservedByOther(nickname, loginUserId))
-                    .willReturn(false);
+            given(profileService.nicknameOwnership(nickname)).willReturn(new NicknameOccupancy(null));
+            given(nicknameReservationService.reservationOf(nickname)).willReturn(new NicknameOccupancy(null));
 
             NicknameAvailabilityResponse response =
                     profileRegistrationService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);

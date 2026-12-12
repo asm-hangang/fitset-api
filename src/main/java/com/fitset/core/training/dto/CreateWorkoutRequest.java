@@ -2,7 +2,7 @@ package com.fitset.core.training.dto;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.Exercises;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.training.domain.HeartRateBar;
 import com.fitset.core.training.domain.Workout;
@@ -44,7 +44,7 @@ public record CreateWorkoutRequest(
         return exercises.stream().map(WorkoutExerciseRequest::exerciseId).collect(toUnmodifiableSet());
     }
 
-    public Workout toWorkout(UUID userId, List<Exercise> exercises) {
+    public Workout toWorkout(UUID userId, Exercises exercises) {
         Workout workout = new Workout(
                 userId,
                 clientId,

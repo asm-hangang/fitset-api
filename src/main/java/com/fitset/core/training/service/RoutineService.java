@@ -74,18 +74,16 @@ public class RoutineService {
     @Transactional
     public void updateRoutine(UUID loginUserId, UUID routineId, UpdateRoutineRequest request) {
         Routine routine = requireActiveRoutine(routineId);
-        routine.verifyOwner(loginUserId);
+        Routine.Editor editor = routine.editBy(loginUserId);
         verifyExerciseIds(request.exerciseIds());
 
-        request.applyTo(routine);
+        request.applyTo(editor);
     }
 
     @Transactional
     public void deleteRoutine(UUID loginUserId, UUID routineId) {
         Routine routine = requireActiveRoutine(routineId);
-        routine.verifyOwner(loginUserId);
-
-        routine.delete();
+        routine.deleteBy(loginUserId);
         workoutRepository.unlinkRoutine(routineId, Instant.now());
     }
 

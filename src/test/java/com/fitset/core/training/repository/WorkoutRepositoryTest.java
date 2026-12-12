@@ -100,7 +100,7 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
             workoutRepository
                     .findByIdAndDeletedAtIsNull(workoutOf(me, "2026-07-04T09:00:00Z"))
                     .orElseThrow()
-                    .delete();
+                    .deleteBy(me);
             workoutOf(other, "2026-07-05T09:00:00Z");
 
             assertThat(workoutRepository.findStartedAtByUserId(me))
@@ -122,7 +122,7 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
             workoutRepository
                     .findByIdAndDeletedAtIsNull(routineWorkoutOf(me, routine, "2026-07-07T09:00:00Z"))
                     .orElseThrow()
-                    .delete();
+                    .deleteBy(me);
             routineWorkoutOf(me, unselected, "2026-07-08T09:00:00Z");
 
             assertThat(workoutRepository.findLastPerformedByRoutineIdIn(List.of(routine)))

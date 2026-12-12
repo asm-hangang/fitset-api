@@ -2,7 +2,7 @@ package com.fitset.core.training.dto;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.Exercises;
 import com.fitset.core.training.domain.Workout;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -24,8 +24,8 @@ public record UpdateWorkoutRequest(
         return exercises.stream().map(WorkoutExerciseRequest::exerciseId).collect(toUnmodifiableSet());
     }
 
-    public void applyTo(Workout workout, List<Exercise> exercises) {
-        workout.update(
+    public void applyTo(Workout.Editor editor, Exercises exercises) {
+        editor.update(
                 routineId,
                 startedAt,
                 endedAt,

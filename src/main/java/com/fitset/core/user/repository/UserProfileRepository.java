@@ -65,7 +65,8 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> 
 
     boolean existsByUserId(UUID userId);
 
-    boolean existsByNicknameAndUserIdNot(Nickname nickname, UUID userId);
+    @Query("select p.userId from UserProfile p where p.nickname = :nickname")
+    Optional<UUID> findOwnerIdByNickname(@Param("nickname") Nickname nickname);
 
     void deleteByUserId(UUID userId);
 }

@@ -60,7 +60,7 @@ class SocialProfileAcceptanceTest extends AcceptanceTestSupport {
                 .save(WorkoutFixture.benchWorkoutEntity(
                         target, null, bench.getId(), thisWeek, thisWeek.plus(1, ChronoUnit.HOURS)))
                 .getId();
-        workoutRepository.findByIdAndDeletedAtIsNull(workoutId).orElseThrow().delete();
+        workoutRepository.findByIdAndDeletedAtIsNull(workoutId).orElseThrow().deleteBy(target);
 
         // when & then
         mockMvc.perform(get("/api/v1/users/{userId}/profile", target)

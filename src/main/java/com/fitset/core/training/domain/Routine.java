@@ -89,16 +89,26 @@ public class Routine extends BaseEntity {
         }
     }
 
-    public void delete() {
+    public void deleteBy(UUID actorId) {
+        verifyOwner(actorId);
         this.deletedAt = Instant.now();
     }
 
-    public void update(String name, boolean aiGenerated, List<RoutineExercise.Spec> replacements) {
-        verifyName(name);
-        replaceExercises(replacements);
-        this.name = name;
-        this.aiGenerated = aiGenerated;
-        markUpdated();
+    public Editor editBy(UUID actorId) {
+        verifyOwner(actorId);
+        return new Editor();
+    }
+
+    public final class Editor {
+        private Editor() {}
+
+        public void update(String name, boolean aiGenerated, List<RoutineExercise.Spec> replacements) {
+            verifyName(name);
+            replaceExercises(replacements);
+            Routine.this.name = name;
+            Routine.this.aiGenerated = aiGenerated;
+            markUpdated();
+        }
     }
 
     private void replaceExercises(List<RoutineExercise.Spec> replacements) {

@@ -18,9 +18,8 @@ public class ProfileRegistrationService {
 
     public NicknameAvailabilityResponse getNicknameAvailability(UUID loginUserId, String nickname) {
         Nickname candidate = new Nickname(nickname);
-        boolean taken = profileService.isNicknameTakenByOther(candidate, loginUserId)
-                || nicknameReservationService.isReservedByOther(candidate, loginUserId);
-        if (taken) {
+        if (!profileService.nicknameOwnership(candidate).isAvailableTo(loginUserId)
+                || !nicknameReservationService.reservationOf(candidate).isAvailableTo(loginUserId)) {
             return NicknameAvailabilityResponse.of(false);
         }
 

@@ -202,13 +202,13 @@ class WithdrawalAcceptanceTest extends AcceptanceTestSupport {
                         .save(WorkoutFixture.benchWorkoutEntity(me, null, bench.getId()))
                         .getId())
                 .orElseThrow()
-                .delete();
+                .deleteBy(me);
         routineRepository
                 .findByIdAndDeletedAtIsNull(routineRepository
                         .save(RoutineFixture.chestTemplateEntity(me, bench.getId()))
                         .getId())
                 .orElseThrow()
-                .delete();
+                .deleteBy(me);
 
         // when
         mockMvc.perform(delete("/api/v1/users/me").header("Authorization", bearer(me)))

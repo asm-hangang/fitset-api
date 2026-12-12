@@ -30,10 +30,15 @@ class RoutineTest {
         void forbiddenWhenNotOwner() {
             Routine routine = routine(UUID.randomUUID());
 
-            assertThatThrownBy(() -> routine.verifyOwner(UUID.randomUUID()))
+            assertThatThrownBy(() -> routine.editBy(UUID.randomUUID()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);
+            assertThatThrownBy(() -> routine.deleteBy(UUID.randomUUID()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);
+            assertThat(routine.getDeletedAt()).isNull();
         }
 
         @Test
@@ -173,7 +178,7 @@ class RoutineTest {
         @DisplayName("지웠으면 ROUTINE_DELETED 예외가 발생한다")
         void routineDeletedWhenDeleted() {
             Routine routine = routine(UUID.randomUUID());
-            routine.delete();
+            routine.deleteBy(routine.getUserId());
 
             assertThatThrownBy(routine::verifyNotDeleted)
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -202,7 +207,7 @@ class RoutineTest {
             original.addSet(BigDecimal.TEN, 5, 0);
             var invalid = new RoutineExercise.Spec(
                     UUID.randomUUID(), List.of(new RoutineExercise.SetSpec(BigDecimal.TEN, -1, 0)));
-            assertThatThrownBy(() -> routine.update("변경", true, List.of(invalid)))
+            assertThatThrownBy(() -> routine.editBy(routine.getUserId()).update("변경", true, List.of(invalid)))
                     .isInstanceOf(FitsetErrorResponseException.class);
             assertThat(routine.getName()).isEqualTo("가슴·삼두 루틴 A");
             assertThat(routine.getExercises()).containsExactly(original);
@@ -218,17 +223,18 @@ class RoutineTest {
             routine.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60.00"), 10, 0);
             UUID squatId = UUID.randomUUID();
             UUID plankId = UUID.randomUUID();
-            routine.update(
-                    "하체 루틴",
-                    true,
-                    List.of(
-                            new RoutineExercise.Spec(
-                                    squatId,
-                                    List.of(
-                                            new RoutineExercise.SetSpec(new BigDecimal("100.00"), 5, 0),
-                                            new RoutineExercise.SetSpec(new BigDecimal("90.00"), 8, 0))),
-                            new RoutineExercise.Spec(
-                                    plankId, List.of(new RoutineExercise.SetSpec(BigDecimal.ZERO, 0, 60)))));
+            routine.editBy(routine.getUserId())
+                    .update(
+                            "하체 루틴",
+                            true,
+                            List.of(
+                                    new RoutineExercise.Spec(
+                                            squatId,
+                                            List.of(
+                                                    new RoutineExercise.SetSpec(new BigDecimal("100.00"), 5, 0),
+                                                    new RoutineExercise.SetSpec(new BigDecimal("90.00"), 8, 0))),
+                                    new RoutineExercise.Spec(
+                                            plankId, List.of(new RoutineExercise.SetSpec(BigDecimal.ZERO, 0, 60)))));
 
             // then
             assertThat(routine.getName()).isEqualTo("하체 루틴");

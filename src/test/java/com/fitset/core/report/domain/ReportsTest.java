@@ -27,6 +27,32 @@ class ReportsTest {
     @Nested
     @DisplayName("함께 처리할 때")
     class Handle {
+        @Test
+        @DisplayName("서로 다른 대상이 섞이면 어느 신고도 처리하지 않는다")
+        void rejectsMixedTargetsBeforeHandling() {
+            Report first = reportOnSameTarget();
+            Report other =
+                    ReportFixture.report(UUID.randomUUID(), ReportTargetType.FEED, UUID.randomUUID(), targetUserId);
+            Reports reports = new Reports(List.of(first, other));
+
+            assertThatThrownBy(() -> reports.handle(ReportStatus.RESOLVED, adminId, null, Instant.now()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            assertThat(first.getStatus()).isEqualTo(ReportStatus.RECEIVED);
+            assertThat(other.getStatus()).isEqualTo(ReportStatus.RECEIVED);
+        }
+
+        @Test
+        @DisplayName("사용자 신고를 승인하거나 피드 신고를 기각하면 삭제하지 않는다")
+        void keepsTarget() {
+            Report user = ReportFixture.report(UUID.randomUUID(), ReportTargetType.USER, targetId, targetUserId);
+            assertThat(new Reports(List.of(user)).handle(ReportStatus.RESOLVED, adminId, null, Instant.now()))
+                    .isEqualTo(ReportResolution.KEEP_TARGET);
+            assertThat(new Reports(List.of(reportOnSameTarget()))
+                            .handle(ReportStatus.DISMISSED, adminId, null, Instant.now()))
+                    .isEqualTo(ReportResolution.KEEP_TARGET);
+        }
 
         @Test
         @DisplayName("모든 신고를 같은 상태·처리자·메모·시각으로 처리한다")
@@ -37,9 +63,11 @@ class ReportsTest {
             Instant now = Instant.parse("2026-07-25T07:30:00Z");
 
             // when
-            new Reports(List.of(first, second)).handle(ReportStatus.RESOLVED, adminId, "광고 확인", now);
+            ReportResolution result =
+                    new Reports(List.of(first, second)).handle(ReportStatus.RESOLVED, adminId, "광고 확인", now);
 
             // then
+            assertThat(result).isEqualTo(ReportResolution.REMOVE_FEED);
             assertThat(List.of(first, second)).allSatisfy(report -> {
                 assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
                 assertThat(report.getHandledBy()).isEqualTo(adminId);
