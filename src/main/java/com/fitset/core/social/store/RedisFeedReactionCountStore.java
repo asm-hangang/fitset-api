@@ -24,6 +24,7 @@ public class RedisFeedReactionCountStore {
     private static final String DIRTY_KEY = "feed-reaction:{dirty}:pending";
     private static final String FLUSHING_KEY = "feed-reaction:{dirty}:flushing";
     private static final String TOUCHED_KEY = "feed-reaction:touched";
+    private static final String RECONCILING_KEY = "feed-reaction:reconciling";
     private static final String LOCK_KEY = "feed-reaction:lock";
     private static final Duration COUNT_TTL = Duration.ofDays(1);
     private static final Duration LOCK_TTL = Duration.ofSeconds(60);
@@ -147,17 +148,74 @@ public class RedisFeedReactionCountStore {
         return findAllByFeedIdIn(feedIds.stream().map(UUID::fromString).toList());
     }
 
-    public void finishFlush() {
-        redisTemplate.delete(FLUSHING_KEY);
+    private static final RedisScript<Long> FINISH_FLUSH = RedisScript.of(
+            """
+            if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+            redis.call('DEL', KEYS[2])
+            return 1
+            """,
+            Long.class);
+
+    private static final RedisScript<Long> CLAIM = RedisScript.of(
+            """
+            if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+            if redis.call('EXISTS', KEYS[3]) == 0 then
+                local ids = redis.call('SRANDMEMBER', KEYS[2], tonumber(ARGV[2]))
+                for _, id in ipairs(ids) do
+                    redis.call('SMOVE', KEYS[2], KEYS[3], id)
+                end
+            end
+            return 1
+            """,
+            Long.class);
+
+    private static final RedisScript<Long> FINISH_RECONCILE = RedisScript.of(
+            """
+            if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+            for i = 4, #KEYS do
+                if redis.call('SISMEMBER', KEYS[3], ARGV[i-2]) == 0 then
+                    redis.call('DEL', KEYS[i])
+                end
+            end
+            redis.call('DEL', KEYS[2])
+            return 1
+            """,
+            Long.class);
+
+    public void verifyOwnership(String token) {
+        requireOwner(token.equals(redisTemplate.opsForValue().get(LOCK_KEY)));
     }
 
-    public List<UUID> popTouched(int count) {
-        List<String> members = redisTemplate.opsForSet().pop(TOUCHED_KEY, count);
+    private static void requireOwner(boolean owned) {
+        if (!owned) {
+            throw new IllegalStateException("반응 수 동기화 락 소유권을 잃었습니다");
+        }
+    }
+
+    public void finishFlush(String token) {
+        requireOwner(
+                Long.valueOf(1).equals(redisTemplate.execute(FINISH_FLUSH, List.of(LOCK_KEY, FLUSHING_KEY), token)));
+    }
+
+    public List<UUID> claimTouched(String token, int count) {
+        requireOwner(Long.valueOf(1)
+                .equals(redisTemplate.execute(
+                        CLAIM, List.of(LOCK_KEY, TOUCHED_KEY, RECONCILING_KEY), token, Integer.toString(count))));
+        Set<String> members = redisTemplate.opsForSet().members(RECONCILING_KEY);
         if (members == null) {
             return List.of();
         }
-
         return members.stream().map(UUID::fromString).toList();
+    }
+
+    public void finishReconcile(String token, List<UUID> feedIds) {
+        List<String> keys = new java.util.ArrayList<>(List.of(LOCK_KEY, RECONCILING_KEY, TOUCHED_KEY));
+        List<String> args = new java.util.ArrayList<>(List.of(token));
+        for (UUID id : feedIds) {
+            keys.add(keyOf(id));
+            args.add(id.toString());
+        }
+        requireOwner(Long.valueOf(1).equals(redisTemplate.execute(FINISH_RECONCILE, keys, args.toArray())));
     }
 
     public void touchAll(Collection<UUID> feedIds) {

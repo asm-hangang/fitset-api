@@ -56,6 +56,7 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
                 "feed-reaction:{dirty}:pending",
                 "feed-reaction:{dirty}:flushing",
                 "feed-reaction:touched",
+                "feed-reaction:reconciling",
                 "feed-reaction:lock"));
         userProfileRepository.save(UserProfileFixture.profile(author, "작성자"));
         userProfileRepository.save(UserProfileFixture.profile(fan, "팬이에요"));
@@ -104,6 +105,17 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
         assertLikeCount(1);
         mockMvc.perform(post("/internal/v1/feed-reaction-count-flushes")).andExpect(status().isNoContent());
         assertThat(persistedLikeCount()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("변경 목록까지 잃어도 전체 보정은 커밋된 원본에서 복구한다")
+    void reconcilesAllWithoutTracking() throws Exception {
+        like(fan);
+        redisTemplate.delete(List.of("feed-reaction:touched", "feed-reaction:count:" + feedId));
+        mockMvc.perform(put("/internal/v1/feed-reaction-counts").param("all", "true"))
+                .andExpect(status().isNoContent());
+        assertThat(persistedLikeCount()).isEqualTo(1);
+        assertLikeCount(1);
     }
 
     @Test
