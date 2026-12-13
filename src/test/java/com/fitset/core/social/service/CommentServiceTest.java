@@ -380,7 +380,9 @@ class CommentServiceTest {
         private final UUID liker = UUID.randomUUID();
 
         private void feedVisible() {
-            given(feedRepository.findById(feedId)).willReturn(Optional.of(FeedFixture.benchFeed(UUID.randomUUID())));
+            Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
+            given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
+            given(blockRepository.existsBetween(liker, feed.getUserId())).willReturn(false);
         }
 
         private FeedComment commentExists() {
@@ -390,6 +392,20 @@ class CommentServiceTest {
             given(feedCommentRepository.findByIdAndFeedId(commentId, feedId)).willReturn(Optional.of(comment));
 
             return comment;
+        }
+
+        @Test
+        @DisplayName("댓글 작성자와 차단 관계면 댓글을 찾을 수 없고 좋아요나 알림이 남지 않는다")
+        void blockedCommentAuthor() {
+            FeedComment comment = commentExists();
+            given(blockRepository.existsBetween(liker, comment.getUserId())).willReturn(true);
+
+            assertThatThrownBy(() -> commentService.likeComment(liker, feedId, commentId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.COMMENT_NOT_FOUND);
+            verify(feedCommentLikeRepository, never()).save(any());
+            verify(eventPublisher, never()).publishEvent(any());
         }
 
         @Test

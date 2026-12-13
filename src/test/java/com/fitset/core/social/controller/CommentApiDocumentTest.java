@@ -149,7 +149,8 @@ class CommentApiDocumentTest extends ApiDocumentTestSupport {
                         ResourceSnippetParameters.builder()
                                 .tag(TAG)
                                 .summary("댓글 좋아요")
-                                .description("댓글에 좋아요를 남긴다. 이미 눌렀으면 그대로 둔다. 프로필이 있어야 하고, 피드가 공개 범위 안이어야 한다.")
+                                .description(
+                                        "댓글에 좋아요를 남긴다. 이미 눌렀으면 그대로 둔다. 프로필이 있어야 하고, 피드가 공개 범위 안이어야 한다. 댓글 작성자와 차단 관계면 404 COMMENT_NOT_FOUND를 반환한다.")
                                 .pathParameters(
                                         parameterWithName("feedId").description("피드 ID"),
                                         parameterWithName("commentId").description("댓글 ID"))
