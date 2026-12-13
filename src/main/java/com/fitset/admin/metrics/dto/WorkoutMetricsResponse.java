@@ -4,13 +4,10 @@ import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.admin.metrics.domain.DailyCounts;
 import com.fitset.admin.metrics.domain.DailyWorkout;
 import com.fitset.admin.metrics.domain.ExerciseStats;
-import com.fitset.admin.metrics.domain.MetricsPeriod;
-import com.fitset.admin.metrics.domain.WorkoutDurationCount;
 import com.fitset.admin.metrics.domain.WorkoutDurationRange;
-import com.fitset.admin.metrics.domain.WorkoutTimeSlot;
+import com.fitset.admin.metrics.domain.WorkoutMetricsSnapshot;
 import com.fitset.admin.metrics.domain.WorkoutTotal;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.ExerciseMuscles;
@@ -65,33 +62,26 @@ public record WorkoutMetricsResponse(
     public record TimeSlotResponse(DayOfWeek dayOfWeek, int hour, long workoutCount) {}
 
     public static WorkoutMetricsResponse of(
-            MetricsPeriod period,
-            WorkoutTotal total,
-            ExerciseStats exerciseStats,
-            WorkoutTotal previousTotal,
-            ExerciseStats previousExerciseStats,
-            List<DailyWorkout> dailyWorkouts,
-            DailyCounts dailySets,
-            List<WorkoutTimeSlot> timeSlots,
-            List<WorkoutDurationCount> durations,
+            WorkoutMetricsSnapshot stats,
             List<Exercise> exercises,
             ExerciseMuscles exerciseMuscles,
             List<MuscleCategory> muscles,
             MediaProperties mediaProperties) {
         Map<LocalDate, DailyWorkout> workoutByDate =
-                dailyWorkouts.stream().collect(toMap(DailyWorkout::date, identity()));
+                stats.dailyWorkouts().stream().collect(toMap(DailyWorkout::date, identity()));
         Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
         Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
 
         return new WorkoutMetricsResponse(
-                period.startDate(),
-                period.endDate(),
-                toSummary(total, exerciseStats),
-                toSummary(previousTotal, previousExerciseStats),
-                period.dates().stream()
-                        .map(date -> toDaily(date, workoutByDate.get(date), dailySets.countOn(date)))
+                stats.period().startDate(),
+                stats.period().endDate(),
+                toSummary(stats.total(), stats.exerciseStats()),
+                toSummary(stats.previousTotal(), stats.previousExerciseStats()),
+                stats.period().dates().stream()
+                        .map(date -> toDaily(
+                                date, workoutByDate.get(date), stats.dailySets().countOn(date)))
                         .toList(),
-                exerciseStats.top(TOP_EXERCISES).stream()
+                stats.exerciseStats().top(TOP_EXERCISES).stream()
                         .filter(stat -> exerciseById.containsKey(stat.exerciseId()))
                         .map(stat -> {
                             Exercise exercise = requireNonNull(exerciseById.get(stat.exerciseId()));
@@ -104,7 +94,7 @@ public record WorkoutMetricsResponse(
                                     stat.setCount());
                         })
                         .toList(),
-                exerciseStats.setCountByPrimaryMuscle(exerciseMuscles).entrySet().stream()
+                stats.exerciseStats().setCountByPrimaryMuscle(exerciseMuscles).entrySet().stream()
                         .filter(entry -> muscleById.containsKey(entry.getKey()))
                         .map(entry -> new MuscleResponse(
                                 entry.getKey(),
@@ -115,10 +105,10 @@ public record WorkoutMetricsResponse(
                                 .thenComparing(MuscleResponse::name))
                         .toList(),
                 Arrays.stream(WorkoutDurationRange.values())
-                        .map(range ->
-                                new DurationResponse(range.minMinutes(), range.maxMinutes(), range.countIn(durations)))
+                        .map(range -> new DurationResponse(
+                                range.minMinutes(), range.maxMinutes(), range.countIn(stats.durations())))
                         .toList(),
-                timeSlots.stream()
+                stats.timeSlots().stream()
                         .map(slot -> new TimeSlotResponse(slot.dayOfWeek(), slot.hour(), slot.workoutCount()))
                         .sorted(Comparator.comparing(TimeSlotResponse::dayOfWeek)
                                 .thenComparingInt(TimeSlotResponse::hour))

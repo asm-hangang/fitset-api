@@ -6,9 +6,9 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.admin.metrics.domain.DailyCounts;
 import com.fitset.admin.metrics.domain.MetricsPeriod;
+import com.fitset.admin.metrics.domain.SocialMetricsSnapshot;
 import com.fitset.admin.metrics.domain.VisibilityCount;
 import com.fitset.core.social.domain.Feed;
-import com.fitset.core.social.domain.FeedCount;
 import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.user.domain.UserProfile;
@@ -47,39 +47,30 @@ public record SocialMetricsResponse(
             Instant createdAt) {}
 
     public static SocialMetricsResponse of(
-            MetricsPeriod period,
-            DailyCounts feeds,
-            DailyCounts comments,
-            DailyCounts likes,
-            DailyCounts follows,
-            List<VisibilityCount> visibilities,
-            List<FeedCount> mostLikedFeeds,
-            List<Feed> topFeeds,
-            List<UserProfile> authors,
-            FeedCounts commentCounts) {
+            SocialMetricsSnapshot stats, List<Feed> topFeeds, List<UserProfile> authors, FeedCounts commentCounts) {
         Map<FeedVisibility, Long> feedCountByVisibility =
-                visibilities.stream().collect(toMap(VisibilityCount::visibility, VisibilityCount::feedCount));
+                stats.visibilities().stream().collect(toMap(VisibilityCount::visibility, VisibilityCount::feedCount));
         Map<UUID, Feed> feedById = topFeeds.stream().collect(toMap(Feed::getId, identity()));
         Map<UUID, UserProfile> authorByUserId = authors.stream().collect(toMap(UserProfile::getUserId, identity()));
 
         return new SocialMetricsResponse(
-                period.startDate(),
-                period.endDate(),
-                toSummary(period, feeds, comments, likes, follows),
-                toSummary(period.previous(), feeds, comments, likes, follows),
-                period.dates().stream()
+                stats.period().startDate(),
+                stats.period().endDate(),
+                toSummary(stats.period(), stats.feeds(), stats.comments(), stats.likes(), stats.follows()),
+                toSummary(stats.period().previous(), stats.feeds(), stats.comments(), stats.likes(), stats.follows()),
+                stats.period().dates().stream()
                         .map(date -> new DailyResponse(
                                 date,
-                                feeds.countOn(date),
-                                comments.countOn(date),
-                                likes.countOn(date),
-                                follows.countOn(date)))
+                                stats.feeds().countOn(date),
+                                stats.comments().countOn(date),
+                                stats.likes().countOn(date),
+                                stats.follows().countOn(date)))
                         .toList(),
                 Arrays.stream(FeedVisibility.values())
                         .map(visibility ->
                                 new VisibilityResponse(visibility, feedCountByVisibility.getOrDefault(visibility, 0L)))
                         .toList(),
-                mostLikedFeeds.stream()
+                stats.mostLikedFeeds().stream()
                         .filter(liked -> feedById.containsKey(liked.feedId()))
                         .map(liked -> {
                             Feed feed = requireNonNull(feedById.get(liked.feedId()));
