@@ -97,7 +97,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
                                 .description(
                                         "닉네임을 쓸 수 있는지 답한다. 다른 사용자가 프로필에 쓰고 있거나(대소문자 구분 없음) 다른 사용자가 중복확인으로 선점한 닉네임이면 false. "
                                                 + "true 를 받으면 그 닉네임을 로그인 사용자 몫으로 10분 선점한다 — 그동안 다른 사용자에게는 false 이고, 본인은 프로필 생성·수정에 쓸 수 있다. "
-                                                + "한 사용자의 선점은 하나뿐이라 새 닉네임을 확인하면 이전 선점은 풀린다. 지금 내 닉네임은 항상 true. "
+                                                + "본인이 다시 확인하면 선점 시간이 10분으로 갱신된다. 다른 닉네임을 확인해도 기존 선점은 유지된다. 지금 내 닉네임은 항상 true. "
                                                 + "닉네임이 비어 있거나 공백뿐이면 400 INVALID_REQUEST, 운영자 사칭 단어를 포함하면 400 NICKNAME_NOT_ALLOWED.")
                                 .queryParameters(parameterWithName("nickname").description(NICKNAME_DESCRIPTION))
                                 .responseFields(fieldWithPath("available")
