@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "muscle")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class MuscleCategory extends BaseEntity {
+public class MuscleCategory extends BaseEntity implements ThumbnailOwner {
 
     private static final int MAX_TEXT_LENGTH = 255;
 
@@ -65,6 +65,7 @@ public class MuscleCategory extends BaseEntity {
         }
     }
 
+    @Override
     public void changeThumbnail(String thumbnailKey) {
         this.thumbnailKey = thumbnailKey;
         markUpdated();

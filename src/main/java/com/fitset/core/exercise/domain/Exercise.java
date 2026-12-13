@@ -30,7 +30,7 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "exercise")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Exercise extends BaseEntity {
+public class Exercise extends BaseEntity implements ThumbnailOwner {
 
     private static final int MAX_NAME_LENGTH = 255;
 
@@ -142,6 +142,7 @@ public class Exercise extends BaseEntity {
                 .toList();
     }
 
+    @Override
     public void changeThumbnail(String thumbnailKey) {
         this.thumbnailKey = thumbnailKey;
         markUpdated();
