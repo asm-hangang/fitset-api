@@ -73,6 +73,19 @@ class PushMessageTest {
         }
 
         @Test
+        @DisplayName("좋아요를 받은 댓글이나 해당 피드가 삭제되면 메시지를 만들지 않는다")
+        void skipsMissingCommentLikeTarget() {
+            Feed feed = FeedFixture.benchFeed(FeedFixture.benchWorkout(owner));
+            FeedComment comment = new FeedComment(feed.getId(), owner, FeedFixture.COMMENT_CONTENT);
+            Notification notification = NotificationFixture.withId(Notification.commentLike(comment, actorId));
+
+            assertThat(PushMessage.createIfPresent(notification, actor, feed, null))
+                    .isNull();
+            assertThat(PushMessage.createIfPresent(notification, actor, null, comment))
+                    .isNull();
+        }
+
+        @Test
         @DisplayName("팔로우는 프로필로 안내한다")
         void followGuidesToProfile() {
             // given
