@@ -9,6 +9,7 @@ import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutMonth;
 import com.fitset.core.training.domain.WorkoutMuscleAnalysis;
 import com.fitset.core.training.domain.WorkoutTitle;
+import com.fitset.core.training.domain.Workouts;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.dto.CreateWorkoutResponse;
 import com.fitset.core.training.dto.UpdateWorkoutRequest;
@@ -30,7 +31,6 @@ import java.time.Instant;
 import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -66,11 +66,8 @@ public class WorkoutService {
         Slice<Workout> workouts =
                 workoutQueryDslRepository.findPage(loginUserId, month, routineId, updatedSince, pageQuery);
 
-        List<UUID> linkedRoutineIds = workouts.getContent().stream()
-                .map(Workout::getRoutineId)
-                .filter(Objects::nonNull)
-                .toList();
-        List<Routine> routines = routineRepository.findAllByIdIn(linkedRoutineIds);
+        Workouts listed = new Workouts(workouts.getContent());
+        List<Routine> routines = routineRepository.findAllByIdIn(listed.routineIds());
 
         return WorkoutListResponse.of(workouts, routines);
     }

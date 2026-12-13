@@ -48,16 +48,17 @@ public class AccountService {
     @Transactional
     public RegisteredUser loginOrRegister(
             AuthProvider provider, SocialIdentity identity, @Nullable ConsentRequest consent, AppConfig appConfig) {
-        RegisteredUser registeredUser = userRepository
+        @Nullable
+        SocialUser existing = userRepository
                 .findByProviderAndProviderUserId(provider, identity.providerUserId())
-                .map(user -> new RegisteredUser(user, false))
-                .orElseGet(() -> new RegisteredUser(register(provider, identity, consent, appConfig), true));
-
-        if (registeredUser.isNew()) {
-            meterRegistry.counter("fitset.account.created").increment();
+                .orElse(null);
+        if (existing != null) {
+            return new RegisteredUser(existing, false);
         }
 
-        return registeredUser;
+        SocialUser registered = register(provider, identity, consent, appConfig);
+        meterRegistry.counter("fitset.account.created").increment();
+        return new RegisteredUser(registered, true);
     }
 
     public Optional<String> exchangeAppleToken(AuthProvider provider, @Nullable String authorizationCode) {

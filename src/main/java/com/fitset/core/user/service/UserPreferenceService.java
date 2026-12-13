@@ -61,12 +61,7 @@ public class UserPreferenceService {
                 .findByUserId(loginUserId)
                 .orElseGet(() -> userSettingRepository.save(UserSetting.defaultOf(loginUserId)));
 
-        userSetting.updatePreferences(
-                request.restEndNotificationEnabled(),
-                request.likeNotificationEnabled(),
-                request.commentNotificationEnabled(),
-                request.followNotificationEnabled(),
-                request.defaultRest());
+        request.applyTo(userSetting);
     }
 
     private void verifyMuscleCategoryIds(Set<UUID> ids) {

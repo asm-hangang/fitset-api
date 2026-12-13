@@ -1,6 +1,7 @@
 package com.fitset.core.user.service;
 
 import com.fitset.core.user.domain.Nickname;
+import com.fitset.core.user.domain.NicknameOccupancy;
 import com.fitset.core.user.dto.CreateUserProfileRequest;
 import com.fitset.core.user.dto.CreateUserProfileResponse;
 import com.fitset.core.user.dto.NicknameAvailabilityResponse;
@@ -18,12 +19,14 @@ public class ProfileRegistrationService {
 
     public NicknameAvailabilityResponse checkAndReserveNickname(UUID loginUserId, String nickname) {
         Nickname candidate = new Nickname(nickname);
-        if (!profileService.nicknameOwnership(candidate).isAvailableTo(loginUserId)
-                || !nicknameReservationService.tryReserve(candidate, loginUserId)) {
+        NicknameOccupancy ownership = profileService.nicknameOwnership(candidate);
+
+        if (!ownership.isAvailableTo(loginUserId)) {
             return NicknameAvailabilityResponse.of(false);
         }
 
-        return NicknameAvailabilityResponse.of(true);
+        boolean reserved = nicknameReservationService.tryReserve(candidate, loginUserId);
+        return NicknameAvailabilityResponse.of(reserved);
     }
 
     public CreateUserProfileResponse createProfile(UUID loginUserId, CreateUserProfileRequest request) {
