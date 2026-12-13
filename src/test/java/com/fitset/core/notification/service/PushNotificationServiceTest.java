@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import com.fitset.core.notification.domain.Notification;
 import com.fitset.core.notification.domain.PushMessage;
 import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.Follow;
 import com.fitset.core.social.service.CommentService;
 import com.fitset.core.social.service.FeedService;
@@ -94,13 +95,60 @@ class PushNotificationServiceTest {
         void sendsToAllAndDeletesInvalidTokens() {
             given(userPreferenceService.getUserSettingOrDefault(followee)).willReturn(UserSetting.defaultOf(followee));
             given(pushService.getTokens(followee)).willReturn(List.of("alive", "dead"));
-            given(profileService.getByUserId(follower)).willReturn(UserProfileFixture.profile(follower));
+            given(profileService.findByUserId(follower)).willReturn(UserProfileFixture.profile(follower));
             given(pushService.send(eq(List.of("alive", "dead")), any())).willReturn(List.of("dead"));
 
             pushNotificationService.sendPushNotification(notification);
 
             verify(pushService).send(eq(List.of("alive", "dead")), any());
             verify(pushService).deleteTokens(List.of("dead"));
+        }
+
+        @Test
+        @DisplayName("푸시를 보내기 전에 반응한 사용자가 탈퇴했으면 보내지 않는다")
+        void skipsWithdrawnActor() {
+            enablePush();
+            given(profileService.findByUserId(follower)).willReturn(null);
+
+            pushNotificationService.sendPushNotification(notification);
+
+            verify(pushService, never()).send(anyList(), any());
+        }
+
+        @Test
+        @DisplayName("응원한 피드가 삭제됐으면 보내지 않는다")
+        void skipsDeletedFeed() {
+            Feed feed = FeedFixture.benchFeed(FeedFixture.benchWorkout(followee));
+            Notification like = NotificationFixture.withId(Notification.feedLike(feed, follower));
+            enablePush();
+            given(profileService.findByUserId(follower)).willReturn(UserProfileFixture.profile(follower));
+            given(feedService.findById(feed.getId())).willReturn(null);
+
+            pushNotificationService.sendPushNotification(like);
+
+            verify(pushService, never()).send(anyList(), any());
+        }
+
+        @Test
+        @DisplayName("작성한 댓글이 삭제됐으면 보내지 않는다")
+        void skipsDeletedComment() {
+            Feed feed = FeedFixture.benchFeed(FeedFixture.benchWorkout(followee));
+            FeedComment comment = new FeedComment(feed.getId(), follower, FeedFixture.COMMENT_CONTENT);
+            ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());
+            Notification created = NotificationFixture.withId(Notification.comment(feed, comment));
+            enablePush();
+            given(profileService.findByUserId(follower)).willReturn(UserProfileFixture.profile(follower));
+            given(feedService.findById(feed.getId())).willReturn(feed);
+            given(commentService.findById(comment.getId())).willReturn(null);
+
+            pushNotificationService.sendPushNotification(created);
+
+            verify(pushService, never()).send(anyList(), any());
+        }
+
+        private void enablePush() {
+            given(userPreferenceService.getUserSettingOrDefault(followee)).willReturn(UserSetting.defaultOf(followee));
+            given(pushService.getTokens(followee)).willReturn(List.of("alive"));
         }
 
         @Test
@@ -113,7 +161,7 @@ class PushNotificationServiceTest {
 
             given(userPreferenceService.getUserSettingOrDefault(followee)).willReturn(UserSetting.defaultOf(followee));
             given(pushService.getTokens(followee)).willReturn(List.of("alive"));
-            given(profileService.getByUserId(follower)).willReturn(UserProfileFixture.profile(follower));
+            given(profileService.findByUserId(follower)).willReturn(UserProfileFixture.profile(follower));
             given(feedService.findById(feed.getId())).willReturn(feed);
             given(pushService.send(eq(List.of("alive")), any())).willReturn(List.of());
 

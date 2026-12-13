@@ -57,6 +57,19 @@ public class FeedReactionCountService {
         feedReactionCountStore.beginFlush().ifPresent(batch -> applyBatch(batch, this::persist));
     }
 
+    @Transactional(propagation = Propagation.NEVER)
+    public void reconcileReactionCounts(boolean all) {
+        if (all) {
+            List<UUID> reactedFeedIds = collectReactedFeedIds();
+            feedReactionCountStore.touchAll(reactedFeedIds);
+        }
+
+        boolean more;
+        do {
+            more = applyBatch(feedReactionCountStore.beginReconcile(), this::reconcile);
+        } while (more);
+    }
+
     private void persist(List<FeedReactionCount> counts) {
         counts.forEach(
                 count -> feedRepository.updateReactionCounts(count.feedId(), count.likeCount(), count.commentCount()));
@@ -77,23 +90,14 @@ public class FeedReactionCountService {
         }
     }
 
-    @Transactional(propagation = Propagation.NEVER)
-    public void reconcileReactionCounts(boolean all) {
-        if (all) {
-            List<UUID> reactedFeedIds = Stream.of(
-                            feedLikeRepository.findDistinctFeedIds(),
-                            feedCommentRepository.findDistinctFeedIds(),
-                            feedRepository.findIdsWithReactionCounts())
-                    .flatMap(List::stream)
-                    .distinct()
-                    .toList();
-            feedReactionCountStore.touchAll(reactedFeedIds);
-        }
-
-        boolean more;
-        do {
-            more = applyBatch(feedReactionCountStore.beginReconcile(), this::reconcile);
-        } while (more);
+    private List<UUID> collectReactedFeedIds() {
+        return Stream.of(
+                        feedLikeRepository.findDistinctFeedIds(),
+                        feedCommentRepository.findDistinctFeedIds(),
+                        feedRepository.findIdsWithReactionCounts())
+                .flatMap(List::stream)
+                .distinct()
+                .toList();
     }
 
     private void reconcile(List<UUID> feedIds) {

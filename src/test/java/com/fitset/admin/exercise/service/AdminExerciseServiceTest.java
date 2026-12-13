@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -43,8 +45,11 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("관리자 종목 서비스")
@@ -62,6 +67,9 @@ class AdminExerciseServiceTest {
     @Mock
     MediaStorage mediaStorage;
 
+    @Mock
+    PlatformTransactionManager transactions;
+
     AdminExerciseService adminExerciseService;
 
     private final UUID benchPressId = UUID.randomUUID();
@@ -77,7 +85,8 @@ class AdminExerciseServiceTest {
                 muscleCategoryRepository,
                 equipmentCategoryRepository,
                 new MediaProperties(ExerciseFixture.CDN_BASE_URL, ExerciseFixture.MEDIA_BUCKET),
-                mediaStorage);
+                mediaStorage,
+                new TransactionTemplate(transactions));
     }
 
     @Nested
@@ -144,24 +153,80 @@ class AdminExerciseServiceTest {
     class UpdateEquipmentThumbnail {
 
         @Test
+        @DisplayName("커밋에 실패하고 기존 키가 유지되면 새 파일만 정리한다")
+        void cleansUpUploadOnRollback() {
+            EquipmentCategory before = EquipmentCategoryFixture.barbellEntity(barbellId);
+            EquipmentCategory updated = EquipmentCategoryFixture.barbellEntity(barbellId);
+            given(equipmentCategoryRepository.existsById(barbellId)).willReturn(true);
+            given(equipmentCategoryRepository.findById(barbellId))
+                    .willReturn(Optional.of(updated))
+                    .willReturn(Optional.of(before));
+            given(mediaStorage.upload("equipments", ImageType.PNG, image)).willReturn("equipments/new.png");
+            RuntimeException failure = new IllegalStateException("commit failed");
+            doThrow(failure).when(transactions).commit(any());
+
+            assertThatThrownBy(() -> adminExerciseService.updateEquipmentThumbnail(barbellId, "image/png", image))
+                    .isSameAs(failure);
+
+            verify(mediaStorage).delete("equipments/new.png");
+            verify(mediaStorage, never()).delete(EquipmentCategoryFixture.BARBELL_THUMBNAIL_KEY);
+        }
+
+        @Test
+        @DisplayName("커밋 결과가 불분명하고 새 키가 저장되어 있으면 새 파일을 유지한다")
+        void keepsReferencedUpload() {
+            EquipmentCategory barbell = EquipmentCategoryFixture.barbellEntity(barbellId);
+            given(equipmentCategoryRepository.existsById(barbellId)).willReturn(true);
+            given(equipmentCategoryRepository.findById(barbellId)).willReturn(Optional.of(barbell));
+            given(mediaStorage.upload("equipments", ImageType.PNG, image)).willReturn("equipments/new.png");
+            RuntimeException failure = new IllegalStateException("commit result unknown");
+            doThrow(failure).when(transactions).commit(any());
+
+            assertThatThrownBy(() -> adminExerciseService.updateEquipmentThumbnail(barbellId, "image/png", image))
+                    .isSameAs(failure);
+
+            verify(mediaStorage, never()).delete(any());
+        }
+
+        @Test
+        @DisplayName("커밋 후 이전 파일 삭제가 실패해도 새 키는 유지한다")
+        void keepsCommittedThumbnailOnCleanupFailure() {
+            EquipmentCategory barbell = EquipmentCategoryFixture.barbellEntity(barbellId);
+            given(equipmentCategoryRepository.existsById(barbellId)).willReturn(true);
+            given(equipmentCategoryRepository.findById(barbellId)).willReturn(Optional.of(barbell));
+            given(mediaStorage.upload("equipments", ImageType.PNG, image)).willReturn("equipments/new.png");
+            doThrow(new IllegalStateException("delete failed"))
+                    .when(mediaStorage)
+                    .delete(EquipmentCategoryFixture.BARBELL_THUMBNAIL_KEY);
+
+            adminExerciseService.updateEquipmentThumbnail(barbellId, "image/png", image);
+
+            assertThat(barbell.getThumbnailKey()).isEqualTo("equipments/new.png");
+            verify(mediaStorage, never()).delete("equipments/new.png");
+        }
+
+        @Test
         @DisplayName("새 키로 올려 행에 적고 이전 파일을 지운다")
         void uploadsNewKeyAndDeletesOld() {
             EquipmentCategory barbell = EquipmentCategoryFixture.barbellEntity(barbellId);
+            given(equipmentCategoryRepository.existsById(barbellId)).willReturn(true);
             given(equipmentCategoryRepository.findById(barbellId)).willReturn(Optional.of(barbell));
             given(mediaStorage.upload("equipments", ImageType.PNG, image)).willReturn("equipments/new.png");
 
             adminExerciseService.updateEquipmentThumbnail(barbellId, "image/png", image);
 
             assertThat(barbell.getThumbnailKey()).isEqualTo("equipments/new.png");
-            verify(equipmentCategoryRepository).save(barbell);
-            verify(mediaStorage).delete(EquipmentCategoryFixture.BARBELL_THUMBNAIL_KEY);
+            InOrder order = inOrder(transactions, mediaStorage);
+            order.verify(mediaStorage).upload(any(), any(), any());
+            order.verify(transactions).getTransaction(any());
+            order.verify(transactions).commit(any());
+            order.verify(mediaStorage).delete(EquipmentCategoryFixture.BARBELL_THUMBNAIL_KEY);
         }
 
         @Test
         @DisplayName("이미지 형식이 아니면 INVALID_REQUEST 예외가 발생하고 올리지 않는다")
         void invalidRequestAndNotUploadedWhenNotImage() {
-            given(equipmentCategoryRepository.findById(barbellId))
-                    .willReturn(Optional.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
+            given(equipmentCategoryRepository.existsById(barbellId)).willReturn(true);
 
             assertThatThrownBy(() -> adminExerciseService.updateEquipmentThumbnail(barbellId, "image/gif", image))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -173,7 +238,7 @@ class AdminExerciseServiceTest {
         @Test
         @DisplayName("없는 장비면 EQUIPMENT_NOT_FOUND 예외가 발생한다")
         void equipmentNotFoundWhenMissing() {
-            given(equipmentCategoryRepository.findById(barbellId)).willReturn(Optional.empty());
+            given(equipmentCategoryRepository.existsById(barbellId)).willReturn(false);
 
             assertThatThrownBy(() -> adminExerciseService.updateEquipmentThumbnail(barbellId, "image/png", image))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -253,21 +318,24 @@ class AdminExerciseServiceTest {
         @DisplayName("muscles 디렉터리에 올려 행에 적고 이전 파일을 지운다")
         void uploadsToMusclesDirAndDeletesOld() {
             MuscleCategory chest = MuscleCategoryFixture.chestEntity(chestId);
+            given(muscleCategoryRepository.existsById(chestId)).willReturn(true);
             given(muscleCategoryRepository.findById(chestId)).willReturn(Optional.of(chest));
             given(mediaStorage.upload("muscles", ImageType.WEBP, image)).willReturn("muscles/new.webp");
 
             adminExerciseService.updateMuscleThumbnail(chestId, "image/webp", image);
 
             assertThat(chest.getThumbnailKey()).isEqualTo("muscles/new.webp");
-            verify(muscleCategoryRepository).save(chest);
-            verify(mediaStorage).delete("muscles/chest.webp");
+            InOrder order = inOrder(transactions, mediaStorage);
+            order.verify(mediaStorage).upload(any(), any(), any());
+            order.verify(transactions).getTransaction(any());
+            order.verify(transactions).commit(any());
+            order.verify(mediaStorage).delete("muscles/chest.webp");
         }
 
         @Test
         @DisplayName("이미지 형식이 아니면 INVALID_REQUEST 예외가 발생하고 올리지 않는다")
         void invalidRequestAndNotUploadedWhenNotImage() {
-            given(muscleCategoryRepository.findById(chestId))
-                    .willReturn(Optional.of(MuscleCategoryFixture.chestEntity(chestId)));
+            given(muscleCategoryRepository.existsById(chestId)).willReturn(true);
 
             assertThatThrownBy(() -> adminExerciseService.updateMuscleThumbnail(chestId, "image/gif", image))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -492,20 +560,24 @@ class AdminExerciseServiceTest {
         @DisplayName("thumbnails 디렉터리에 올려 행에 적고 이전 파일을 지운다")
         void uploadsToThumbnailsDirAndDeletesOld() {
             Exercise bench = ExerciseFixture.benchPressEntity(benchPressId, barbellId);
+            given(exerciseRepository.existsById(benchPressId)).willReturn(true);
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.of(bench));
             given(mediaStorage.upload("thumbnails", ImageType.JPEG, image)).willReturn("thumbnails/new.jpg");
 
             adminExerciseService.updateExerciseThumbnail(benchPressId, "image/jpeg", image);
 
             assertThat(bench.getThumbnailKey()).isEqualTo("thumbnails/new.jpg");
-            verify(exerciseRepository).save(bench);
-            verify(mediaStorage).delete(ExerciseFixture.BENCH_PRESS_THUMBNAIL_KEY);
+            InOrder order = inOrder(transactions, mediaStorage);
+            order.verify(mediaStorage).upload(any(), any(), any());
+            order.verify(transactions).getTransaction(any());
+            order.verify(transactions).commit(any());
+            order.verify(mediaStorage).delete(ExerciseFixture.BENCH_PRESS_THUMBNAIL_KEY);
         }
 
         @Test
         @DisplayName("없는 종목이면 EXERCISE_NOT_FOUND 예외가 발생하고 올리지 않는다")
         void exerciseNotFoundAndNotUploaded() {
-            given(exerciseRepository.findById(benchPressId)).willReturn(Optional.empty());
+            given(exerciseRepository.existsById(benchPressId)).willReturn(false);
 
             assertThatThrownBy(() -> adminExerciseService.updateExerciseThumbnail(benchPressId, "image/jpeg", image))
                     .isInstanceOf(FitsetErrorResponseException.class)

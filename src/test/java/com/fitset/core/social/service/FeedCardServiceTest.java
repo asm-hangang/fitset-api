@@ -60,4 +60,14 @@ class FeedCardServiceTest {
         assertThat(cards.getCards(ids).values()).containsExactly(cached);
         verify(query, never()).buildFeedCards(any());
     }
+
+    @Test
+    @DisplayName("조회 도중 삭제된 카드는 빈 결과를 돌려준다")
+    void missingCard() {
+        UUID id = UUID.randomUUID();
+        given(cache.findAllByFeedIdIn(List.of(id))).willReturn(List.of());
+        given(query.buildFeedCards(List.of(id))).willReturn(new FeedCards(List.of()));
+
+        assertThat(cards.findCard(id)).isEmpty();
+    }
 }

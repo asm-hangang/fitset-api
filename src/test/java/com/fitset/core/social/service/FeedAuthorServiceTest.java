@@ -55,4 +55,14 @@ class FeedAuthorServiceTest {
         assertThat(authors.getAuthors(List.of(id)).values()).containsExactly(cached);
         verify(profiles, never()).getProfilesByUserIds(any());
     }
+
+    @Test
+    @DisplayName("프로필이 사라진 작성자는 빈 결과를 돌려준다")
+    void missingAuthor() {
+        UUID id = UUID.randomUUID();
+        given(cache.findAllByUserIdIn(List.of(id))).willReturn(List.of());
+        given(profiles.getProfilesByUserIds(List.of(id))).willReturn(List.of());
+
+        assertThat(authors.findAuthor(id)).isEmpty();
+    }
 }

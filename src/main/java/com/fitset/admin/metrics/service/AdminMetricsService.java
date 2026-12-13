@@ -66,20 +66,7 @@ public class AdminMetricsService {
         ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exercises);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(exerciseMuscles.muscleIds());
 
-        return WorkoutMetricsResponse.of(
-                stats.period(),
-                stats.total(),
-                stats.exerciseStats(),
-                stats.previousTotal(),
-                stats.previousExerciseStats(),
-                stats.dailyWorkouts(),
-                stats.dailySets(),
-                stats.timeSlots(),
-                stats.durations(),
-                exercises,
-                exerciseMuscles,
-                muscles,
-                mediaProperties);
+        return WorkoutMetricsResponse.of(stats, exercises, exerciseMuscles, muscles, mediaProperties);
     }
 
     @Transactional(readOnly = true)
@@ -87,20 +74,7 @@ public class AdminMetricsService {
         UserMetricsSnapshot stats = readUserStats(days);
         List<UserProfile> topUserProfiles = userProfileRepository.findAllByUserIdIn(stats.topUserIds());
 
-        return UserMetricsResponse.of(
-                stats.period(),
-                stats.dailySignups(),
-                stats.dailyWorkouts(),
-                stats.activeUserCount(),
-                stats.previousActiveUserCount(),
-                stats.dailyActiveUserCount(),
-                stats.weeklyActiveUserCount(),
-                stats.monthlyActiveUserCount(),
-                stats.funnel(),
-                stats.providers(),
-                stats.profileSegments(),
-                stats.topUsers(),
-                topUserProfiles);
+        return UserMetricsResponse.of(stats, topUserProfiles);
     }
 
     @Transactional(readOnly = true)
@@ -111,17 +85,7 @@ public class AdminMetricsService {
         FeedCounts commentCounts = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(topFeedIds));
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(new Feeds(topFeeds).authorIds());
 
-        return SocialMetricsResponse.of(
-                stats.period(),
-                stats.feeds(),
-                stats.comments(),
-                stats.likes(),
-                stats.follows(),
-                stats.visibilities(),
-                stats.mostLikedFeeds(),
-                topFeeds,
-                authors,
-                commentCounts);
+        return SocialMetricsResponse.of(stats, topFeeds, authors, commentCounts);
     }
 
     private WorkoutMetricsSnapshot readWorkoutStats(int days) {

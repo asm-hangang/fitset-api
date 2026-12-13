@@ -197,6 +197,23 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
+    @DisplayName("제삼자의 피드에서도 차단 관계인 작성자의 댓글에 좋아요를 남길 수 없다")
+    void cannotLikeBlockedComment() throws Exception {
+        UUID author = userRepository.save(UserFixture.userEntity()).getId();
+        userProfileRepository.save(UserProfileFixture.profile(author, "박서준"));
+        UUID feedId = saveBenchFeed(author);
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, target, FeedFixture.COMMENT_CONTENT))
+                .getId();
+        blockRepository.save(new Block(target, me));
+
+        mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("COMMENT_NOT_FOUND"));
+    }
+
+    @Test
     @DisplayName("다른 사람 피드 상세에서 차단 관계인 사용자의 댓글이 빠진다")
     void getFeedDetailExcludesBlockedComments() throws Exception {
         // given

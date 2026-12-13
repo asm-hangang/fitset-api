@@ -37,22 +37,28 @@ public class PushNotificationService {
             return;
         }
 
-        PushMessage message = buildPushMessage(notification);
+        @Nullable PushMessage message = buildPushMessage(notification);
+        if (message == null) {
+            return;
+        }
+
         List<String> invalidTokens = pushService.send(tokens, message);
         if (!invalidTokens.isEmpty()) {
             pushService.deleteTokens(invalidTokens);
         }
     }
 
-    private PushMessage buildPushMessage(Notification notification) {
-        UserProfile actor = profileService.getByUserId(notification.getActorId());
+    private @Nullable PushMessage buildPushMessage(Notification notification) {
+        @Nullable UserProfile actor = profileService.findByUserId(notification.getActorId());
+        if (actor == null) {
+            return null;
+        }
+
         @Nullable UUID commentId = notification.getCommentId();
         @Nullable FeedComment comment = commentId == null ? null : commentService.findById(commentId);
         @Nullable UUID feedId = notification.getFeedId();
         @Nullable Feed feed = feedId == null ? null : feedService.findById(feedId);
-        @Nullable UUID workoutId = feed == null ? null : feed.getWorkoutId();
-        @Nullable String title = feed == null ? null : feed.getTitle();
 
-        return PushMessage.of(notification, actor, workoutId, title, comment);
+        return PushMessage.createIfPresent(notification, actor, feed, comment);
     }
 }

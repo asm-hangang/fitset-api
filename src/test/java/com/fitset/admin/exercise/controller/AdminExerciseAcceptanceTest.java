@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -11,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fitset.admin.auth.repository.AdminAccessLogRepository;
 import com.fitset.admin.support.AcceptanceTestSupport;
 import com.fitset.core.exercise.domain.Difficulty;
 import com.fitset.core.exercise.domain.EquipmentCategory;
@@ -29,14 +31,21 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @DisplayName("관리자 종목 관련 기능")
 class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
+
+    @Autowired
+    AdminAccessLogRepository adminAccessLogRepository;
 
     @MockitoBean
     MediaStorage mediaStorage;
@@ -107,26 +116,43 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
-    @DisplayName("썸네일을 교체하면 새 키로 올리고 행을 갱신한 뒤 이전 파일을 지운다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("썸네일 파일은 트랜잭션 밖에서 올리고 새 키가 커밋된 후에 이전 파일을 지운다")
     void updateEquipmentThumbnail() throws Exception {
-        // given
-        EquipmentCategory barbell = equipmentCategoryRepository
-                .saveAll(EquipmentCategoryFixture.defaultEntities())
-                .getFirst();
-        given(mediaStorage.upload(eq("equipments"), eq(ImageType.WEBP), any())).willReturn("equipments/new.webp");
+        EquipmentCategory barbell = equipmentCategoryRepository.save(EquipmentCategoryFixture.barbellEntity());
+        try {
+            given(mediaStorage.upload(eq("equipments"), eq(ImageType.WEBP), any()))
+                    .willAnswer(invocation -> {
+                        assertThat(TransactionSynchronizationManager.isActualTransactionActive())
+                                .isFalse();
+                        return "equipments/new.webp";
+                    });
+            doAnswer(invocation -> {
+                        assertThat(TransactionSynchronizationManager.isActualTransactionActive())
+                                .isFalse();
+                        EquipmentCategory saved = equipmentCategoryRepository
+                                .findById(barbell.getId())
+                                .orElseThrow();
+                        assertThat(saved.getThumbnailKey()).isEqualTo("equipments/new.webp");
+                        return null;
+                    })
+                    .when(mediaStorage)
+                    .delete(EquipmentCategoryFixture.BARBELL_THUMBNAIL_KEY);
 
-        // when
-        mockMvc.perform(multipart(HttpMethod.PUT, "/api/v1/admin/equipments/{equipmentId}/thumbnail", barbell.getId())
-                        .file(webp)
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
-                .andExpect(status().isNoContent());
+            mockMvc.perform(multipart(
+                                    HttpMethod.PUT, "/api/v1/admin/equipments/{equipmentId}/thumbnail", barbell.getId())
+                            .file(webp)
+                            .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+                    .andExpect(status().isNoContent());
 
-        // then
-        em.flush();
-        em.clear();
-        assertThat(em.find(EquipmentCategory.class, barbell.getId()).getThumbnailKey())
-                .isEqualTo("equipments/new.webp");
-        verify(mediaStorage).delete(EquipmentCategoryFixture.BARBELL_THUMBNAIL_KEY);
+            verify(mediaStorage).delete(EquipmentCategoryFixture.BARBELL_THUMBNAIL_KEY);
+        } finally {
+            equipmentCategoryRepository.deleteById(barbell.getId());
+            adminAccessLogRepository.deleteAll(adminAccessLogRepository.findAll().stream()
+                    .filter(log -> log.getAdminId().equals(adminId))
+                    .toList());
+            adminAccountRepository.deleteById(adminId);
+        }
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.fitset.admin.exercise.service;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.admin.exercise.dto.EquipmentListResponse;
 import com.fitset.admin.exercise.dto.ExerciseDetailResponse;
 import com.fitset.admin.exercise.dto.ExerciseListResponse;
@@ -10,6 +12,7 @@ import com.fitset.admin.exercise.dto.UpdateMuscleRequest;
 import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.exercise.domain.ThumbnailOwner;
 import com.fitset.core.exercise.repository.EquipmentCategoryRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
@@ -21,11 +24,16 @@ import com.fitset.global.infra.media.MediaStorage;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdminExerciseService {
@@ -39,6 +47,7 @@ public class AdminExerciseService {
     private final EquipmentCategoryRepository equipmentCategoryRepository;
     private final MediaProperties mediaProperties;
     private final MediaStorage mediaStorage;
+    private final TransactionTemplate transactionTemplate;
 
     @Transactional(readOnly = true)
     public EquipmentListResponse getEquipments() {
@@ -55,16 +64,10 @@ public class AdminExerciseService {
         equipmentCategoryRepository.save(equipment);
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NEVER)
     public void updateEquipmentThumbnail(UUID equipmentId, @Nullable String contentType, byte[] content) {
-        EquipmentCategory equipment = requireEquipmentCategory(equipmentId);
-
-        String previousKey = equipment.getThumbnailKey();
-        String thumbnailKey = mediaStorage.upload(EQUIPMENT_DIRECTORY, ImageType.fromContentType(contentType), content);
-        equipment.changeThumbnail(thumbnailKey);
-
-        equipmentCategoryRepository.save(equipment);
-        mediaStorage.delete(previousKey);
+        verifyEquipmentCategoryExists(equipmentId);
+        replaceThumbnail(() -> requireEquipmentCategory(equipmentId), EQUIPMENT_DIRECTORY, contentType, content);
     }
 
     @Transactional(readOnly = true)
@@ -82,16 +85,10 @@ public class AdminExerciseService {
         muscleCategoryRepository.save(muscle);
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NEVER)
     public void updateMuscleThumbnail(UUID muscleId, @Nullable String contentType, byte[] content) {
-        MuscleCategory muscle = requireMuscleCategory(muscleId);
-
-        String previousKey = muscle.getThumbnailKey();
-        String thumbnailKey = mediaStorage.upload(MUSCLE_DIRECTORY, ImageType.fromContentType(contentType), content);
-        muscle.changeThumbnail(thumbnailKey);
-
-        muscleCategoryRepository.save(muscle);
-        mediaStorage.delete(previousKey);
+        verifyMuscleCategoryExists(muscleId);
+        replaceThumbnail(() -> requireMuscleCategory(muscleId), MUSCLE_DIRECTORY, contentType, content);
     }
 
     @Transactional(readOnly = true)
@@ -126,17 +123,49 @@ public class AdminExerciseService {
         exerciseRepository.save(exercise);
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NEVER)
     public void updateExerciseThumbnail(UUID exerciseId, @Nullable String contentType, byte[] content) {
-        Exercise exercise = requireExercise(exerciseId);
+        verifyExerciseExists(exerciseId);
+        replaceThumbnail(() -> requireExercise(exerciseId), EXERCISE_THUMBNAIL_DIRECTORY, contentType, content);
+    }
 
-        String previousKey = exercise.getThumbnailKey();
-        String thumbnailKey =
-                mediaStorage.upload(EXERCISE_THUMBNAIL_DIRECTORY, ImageType.fromContentType(contentType), content);
-        exercise.changeThumbnail(thumbnailKey);
+    private void replaceThumbnail(
+            Supplier<ThumbnailOwner> loadOwner, String directory, @Nullable String contentType, byte[] content) {
+        String newKey = mediaStorage.upload(directory, ImageType.fromContentType(contentType), content);
+        String previousKey = saveThumbnail(loadOwner, newKey);
+        deleteThumbnail(previousKey);
+    }
 
-        exerciseRepository.save(exercise);
-        mediaStorage.delete(previousKey);
+    private String saveThumbnail(Supplier<ThumbnailOwner> loadOwner, String newKey) {
+        try {
+            return requireNonNull(transactionTemplate.execute(status -> {
+                ThumbnailOwner owner = loadOwner.get();
+                String currentKey = owner.getThumbnailKey();
+                owner.changeThumbnail(newKey);
+                return currentKey;
+            }));
+        } catch (RuntimeException failure) {
+            deleteIfUnused(loadOwner, newKey);
+            throw failure;
+        }
+    }
+
+    private void deleteIfUnused(Supplier<ThumbnailOwner> loadOwner, String newKey) {
+        try {
+            if (!newKey.equals(loadOwner.get().getThumbnailKey())) {
+                deleteThumbnail(newKey);
+            }
+        } catch (RuntimeException failure) {
+            log.warn("썸네일 사용 여부 확인 실패 key={}", newKey, failure);
+        }
+    }
+
+    private void deleteThumbnail(String key) {
+        try {
+            mediaStorage.delete(key);
+        } catch (RuntimeException failure) {
+            log.warn("썸네일 삭제 실패 key={}", key, failure);
+        }
     }
 
     private Exercise requireExercise(UUID id) {
@@ -166,6 +195,18 @@ public class AdminExerciseService {
     private void verifyEquipmentCategoryExists(UUID id) {
         if (!equipmentCategoryRepository.existsById(id)) {
             throw new FitsetClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND);
+        }
+    }
+
+    private void verifyMuscleCategoryExists(UUID id) {
+        if (!muscleCategoryRepository.existsById(id)) {
+            throw new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
+        }
+    }
+
+    private void verifyExerciseExists(UUID id) {
+        if (!exerciseRepository.existsById(id)) {
+            throw new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
         }
     }
 }

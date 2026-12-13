@@ -3,13 +3,10 @@ package com.fitset.admin.metrics.dto;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.admin.metrics.domain.DailyCounts;
 import com.fitset.admin.metrics.domain.DailyWorkout;
-import com.fitset.admin.metrics.domain.MetricsPeriod;
 import com.fitset.admin.metrics.domain.ProfileSegment;
-import com.fitset.admin.metrics.domain.ProfileSegments;
 import com.fitset.admin.metrics.domain.ProviderCount;
-import com.fitset.admin.metrics.domain.SignupFunnel;
+import com.fitset.admin.metrics.domain.UserMetricsSnapshot;
 import com.fitset.admin.metrics.domain.UserWorkoutStat;
 import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.core.user.domain.Gender;
@@ -68,44 +65,34 @@ public record UserMetricsResponse(
             long totalDuration,
             BigDecimal totalVolume) {}
 
-    public static UserMetricsResponse of(
-            MetricsPeriod period,
-            DailyCounts dailySignups,
-            List<DailyWorkout> dailyWorkouts,
-            long activeUserCount,
-            long previousActiveUserCount,
-            long dailyActiveUserCount,
-            long weeklyActiveUserCount,
-            long monthlyActiveUserCount,
-            SignupFunnel funnel,
-            List<ProviderCount> providers,
-            ProfileSegments profileSegments,
-            List<UserWorkoutStat> topUsers,
-            List<UserProfile> topUserProfiles) {
+    public static UserMetricsResponse of(UserMetricsSnapshot stats, List<UserProfile> topUserProfiles) {
         Map<LocalDate, DailyWorkout> workoutByDate =
-                dailyWorkouts.stream().collect(toMap(DailyWorkout::date, identity()));
+                stats.dailyWorkouts().stream().collect(toMap(DailyWorkout::date, identity()));
         Map<AuthProvider, Long> userCountByProvider =
-                providers.stream().collect(toMap(ProviderCount::provider, ProviderCount::userCount));
+                stats.providers().stream().collect(toMap(ProviderCount::provider, ProviderCount::userCount));
         Map<UUID, UserProfile> profileByUserId =
                 topUserProfiles.stream().collect(toMap(UserProfile::getUserId, identity()));
 
         return new UserMetricsResponse(
-                period.startDate(),
-                period.endDate(),
-                providers.stream().mapToLong(ProviderCount::userCount).sum(),
-                profileSegments.userCount(),
-                dailySignups.sumIn(period),
-                dailySignups.sumIn(period.previous()),
-                activeUserCount,
-                previousActiveUserCount,
-                dailyActiveUserCount,
-                weeklyActiveUserCount,
-                monthlyActiveUserCount,
-                new FunnelResponse(funnel.signupCount(), funnel.profileCount(), funnel.workoutUserCount()),
-                period.dates().stream()
+                stats.period().startDate(),
+                stats.period().endDate(),
+                stats.providers().stream().mapToLong(ProviderCount::userCount).sum(),
+                stats.profileSegments().userCount(),
+                stats.dailySignups().sumIn(stats.period()),
+                stats.dailySignups().sumIn(stats.period().previous()),
+                stats.activeUserCount(),
+                stats.previousActiveUserCount(),
+                stats.dailyActiveUserCount(),
+                stats.weeklyActiveUserCount(),
+                stats.monthlyActiveUserCount(),
+                new FunnelResponse(
+                        stats.funnel().signupCount(),
+                        stats.funnel().profileCount(),
+                        stats.funnel().workoutUserCount()),
+                stats.period().dates().stream()
                         .map(date -> new DailyResponse(
                                 date,
-                                dailySignups.countOn(date),
+                                stats.dailySignups().countOn(date),
                                 Optional.ofNullable(workoutByDate.get(date))
                                         .map(DailyWorkout::userCount)
                                         .orElse(0L)))
@@ -113,19 +100,19 @@ public record UserMetricsResponse(
                 Arrays.stream(AuthProvider.values())
                         .map(provider -> new ProviderResponse(provider, userCountByProvider.getOrDefault(provider, 0L)))
                         .toList(),
-                profileSegments.countBy(Gender.class, ProfileSegment::gender).entrySet().stream()
+                stats.profileSegments().countBy(Gender.class, ProfileSegment::gender).entrySet().stream()
                         .map(entry -> new GenderResponse(entry.getKey(), entry.getValue()))
                         .toList(),
-                profileSegments.countBy(Level.class, ProfileSegment::level).entrySet().stream()
+                stats.profileSegments().countBy(Level.class, ProfileSegment::level).entrySet().stream()
                         .map(entry -> new LevelResponse(entry.getKey(), entry.getValue()))
                         .toList(),
-                profileSegments.countBy(WorkoutGoal.class, ProfileSegment::workoutGoal).entrySet().stream()
+                stats.profileSegments().countBy(WorkoutGoal.class, ProfileSegment::workoutGoal).entrySet().stream()
                         .map(entry -> new GoalResponse(entry.getKey(), entry.getValue()))
                         .toList(),
-                profileSegments.countByAgeGroup(period.endDate()).entrySet().stream()
+                stats.profileSegments().countByAgeGroup(stats.period().endDate()).entrySet().stream()
                         .map(entry -> new AgeGroupResponse(entry.getKey(), entry.getValue()))
                         .toList(),
-                topUsers.stream()
+                stats.topUsers().stream()
                         .map(stat -> toTopUser(stat, profileByUserId.get(stat.userId())))
                         .toList());
     }

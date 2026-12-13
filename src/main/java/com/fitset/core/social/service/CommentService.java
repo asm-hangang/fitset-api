@@ -106,7 +106,7 @@ public class CommentService {
         Feed feed = requireFeed(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
         feed.verifyVisibleTo(loginUserId, blocked);
-        FeedComment comment = requireFeedComment(commentId, feedId);
+        FeedComment comment = requireVisibleComment(commentId, feedId, loginUserId);
 
         if (feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, loginUserId)) {
             return;
@@ -146,6 +146,15 @@ public class CommentService {
         return feedRepository
                 .findById(id)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+    }
+
+    private FeedComment requireVisibleComment(UUID commentId, UUID feedId, UUID viewerId) {
+        FeedComment comment = requireFeedComment(commentId, feedId);
+        if (blockRepository.existsBetween(viewerId, comment.getUserId())) {
+            throw new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND);
+        }
+
+        return comment;
     }
 
     private FeedComment requireFeedComment(UUID id, UUID feedId) {
