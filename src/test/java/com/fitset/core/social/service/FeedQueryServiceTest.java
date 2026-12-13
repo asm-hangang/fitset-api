@@ -28,6 +28,7 @@ import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -226,7 +227,7 @@ class FeedQueryServiceTest {
         void notFoundWhenCardDisappears() {
             Feed feed = FeedFixture.benchFeed(authorWorkout);
             given(feedService.getVisibleFeed(viewer, feed.getId())).willReturn(feed);
-            given(feedCardService.getCards(List.of(feed.getId()))).willReturn(new FeedCards(List.of()));
+            given(feedCardService.findCard(feed.getId())).willReturn(Optional.empty());
             assertThatThrownBy(() -> feedQueryService.getFeed(viewer, feed.getId()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -239,8 +240,8 @@ class FeedQueryServiceTest {
             Feed feed = FeedFixture.benchFeed(authorWorkout);
             FeedCard card = FeedCard.of(feed, authorWorkout, new ExerciseMuscles(List.of()), List.of());
             given(feedService.getVisibleFeed(viewer, feed.getId())).willReturn(feed);
-            given(feedCardService.getCards(List.of(feed.getId()))).willReturn(new FeedCards(List.of(card)));
-            given(feedAuthorService.getAuthors(List.of(author))).willReturn(new FeedAuthors(List.of()));
+            given(feedCardService.findCard(feed.getId())).willReturn(Optional.of(card));
+            given(feedAuthorService.findAuthor(author)).willReturn(Optional.empty());
             assertThatThrownBy(() -> feedQueryService.getFeed(viewer, feed.getId()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -254,9 +255,9 @@ class FeedQueryServiceTest {
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             FeedCard card = FeedCard.of(feed, authorWorkout, new ExerciseMuscles(List.of()), List.of());
             given(feedService.getVisibleFeed(viewer, feed.getId())).willReturn(feed);
-            given(feedCardService.getCards(List.of(feed.getId()))).willReturn(new FeedCards(List.of(card)));
-            given(feedAuthorService.getAuthors(List.of(author)))
-                    .willReturn(new FeedAuthors(List.of(FeedAuthor.from(UserProfileFixture.profile(author)))));
+            given(feedCardService.findCard(feed.getId())).willReturn(Optional.of(card));
+            given(feedAuthorService.findAuthor(author))
+                    .willReturn(Optional.of(FeedAuthor.from(UserProfileFixture.profile(author))));
             reactionCounts(List.of(feed.getId()), new FeedReactionCount(feed.getId(), 5, 1));
             given(feedLikeService.isLikedBy(feed.getId(), viewer)).willReturn(true);
 
@@ -276,9 +277,9 @@ class FeedQueryServiceTest {
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             FeedCard card = FeedCard.of(feed, authorWorkout, new ExerciseMuscles(List.of()), List.of());
             given(feedService.getVisibleFeed(viewer, feed.getId())).willReturn(feed);
-            given(feedCardService.getCards(List.of(feed.getId()))).willReturn(new FeedCards(List.of(card)));
-            given(feedAuthorService.getAuthors(List.of(author)))
-                    .willReturn(new FeedAuthors(List.of(FeedAuthor.from(UserProfileFixture.profile(author)))));
+            given(feedCardService.findCard(feed.getId())).willReturn(Optional.of(card));
+            given(feedAuthorService.findAuthor(author))
+                    .willReturn(Optional.of(FeedAuthor.from(UserProfileFixture.profile(author))));
             reactionCounts(List.of(feed.getId()));
 
             FeedResponse response = feedQueryService.getFeed(viewer, feed.getId());
@@ -299,7 +300,7 @@ class FeedQueryServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
-            verify(feedCardService, never()).getCards(any());
+            verify(feedCardService, never()).findCard(any());
         }
     }
 }

@@ -54,10 +54,7 @@ public class FollowService {
                 followRepository.findFollowerPage(userId, unreachableUserIds, pageQuery.toPageRequest());
         List<UUID> followerIds =
                 follows.getContent().stream().map(Follow::getFollowerId).toList();
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followerIds);
-        List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, followerIds);
-
-        return FollowUserListResponse.of(followerIds, profiles, followedUserIds, follows.hasNext());
+        return toFollowUserPage(loginUserId, followerIds, follows.hasNext());
     }
 
     @Transactional(readOnly = true)
@@ -70,10 +67,7 @@ public class FollowService {
                 followRepository.findFollowingPage(userId, unreachableUserIds, pageQuery.toPageRequest());
         List<UUID> followeeIds =
                 follows.getContent().stream().map(Follow::getFolloweeId).toList();
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followeeIds);
-        List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, followeeIds);
-
-        return FollowUserListResponse.of(followeeIds, profiles, followedUserIds, follows.hasNext());
+        return toFollowUserPage(loginUserId, followeeIds, follows.hasNext());
     }
 
     @Transactional
@@ -101,6 +95,13 @@ public class FollowService {
         if (!userProfileRepository.existsByUserId(userId)) {
             throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
         }
+    }
+
+    private FollowUserListResponse toFollowUserPage(UUID loginUserId, List<UUID> userIds, boolean hasNext) {
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
+        List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, userIds);
+
+        return FollowUserListResponse.of(userIds, profiles, followedUserIds, hasNext);
     }
 
     private void verifyMyProfileExists(UUID loginUserId) {

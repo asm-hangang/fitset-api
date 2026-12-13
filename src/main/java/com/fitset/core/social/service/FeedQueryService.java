@@ -3,6 +3,7 @@ package com.fitset.core.social.service;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedAuthor;
 import com.fitset.core.social.domain.FeedAuthors;
+import com.fitset.core.social.domain.FeedCard;
 import com.fitset.core.social.domain.FeedCards;
 import com.fitset.core.social.domain.FeedReactionCounts;
 import com.fitset.core.social.domain.HomeTimelineSlice;
@@ -48,29 +49,15 @@ public class FeedQueryService {
         return toFeedPage(loginUserId, cards, List.of(FeedAuthor.from(author)), feedIds.hasNext());
     }
 
-    private FeedListResponse toFeedPage(UUID loginUserId, FeedCards cards, List<FeedAuthor> authors, boolean hasNext) {
-        List<UUID> feedIds = cards.feedIds();
-        FeedReactionCounts reactionCounts = feedReactionCountService.readAll(feedIds);
-        List<UUID> likedFeedIds = feedLikeService.findFeedIdsLikedBy(loginUserId, feedIds);
-        return FeedListResponse.of(loginUserId, cards.values(), authors, reactionCounts, likedFeedIds, hasNext);
-    }
-
     public FeedResponse getFeed(UUID loginUserId, UUID feedId) {
         Feed feed = feedService.getVisibleFeed(loginUserId, feedId);
 
-        FeedCards cards = feedCardService.getCards(List.of(feedId));
-        if (cards.values().isEmpty()) {
-            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
-        }
-        FeedAuthors authors = feedAuthorService.getAuthors(List.of(feed.getUserId()));
-        if (authors.values().isEmpty()) {
-            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
-        }
+        FeedCard card = requireCard(feedId);
+        FeedAuthor author = requireAuthor(feed.getUserId());
         FeedReactionCounts reactionCounts = feedReactionCountService.readAll(List.of(feedId));
         boolean likedByMe = feedLikeService.isLikedBy(feedId, loginUserId);
 
-        return FeedResponse.of(
-                loginUserId, cards.values().getFirst(), authors.values().getFirst(), reactionCounts, likedByMe);
+        return FeedResponse.of(loginUserId, card, author, reactionCounts, likedByMe);
     }
 
     private FeedCards readTimelineCards(UUID loginUserId, HomeTimelineSlice timeline) {
@@ -80,5 +67,24 @@ public class FeedQueryService {
         }
 
         return timeline.cardsVisibleTo(loginUserId, timelineCards);
+    }
+
+    private FeedListResponse toFeedPage(UUID loginUserId, FeedCards cards, List<FeedAuthor> authors, boolean hasNext) {
+        List<UUID> feedIds = cards.feedIds();
+        FeedReactionCounts reactionCounts = feedReactionCountService.readAll(feedIds);
+        List<UUID> likedFeedIds = feedLikeService.findFeedIdsLikedBy(loginUserId, feedIds);
+        return FeedListResponse.of(loginUserId, cards.values(), authors, reactionCounts, likedFeedIds, hasNext);
+    }
+
+    private FeedCard requireCard(UUID feedId) {
+        return feedCardService
+                .findCard(feedId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+    }
+
+    private FeedAuthor requireAuthor(UUID userId) {
+        return feedAuthorService
+                .findAuthor(userId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
     }
 }

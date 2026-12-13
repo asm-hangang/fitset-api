@@ -11,6 +11,7 @@ import com.fitset.core.training.domain.Workout;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -29,6 +30,10 @@ public record FeedCards(List<FeedCard> values) {
                 .map(feed -> FeedCard.of(
                         feed, requireNonNull(workoutById.get(feed.getWorkoutId())), exerciseMuscles, muscles))
                 .toList());
+    }
+
+    public Optional<FeedCard> findById(UUID feedId) {
+        return values.stream().filter(item -> item.feedId().equals(feedId)).findFirst();
     }
 
     public List<UUID> missingIdsAmong(List<UUID> feedIds) {
