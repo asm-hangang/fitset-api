@@ -29,11 +29,11 @@ class PushMessageTest {
         @DisplayName("응원은 피드 제목을 본문에 담는다")
         void feedLikeBodyHasFeedTitle() {
             // given
-            Feed feed = FeedFixture.benchFeed(owner);
+            Feed feed = FeedFixture.benchFeed(FeedFixture.benchWorkout(owner));
             Notification notification = NotificationFixture.withId(Notification.feedLike(feed, actorId));
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, null, FeedFixture.BENCH_FEED_TITLE, null);
+            PushMessage message = PushMessage.createIfPresent(notification, actor, feed, null);
 
             // then
             assertThat(message.title()).isEqualTo("이주한님이 응원했어요");
@@ -44,12 +44,12 @@ class PushMessageTest {
         @DisplayName("댓글은 댓글 내용을 본문에 담는다")
         void commentBodyHasCommentContent() {
             // given
-            Feed feed = FeedFixture.benchFeed(owner);
-            FeedComment comment = new FeedComment(UUID.randomUUID(), actorId, FeedFixture.COMMENT_CONTENT);
+            Feed feed = FeedFixture.benchFeed(FeedFixture.benchWorkout(owner));
+            FeedComment comment = new FeedComment(feed.getId(), actorId, FeedFixture.COMMENT_CONTENT);
             Notification notification = NotificationFixture.withId(Notification.comment(feed, comment));
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, null, null, comment);
+            PushMessage message = PushMessage.createIfPresent(notification, actor, feed, comment);
 
             // then
             assertThat(message.title()).isEqualTo("이주한님이 댓글을 남겼어요");
@@ -60,11 +60,12 @@ class PushMessageTest {
         @DisplayName("댓글 좋아요는 좋아한 댓글 내용을 본문에 담는다")
         void commentLikeBodyHasLikedComment() {
             // given
-            FeedComment comment = new FeedComment(UUID.randomUUID(), owner, FeedFixture.COMMENT_CONTENT);
+            Feed feed = FeedFixture.benchFeed(FeedFixture.benchWorkout(owner));
+            FeedComment comment = new FeedComment(feed.getId(), owner, FeedFixture.COMMENT_CONTENT);
             Notification notification = NotificationFixture.withId(Notification.commentLike(comment, actorId));
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, null, null, comment);
+            PushMessage message = PushMessage.createIfPresent(notification, actor, feed, comment);
 
             // then
             assertThat(message.title()).isEqualTo("이주한님이 내 댓글을 좋아해요");
@@ -78,7 +79,7 @@ class PushMessageTest {
             Notification notification = NotificationFixture.withId(Notification.follow(new Follow(actorId, owner)));
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, null, null, null);
+            PushMessage message = PushMessage.createIfPresent(notification, actor, null, null);
 
             // then
             assertThat(message.title()).isEqualTo("이주한님이 나를 팔로우했어요");
@@ -94,12 +95,13 @@ class PushMessageTest {
         @DisplayName("알림 식별자와 종류, 반응한 사람과 있는 대상만 담는다")
         void containsIdTypeActorAndPresentTargets() {
             // given
-            UUID feedId = UUID.randomUUID();
+            Feed feed = FeedFixture.benchFeed(FeedFixture.benchWorkout(owner));
+            UUID feedId = feed.getId();
             FeedComment comment = new FeedComment(feedId, owner, FeedFixture.COMMENT_CONTENT);
             Notification notification = NotificationFixture.withId(Notification.commentLike(comment, actorId));
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, null, null, comment);
+            PushMessage message = PushMessage.createIfPresent(notification, actor, feed, comment);
 
             // then
             assertThat(message.data())
@@ -114,12 +116,12 @@ class PushMessageTest {
         @DisplayName("피드 알림은 운동 기록 식별자도 담는다")
         void feedNotificationContainsWorkoutId() {
             // given
-            Feed feed = FeedFixture.benchFeed(owner);
+            Feed feed = FeedFixture.benchFeed(FeedFixture.benchWorkout(owner));
             Notification notification = NotificationFixture.withId(Notification.feedLike(feed, actorId));
-            UUID workoutId = UUID.randomUUID();
+            UUID workoutId = feed.getWorkoutId();
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, workoutId, FeedFixture.BENCH_FEED_TITLE, null);
+            PushMessage message = PushMessage.createIfPresent(notification, actor, feed, null);
 
             // then
             assertThat(message.data()).containsEntry("workoutId", workoutId.toString());
