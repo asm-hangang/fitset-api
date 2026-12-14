@@ -1,0 +1,56 @@
+sourceSets {
+    lab {
+        java.srcDir 'tools/reliability/java'
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    labImplementation.extendsFrom implementation
+    labRuntimeOnly.extendsFrom runtimeOnly
+    mutation
+}
+
+dependencies {
+    labImplementation 'org.flywaydb:flyway-mysql:12.4.0'
+    testImplementation 'net.jqwik:jqwik:1.10.2'
+    mutation 'org.pitest:pitest-command-line:1.31.0'
+    mutation 'org.pitest:pitest-junit5-plugin:1.2.3'
+}
+
+tasks.register('labClasspath') {
+    dependsOn labClasses
+    doLast {
+        def dir = layout.buildDirectory.dir('reliability').get().asFile
+        dir.mkdirs()
+        new File(dir, 'classpath').text = sourceSets.lab.runtimeClasspath.asPath
+    }
+}
+
+tasks.register('mutationTest', JavaExec) {
+    group = 'verification'
+    dependsOn testClasses
+    classpath = configurations.mutation + sourceSets.test.runtimeClasspath
+    mainClass = 'org.pitest.mutationtest.commandline.MutationCoverageReport'
+    args '--reportDir', layout.buildDirectory.dir('reports/pit').get().asFile,
+            '--sourceDirs', 'src/main/java',
+            '--targetClasses', 'com.fitset.core.ranking.domain.RankingWindow,com.fitset.core.training.domain.WorkoutMonth',
+            '--targetTests', 'com.fitset.core.ranking.domain.RankingWindowTest,com.fitset.core.training.domain.WorkoutMonthTest',
+            '--outputFormats', 'HTML,XML', '--timestampedReports', 'false'
+}
+
+tasks.register('runtimeInventory') {
+    group = 'verification'
+    doLast {
+        def components = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.collect {
+            def id = it.moduleVersion.id
+            [type: 'library', group: id.group, name: id.name, version: id.version,
+             purl: "pkg:maven/${id.group}/${id.name}@${id.version}"]
+        }.unique { it.purl }.sort { it.purl }
+        def inventory = [bomFormat: 'CycloneDX', specVersion: '1.5', version: 1, components: components]
+        def dir = layout.buildDirectory.dir('reliability').get().asFile
+        dir.mkdirs()
+        new File(dir, 'runtime.cdx.json').text = groovy.json.JsonOutput.toJson(inventory)
+    }
+}

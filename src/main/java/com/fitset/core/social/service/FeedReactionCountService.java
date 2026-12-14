@@ -14,11 +14,14 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FeedReactionCountService {
@@ -31,14 +34,23 @@ public class FeedReactionCountService {
     private final TransactionTemplate transactionTemplate;
 
     public FeedReactionCounts readAll(List<UUID> feedIds) {
-        FeedReactionCounts cachedCounts =
-                FeedReactionCounts.of(feedReactionCountStore.findAllByFeedIdIn(feedIds), List.of());
+        FeedReactionCounts cachedCounts;
+        try {
+            cachedCounts = FeedReactionCounts.of(feedReactionCountStore.findAllByFeedIdIn(feedIds), List.of());
+        } catch (DataAccessException e) {
+            log.warn("피드 반응 수 캐시를 읽지 못해 원본을 집계한다. {}", e.getMessage());
+            return FeedReactionCounts.of(List.of(), countReactions(feedIds));
+        }
         List<UUID> missingFeedIds = cachedCounts.missingFeedIdsAmong(feedIds);
         if (missingFeedIds.isEmpty()) {
             return cachedCounts;
         }
         List<FeedReactionCount> persistedCounts = feedRepository.findReactionCountsByIdIn(missingFeedIds);
-        feedReactionCountStore.saveAllIfAbsent(persistedCounts);
+        try {
+            feedReactionCountStore.saveAllIfAbsent(persistedCounts);
+        } catch (DataAccessException e) {
+            log.warn("피드 반응 수 캐시를 채우지 못했다. {}", e.getMessage());
+        }
 
         return cachedCounts.mergedWith(persistedCounts);
     }
@@ -101,9 +113,14 @@ public class FeedReactionCountService {
     }
 
     private void reconcile(List<UUID> feedIds) {
+        persist(countReactions(feedIds));
+    }
+
+    private List<FeedReactionCount> countReactions(List<UUID> feedIds) {
         FeedCounts likeCounts = new FeedCounts(feedLikeRepository.countAllByFeedIdIn(feedIds));
         FeedCounts commentCounts = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(feedIds));
-        feedIds.forEach(feedId ->
-                feedRepository.updateReactionCounts(feedId, likeCounts.countOf(feedId), commentCounts.countOf(feedId)));
+        return feedIds.stream()
+                .map(feedId -> new FeedReactionCount(feedId, likeCounts.countOf(feedId), commentCounts.countOf(feedId)))
+                .toList();
     }
 }

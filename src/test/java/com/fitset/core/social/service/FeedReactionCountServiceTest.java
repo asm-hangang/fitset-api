@@ -29,6 +29,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -59,6 +60,33 @@ class FeedReactionCountServiceTest {
     @Nested
     @DisplayName("반응 수를 읽을 때")
     class ReadAll {
+
+        @Test
+        @DisplayName("Redis 조회가 실패하면 좋아요와 댓글 원본을 일괄 집계한다")
+        void countsFromSourceOnCacheFailure() {
+            var ids = List.of(feed);
+            given(feedReactionCountStore.findAllByFeedIdIn(ids)).willThrow(new QueryTimeoutException("timeout"));
+            given(feedLikeRepository.countAllByFeedIdIn(ids)).willReturn(List.of(new FeedCount(feed, 2)));
+            given(feedCommentRepository.countAllByFeedIdIn(ids)).willReturn(List.of(new FeedCount(feed, 3)));
+
+            FeedReactionCounts counts = feedReactionCountService.readAll(ids);
+
+            assertThat(counts.likeCountOf(feed)).isEqualTo(2);
+            assertThat(counts.commentCountOf(feed)).isEqualTo(3);
+            verify(feedReactionCountStore, never()).saveAllIfAbsent(any());
+        }
+
+        @Test
+        @DisplayName("캐시를 채우지 못해도 이미 읽은 값을 반환한다")
+        void returnsCountsWhenCacheWriteFails() {
+            var ids = List.of(feed);
+            given(feedRepository.findReactionCountsByIdIn(ids)).willReturn(List.of(new FeedReactionCount(feed, 3, 2)));
+            org.mockito.Mockito.doThrow(new QueryTimeoutException("timeout"))
+                    .when(feedReactionCountStore)
+                    .saveAllIfAbsent(any());
+
+            assertThat(feedReactionCountService.readAll(ids).likeCountOf(feed)).isEqualTo(3);
+        }
 
         private final UUID cachedFeedId = UUID.randomUUID();
         private final UUID missingFeedId = UUID.randomUUID();

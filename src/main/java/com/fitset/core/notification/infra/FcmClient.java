@@ -6,6 +6,7 @@ import com.google.firebase.messaging.MessagingErrorCode;
 import com.google.firebase.messaging.MulticastMessage;
 import com.google.firebase.messaging.Notification;
 import com.google.firebase.messaging.SendResponse;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -21,6 +22,7 @@ public class FcmClient {
     private static final Set<MessagingErrorCode> INVALID_TOKEN_CODES =
             Set.of(MessagingErrorCode.UNREGISTERED, MessagingErrorCode.INVALID_ARGUMENT);
 
+    private final MeterRegistry meterRegistry;
     private final @Nullable FirebaseMessaging firebaseMessaging;
 
     public List<String> send(List<String> tokens, String title, String body, Map<String, String> data) {
@@ -36,6 +38,10 @@ public class FcmClient {
         try {
             List<SendResponse> responses =
                     firebaseMessaging.sendEachForMulticast(multicast).getResponses();
+            long failures = responses.stream()
+                    .filter(response -> !response.isSuccessful())
+                    .count();
+            meterRegistry.counter("fitset.push.delivery.failure").increment(failures);
             return IntStream.range(0, tokens.size())
                     .filter(i -> !responses.get(i).isSuccessful()
                             && INVALID_TOKEN_CODES.contains(
@@ -43,6 +49,7 @@ public class FcmClient {
                     .mapToObj(tokens::get)
                     .toList();
         } catch (FirebaseMessagingException e) {
+            meterRegistry.counter("fitset.push.delivery.failure").increment(tokens.size());
             log.warn("FCM 발송 실패: {}", e.getMessage());
             return List.of();
         }

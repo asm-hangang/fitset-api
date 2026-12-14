@@ -31,6 +31,18 @@ jobs:
           jar_path=$(find build/libs -name "*.jar" ! -name "*-plain.jar")
           unzip -p "$jar_path" BOOT-INF/classes/static/api/docs/openapi3.yaml | cmp - build/api-spec/openapi3.yaml
 
+      - name: Check out the exact API base revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: build/base-revision
+          persist-credentials: false
+
+      - name: Check mobile API compatibility
+        run: |
+          (cd build/base-revision && ./gradlew test --tests '*DocumentTest' openapi3)
+          tools/reliability/compatibility.sh "$PWD/build/base-revision/build/api-spec/openapi3.yaml"
+
       - name: Verify withdrawal against schema.sql foreign keys
         env:
           SPRING_JPA_HIBERNATE_DDL_AUTO: none

@@ -26,6 +26,7 @@ import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.YearMonth;
@@ -44,6 +45,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class WorkoutService {
 
+    private final MeterRegistry meterRegistry;
     private final Clock clock;
 
     private final WorkoutRepository workoutRepository;
@@ -96,6 +98,7 @@ public class WorkoutService {
                 .orElse(null);
         if (created != null) {
             created.verifyNotDeleted();
+            meterRegistry.counter("fitset.workout.create.duplicate").increment();
             return CreateWorkoutResponse.from(created);
         }
 
@@ -157,12 +160,12 @@ public class WorkoutService {
 
     private Workout requireActiveWorkout(UUID id) {
         return workoutRepository
-                .findByIdAndDeletedAtIsNull(id)
+                .findActiveForUpdate(id)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
     }
 
     private void verifyMyProfileExists(UUID loginUserId) {
-        if (!userProfileRepository.existsByUserId(loginUserId)) {
+        if (userProfileRepository.lockForWorkout(loginUserId).isEmpty()) {
             throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
         }
     }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.domain.FeedReactionCount;
 import com.fitset.global.config.RedisTestContainerConfig;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -19,7 +20,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 @DataRedisTest
-@Import({RedisTestContainerConfig.class, RedisFeedReactionCountStore.class})
+@Import({SimpleMeterRegistry.class, RedisTestContainerConfig.class, RedisFeedReactionCountStore.class})
 @DisplayName("피드 반응 수 Redis 저장소")
 @Tag("integration")
 class RedisFeedReactionCountStoreTest {

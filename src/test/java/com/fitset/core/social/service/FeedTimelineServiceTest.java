@@ -27,6 +27,7 @@ import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.common.PageQuery;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -74,6 +75,9 @@ class FeedTimelineServiceTest {
 
     @Spy
     Clock clock = Clock.fixed(Instant.parse("2026-12-01T09:00:00Z"), ZoneOffset.UTC);
+
+    @Spy
+    SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
 
     @InjectMocks
     FeedFanOutService feedFanOutService;
@@ -328,13 +332,14 @@ class FeedTimelineServiceTest {
         }
 
         @Test
-        @DisplayName("재전송 중 하나가 실패하면 그 앞까지 보낸 것만 지우고 나머지는 남긴다")
+        @DisplayName("재전송 중 하나가 실패하면 뒤의 작업까지 보내고 실패한 것만 남긴다")
         void deletesOnlyRelayedOnFailure() {
             FeedFanOutOutbox sent = outboxWithId();
             FeedFanOutOutbox failed = outboxWithId();
+            FeedFanOutOutbox last = outboxWithId();
             given(feedFanOutOutboxRepository.findAllByCreatedAtBeforeOrderByCreatedAt(
                             eq(clock.instant().minusSeconds(10)), any()))
-                    .willReturn(List.of(sent, failed));
+                    .willReturn(List.of(sent, failed, last));
             given(feedFanOutQueue.isEnabled()).willReturn(true);
             willAnswer(invocation -> {
                         if (failed.getFeedId().equals(invocation.getArgument(0))) {
@@ -347,12 +352,59 @@ class FeedTimelineServiceTest {
 
             assertThatThrownBy(() -> feedFanOutService.retryPendingFanOuts()).isInstanceOf(IllegalStateException.class);
 
-            verify(feedFanOutOutboxRepository).deleteAllByIdInBatch(List.of(sent.getId()));
+            verify(feedFanOutOutboxRepository).deleteAllByIdInBatch(List.of(sent.getId(), last.getId()));
+            assertThat(meterRegistry.counter("fitset.feed.outbox.retry.failure").count())
+                    .isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("세 건 연속 전송에 실패하면 나머지는 다음 실행으로 미룬다")
+        void stopsDuringQueueOutage() {
+            var last = outboxWithId();
+            var pending = List.of(outboxWithId(), outboxWithId(), outboxWithId(), last);
+            given(feedFanOutOutboxRepository.findAllByCreatedAtBeforeOrderByCreatedAt(any(), any()))
+                    .willReturn(pending);
+            given(feedFanOutQueue.isEnabled()).willReturn(true);
+            willThrow(new IllegalStateException("down")).given(feedFanOutQueue).send(any());
+
+            assertThatThrownBy(feedFanOutService::retryPendingFanOuts).isInstanceOf(IllegalStateException.class);
+
+            verify(feedFanOutQueue, never()).send(last.getFeedId());
+            verify(feedFanOutOutboxRepository, never()).deleteAllByIdInBatch(any());
+            assertThat(meterRegistry.counter("fitset.feed.outbox.retry.failure").count())
+                    .isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("실패한 작업은 대기 기간에 건너뛰고 재시도 시각부터 다시 보낸다")
+        void backsOffUntilDue() {
+            var failed = outboxWithId();
+            var next = outboxWithId();
+            var now = clock.instant();
+            given(feedFanOutOutboxRepository.findAllByCreatedAtBeforeOrderByCreatedAt(any(), any()))
+                    .willReturn(List.of(failed))
+                    .willReturn(List.of(failed, next))
+                    .willReturn(List.of(failed));
+            given(feedFanOutQueue.isEnabled()).willReturn(true);
+            willThrow(new IllegalStateException("down"))
+                    .willDoNothing()
+                    .given(feedFanOutQueue)
+                    .send(failed.getFeedId());
+
+            assertThatThrownBy(feedFanOutService::retryPendingFanOuts).isInstanceOf(IllegalStateException.class);
+            given(clock.instant()).willReturn(now.plusSeconds(59));
+            feedFanOutService.retryPendingFanOuts();
+            verify(feedFanOutOutboxRepository).deleteAllByIdInBatch(List.of(next.getId()));
+
+            given(clock.instant()).willReturn(now.plusSeconds(60));
+            feedFanOutService.retryPendingFanOuts();
+            verify(feedFanOutOutboxRepository).deleteAllByIdInBatch(List.of(failed.getId()));
         }
 
         private FeedFanOutOutbox outboxWithId() {
             FeedFanOutOutbox outbox = new FeedFanOutOutbox(UUID.randomUUID());
             ReflectionTestUtils.setField(outbox, "id", UUID.randomUUID());
+            ReflectionTestUtils.setField(outbox, "createdAt", clock.instant().minusSeconds(120));
             return outbox;
         }
     }

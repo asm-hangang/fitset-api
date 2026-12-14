@@ -13,6 +13,7 @@ import com.fitset.core.ranking.domain.UserDuration;
 import com.fitset.core.ranking.domain.UserVolume;
 import com.fitset.core.ranking.repository.WorkoutDurationRankingQueryDslRepository;
 import com.fitset.core.ranking.repository.WorkoutVolumeRankingQueryDslRepository;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -43,6 +44,9 @@ class RankingBoardServiceTest {
 
     @Spy
     Clock clock = Clock.fixed(Instant.parse("2026-07-03T09:00:00Z"), ZoneOffset.UTC);
+
+    @Spy
+    SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
 
     @InjectMocks
     RankingBoardService rankingBoardService;

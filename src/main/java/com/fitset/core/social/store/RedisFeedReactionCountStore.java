@@ -2,6 +2,7 @@ package com.fitset.core.social.store;
 
 import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.domain.FeedReactionCount;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -65,6 +66,7 @@ public class RedisFeedReactionCountStore implements FeedReactionCountStore {
             """,
             Long.class);
 
+    private final MeterRegistry meterRegistry;
     private final StringRedisTemplate redisTemplate;
 
     @Override
@@ -161,6 +163,7 @@ public class RedisFeedReactionCountStore implements FeedReactionCountStore {
         requireOwner(Long.valueOf(1)
                 .equals(redisTemplate.execute(START_FLUSH, List.of(LOCK_KEY, DIRTY_KEY, FLUSHING_KEY), token)));
         Set<String> feedIds = redisTemplate.opsForSet().members(FLUSHING_KEY);
+        meterRegistry.summary("fitset.reaction.flush.batch").record(feedIds == null ? 0 : feedIds.size());
         if (feedIds == null) {
             return List.of();
         }

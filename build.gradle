@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.1.0'
+    id 'org.springframework.boot' version '4.1.3'
     id 'io.spring.dependency-management' version '1.1.7'
     // 문서 테스트 스니펫을 모아 OpenAPI 3 스펙 생성
     id 'com.epages.restdocs-api-spec' version '0.20.1'
@@ -27,6 +27,7 @@ repositories {
 }
 
 dependencies {
+    constraints { implementation("com.google.guava:guava:33.7.2-jre") }
     // REST API (Spring MVC · 내장 Tomcat · Jackson)
     implementation 'org.springframework.boot:spring-boot-starter-web'
     // API 문서 (OpenAPI 3 · Swagger UI) — Spring Boot 4 지원 라인
@@ -167,3 +168,5 @@ spotless {
         endWithNewline()
     }
 }
+
+apply from: 'tools/reliability/checks.gradle'

@@ -13,6 +13,14 @@ class RankingWindowTest {
     // KST 2026-07-03(금) 18:00. 그 주 월요일은 6/29, 그 달 1일은 7/1 이다.
     private static final Instant NOW = Instant.parse("2026-07-03T09:00:00Z");
 
+    @Test
+    @DisplayName("보드 갱신 대상에 주간과 월간이 한 번씩 들어간다")
+    void rebuildsBothPeriods() {
+        assertThat(RankingWindow.allOf(NOW))
+                .containsExactlyInAnyOrder(
+                        RankingWindow.of(RankingPeriod.WEEKLY, NOW), RankingWindow.of(RankingPeriod.MONTHLY, NOW));
+    }
+
     @Nested
     @DisplayName("기간을 정할 때")
     class Of {

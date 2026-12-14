@@ -25,6 +25,7 @@ import com.fitset.core.auth.repository.AppleTokenRepository;
 import com.fitset.core.auth.repository.RefreshTokenRepository;
 import com.fitset.core.auth.repository.UserConsentRepository;
 import com.fitset.core.auth.repository.UserRepository;
+import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.global.event.UserWithdrawnEvent;
 import com.fitset.global.exception.FitsetErrorResponseException;
@@ -76,6 +77,9 @@ class AccountServiceTest {
 
     @Spy
     SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+
+    @Mock
+    UserProfileRepository userProfileRepository;
 
     @InjectMocks
     AccountService accountService;
@@ -278,7 +282,8 @@ class AccountServiceTest {
 
             WithdrawnExternalAccount externalAccount = accountService.deleteAccount(userId);
 
-            InOrder order = inOrder(eventPublisher, userRepository);
+            InOrder order = inOrder(userProfileRepository, eventPublisher, userRepository);
+            order.verify(userProfileRepository).lockForWithdrawal(userId);
             order.verify(eventPublisher).publishEvent(new UserWithdrawnEvent(userId));
             order.verify(userRepository).deleteById(userId);
             verify(refreshTokenRepository).deleteByUserId(userId);

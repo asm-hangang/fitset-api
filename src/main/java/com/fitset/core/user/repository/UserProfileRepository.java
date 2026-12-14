@@ -41,6 +41,12 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> 
 
     boolean existsByUserId(UUID userId);
 
+    @Query(value = "select 1 from user_profile where user_id = :userId for share", nativeQuery = true)
+    Optional<Integer> lockForWorkout(@Param("userId") UUID userId);
+
+    @Query(value = "select 1 from user_profile where user_id = :userId for update", nativeQuery = true)
+    Optional<Integer> lockForWithdrawal(@Param("userId") UUID userId);
+
     @Query("select p.userId from UserProfile p where p.nickname = :nickname")
     Optional<UUID> findOwnerIdByNickname(@Param("nickname") Nickname nickname);
 
