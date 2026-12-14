@@ -32,6 +32,7 @@ import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -61,8 +62,8 @@ class WorkoutServiceTest {
     @org.junit.jupiter.api.BeforeEach
     void existingReferences() {
         org.mockito.Mockito.lenient()
-                .when(userProfileRepository.existsByUserId(org.mockito.ArgumentMatchers.any()))
-                .thenReturn(true);
+                .when(userProfileRepository.lockForWorkout(any()))
+                .thenReturn(Optional.of(1));
         org.mockito.Mockito.lenient()
                 .when(routineRepository.existsByIdAndDeletedAtIsNull(any()))
                 .thenReturn(true);
@@ -92,6 +93,9 @@ class WorkoutServiceTest {
     @Spy
     Clock clock = Clock.fixed(Instant.parse("2026-12-01T09:00:00Z"), ZoneOffset.UTC);
 
+    @Spy
+    SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+
     @InjectMocks
     WorkoutService workoutService;
 
@@ -107,13 +111,13 @@ class WorkoutServiceTest {
     }
 
     private Workout workoutExists(Workout workout) {
-        given(workoutRepository.findByIdAndDeletedAtIsNull(workoutId)).willReturn(Optional.of(workout));
+        given(workoutRepository.findActiveForUpdate(workoutId)).willReturn(Optional.of(workout));
 
         return workout;
     }
 
     private void noWorkout() {
-        given(workoutRepository.findByIdAndDeletedAtIsNull(workoutId)).willReturn(Optional.empty());
+        given(workoutRepository.findActiveForUpdate(workoutId)).willReturn(Optional.empty());
     }
 
     @Nested

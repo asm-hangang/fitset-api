@@ -1,0 +1,265 @@
+{
+  "title": "FitSet API 신뢰성",
+  "description": "API와 DogStatsD 지표를 환경별로 확인한다.",
+  "layout_type": "ordered",
+  "reflow_type": "auto",
+  "template_variables": [
+    {
+      "name": "env",
+      "prefix": "env",
+      "default": "dev"
+    },
+    {
+      "name": "service",
+      "prefix": "service",
+      "default": "fitset-api"
+    }
+  ],
+  "widgets": [
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "운동 저장 2xx 비율 (%)",
+        "requests": [
+          {
+            "display_type": "line",
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q0",
+                "query": "sum:trace.servlet.request.hits.by_http_status{$env,$service,resource_name:post_/api/v1/workouts,http.status_class:2xx}.as_count()"
+              },
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "sum:trace.servlet.request.hits{$env,$service,resource_name:post_/api/v1/workouts}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "100 * q0 / q1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "기존 운동 반환 수",
+        "requests": [
+          {
+            "display_type": "line",
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q0",
+                "query": "sum:fitset.workout.create.duplicate{$env,$service}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q0"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "피드 생성부터 타임라인 반영까지 p95",
+        "requests": [
+          {
+            "display_type": "line",
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q0",
+                "query": "max:fitset.feed.delivery.95percentile{$env,$service}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q0"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "아웃박스 최장 대기 (초)",
+        "requests": [
+          {
+            "display_type": "line",
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q0",
+                "query": "max:fitset.feed.outbox.oldest.seconds.max{$env,$service}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q0"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "아웃박스 재전송 실패와 반복 실패",
+        "requests": [
+          {
+            "display_type": "line",
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q0",
+                "query": "sum:fitset.feed.outbox.retry.failure{$env,$service}.as_count()"
+              },
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "sum:fitset.feed.outbox.retry.repeated{$env,$service}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q0"
+              },
+              {
+                "formula": "q1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "홈 타임라인 조회·재구축·DB 대체 조회",
+        "requests": [
+          {
+            "display_type": "line",
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q0",
+                "query": "sum:fitset.feed.timeline.read{$env,$service}.as_count()"
+              },
+              {
+                "data_source": "metrics",
+                "name": "q1",
+                "query": "sum:fitset.feed.timeline.rebuild{$env,$service}.as_count()"
+              },
+              {
+                "data_source": "metrics",
+                "name": "q2",
+                "query": "sum:fitset.feed.timeline.fallback{$env,$service}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q0"
+              },
+              {
+                "formula": "q1"
+              },
+              {
+                "formula": "q2"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "반응 수 일괄 반영 대상 최댓값",
+        "requests": [
+          {
+            "display_type": "line",
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q0",
+                "query": "max:fitset.reaction.flush.batch.max{$env,$service}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q0"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "랭킹 재구축 소요 시간 최댓값",
+        "requests": [
+          {
+            "display_type": "line",
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q0",
+                "query": "max:fitset.ranking.rebuild.max{$env,$service}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q0"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "푸시 실패 대상 수",
+        "requests": [
+          {
+            "display_type": "line",
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "q0",
+                "query": "sum:fitset.push.delivery.failure{$env,$service}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q0"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

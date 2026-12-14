@@ -1,0 +1,59 @@
+# 신뢰성 검사 실행과 복구
+
+[측정 결과](README.md) · [Gradle 설정](../../tools/reliability/checks.gradle) · [격리 실행기](../../tools/reliability/lab.py)
+
+## 로컬 실행
+
+저장소 루트에서 JDK 25, Python 3.10 이상, 로컬 Docker로 실행한다. 부하 측정에는 k6와 JDK의 jcmd가 필요하다. 처음에는 Gradle 의존성과 컨테이너 이미지를 다운로드한다.
+
+```sh
+./gradlew spotlessCheck test bootJar labClasspath runtimeInventory mutationTest
+python3 -u tools/reliability/lab.py --database-only
+python3 -u tools/reliability/lab.py
+tools/reliability/dependencies.sh
+LAB_RPS=100 LAB_DURATION=45s python3 -u tools/reliability/lab.py --load
+```
+
+- 실행할 때마다 Docker 네트워크와 MySQL을 새로 만든다. 기본 실행은 Redis, Toxiproxy, LocalStack, 로컬 OAuth 모의 서버와 전용 API 프로세스까지 시작한다. 종료 시 이번 실행에서 만든 자원만 정리한다. 실행 중 다른 검증과 같은 파일을 쓰지 않도록 한 작업 폴더에서 한 번씩 실행한다.
+- `--database-only`는 DB 검증과 복원만 실행한다. `--load`는 장애 복구 후 같은 격리 환경에서 부하를 추가한다. 호스트와 포트는 실행기가 정한다. 부하 스크립트는 127.0.0.1 주소만 허용한다. 기본값은 초당 30건, 30초다.
+- `ASPROF`에 async-profiler의 asprof 실행 파일 절대 경로를 지정하면 CPU 그래프도 기록한다. JFR은 부하 시험마다 생성한다. Java 빌드 결과가 바뀌면 `./gradlew labClasspath`를 다시 실행한다.
+- 부하 검사 기준은 요청 실패와 누락 0건, 응답 검사 100%, p95 500ms 미만이다. 공유 CI 러너용 회귀 검사 기준이다. 운영 목표는 실제 트래픽과 사용자 경험으로 별도 결정한다.
+
+| 산출물 | 확인할 내용 |
+|---|---|
+| `build/reports/tests/test/index.html` | 실패한 테스트, 원인과 실행 시간 |
+| `build/reports/pit/index.html` | 살아남은 변이와 테스트 누락 |
+| `build/reliability/migration.log`, `api.log` | 이력 검증과 API 로그. 장애 주입 중 예상한 5xx와 잘못된 큐 메시지 예외 포함 |
+| `build/reliability/k6.json`, `plans.txt` | 요청 수, p95, 실패와 누락, 세 쿼리의 실제 실행 계획 |
+| `build/reliability/load.jfr`, `cpu.html` | JDK Mission Control 또는 `jfr view hot-methods build/reliability/load.jfr`로 볼 실행 표본과 CPU 그래프 |
+| `build/reliability/runtime.cdx.json`, `trivy.json` | 실행 의존성 목록과 HIGH·CRITICAL 매칭. 새 항목은 버전과 사용 경로를 확인한다. |
+
+## DB 변경과 복원
+
+1. `src/main/resources/db/migration/V1__baseline.sql`은 기준 커밋의 스냅샷으로 유지한다. 이후 변경은 버전이 증가하는 별도 파일에 적고 최종 `db/schema.sql`도 갱신한다.
+2. `lab.py --database-only`로 빈 DB와 기준 스키마에서 각각 전환한다. 뷰의 동일한 INVOKER 정의에서 로컬 root 호스트 표기만 맞추고 나머지 DDL을 비교한다. 시드와 합성 계정을 추가한 후 mysqldump를 새 DB에 복구한다. 재덤프 시 명시적인 utf8mb4 표기 차이를 정규화하고 행은 기본 키 순으로 대조한다.
+3. 실제 DB 전환 전에는 별도 복제본에서 기준 버전의 테이블·뷰·인덱스·외래 키를 대조한다. 이미 수동 변경한 환경에서 차이가 나면 이력을 먼저 맞춘다. baseline은 적용 SQL을 실행하지 않고 그 버전까지 처리한 것으로 표시한다. 자동 baseline과 clean은 꺼 두었다.
+4. 실제 배포에 연결할 때는 DB 전용 작업에서 준비한 환경변수 `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`를 사용한다. 전용 도구는 `java -cp "$(cat build/reliability/classpath)" Lab validate` 형식이다. 기존 V1과 일치하고 이력이 없는 DB만 최초에 `baseline`을 사용한다. 이후 `migrate`와 `validate`를 실행한다. 서비스 기동은 기존대로 `ddl-auto=validate`를 유지한다.
+5. 기존 앱과 신규 앱이 동시에 동작할 수 있도록 컬럼 추가와 제거를 분리한다. 문제가 있으면 배포를 중단하고 호환되는 이전 앱을 유지한다. 이력 테이블을 임의로 수정하지 않는다. 대상 백업은 격리된 새 DB에 복원해 주요 행 수·참조·읽기 API를 확인한 뒤 전환 여부를 결정한다. 운영 백업의 복구 시간과 손실 구간은 직접 측정해야 한다.
+
+## 운영 관찰
+
+[Datadog 대시보드 초안](dashboard.json)은 dev 환경을 기본값으로 사용한다. 운영 계정에 업로드하지 않았다. 각 이름은 애플리케이션이 등록하는 Micrometer 이름이다. Datadog에서는 서비스와 환경을 먼저 선택하고 실제 DogStatsD 집계 이름과 단위를 확인한다. 사용자·피드 ID는 메트릭 태그에 포함하지 않는다.
+
+| 지표 | 해석과 대응 |
+|---|---|
+| POST /api/v1/workouts의 HTTP 상태별 요청 수, `fitset.workout.create.duplicate` | 기존 APM에서 201 비율과 5xx를 확인한다. 중복 반환 증가는 앱 동기화, 재전송 또는 유일 제약 충돌 재시도를 함께 확인한다. |
+| `fitset.feed.delivery` | 피드 생성부터 Redis 추가 완료까지의 시간이다. 재처리된 메시지도 포함한다. 지연되면 SQS 대기 시간과 Redis 처리 시간을 확인한다. |
+| `fitset.feed.outbox.oldest.seconds` | 재전송 시작 시 10초가 지난 가장 오래된 행의 나이. 대상이 없으면 0이다. 세 번 연속 증가하면 크론 실행 결과, SQS 발행 오류, 잔여 행을 확인한다. 수집 공백과 0을 구분한다. |
+| `fitset.feed.outbox.retry.failure`, `fitset.feed.outbox.retry.repeated` | 재전송 실패와 동일 행 3회 이상 실패를 구분한다. 재시도 간격은 1·2·4·8·16분이며 16분으로 제한한다. 프로세스별 최근 최대 1,000건만 기억하고 재시작 시 대기 상태는 초기화된다. 원본 행은 성공까지 MySQL에 남는다. |
+| `fitset.feed.timeline.read`, `.rebuild`, `.fallback` | 전체 조회 대비 재구축과 DB 대체 조회를 각각 본다. 캐시 범위를 벗어난 페이지도 fallback에 포함되고 두 지표가 겹칠 수 있다. |
+| `fitset.reaction.flush.batch`, `fitset.ranking.rebuild` | 분당 반응 수 반영 대상 건수와 보드 재생성 시간이다. 실행 실패는 내부 API 상태와 함께 확인한다. |
+| `fitset.push.delivery.failure` | FCM의 개별 실패 응답 수와 일괄 발송 예외의 대상 수다. FCM 설정이 비어 있으면 전송을 생략한다. |
+
+아웃박스에 남은 행은 SQS 발행 이전에 문제가 생긴 경우다. 우선 발행 경로를 복구하고 다음 크론에서 줄어드는지 확인한다. DLQ는 소비자가 실패한 메시지이므로 원인 수정 후 기존 관리자 재처리 기능을 사용한다. 재전송은 같은 피드 ID와 생성 시각을 사용한다.
+
+## 자동 실행
+
+PR에서는 CI가 기준 SHA로 문서 테스트를 다시 돌리고 변경본과 OpenAPI를 비교한다. 로컬에서는 기준 체크아웃에서 `./gradlew test --tests '*DocumentTest' openapi3`를 실행한 뒤 변경본에서 `tools/reliability/compatibility.sh /경로/openapi3.yaml`로 비교한다. ERR 수준의 변경은 실패로 처리한다.
+
+Reliability 워크플로는 PR에서 의존성·동시성·장애·복원을 검사한다. 의존성 보고서는 검토용이며 실행 자체가 실패하거나 읽은 결과가 없으면 작업이 실패한다. 매주 월요일 04:17 KST와 수동 실행에는 PIT와 k6가 추가된다. 합성 데이터로 생성한 검사 결과를 7일간 보관한다.

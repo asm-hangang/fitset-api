@@ -8,6 +8,7 @@ import com.fitset.core.ranking.domain.UserDuration;
 import com.fitset.core.ranking.domain.UserVolume;
 import com.fitset.core.ranking.repository.WorkoutDurationRankingQueryDslRepository;
 import com.fitset.core.ranking.repository.WorkoutVolumeRankingQueryDslRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class RankingBoardService {
 
+    private final MeterRegistry meterRegistry;
     private final Clock clock;
     private final WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
     private final WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
@@ -32,9 +34,11 @@ public class RankingBoardService {
     }
 
     public void rebuildBoards() {
-        for (RankingWindow window : RankingWindow.allOf(clock.instant())) {
-            rebuildBoard(window);
-        }
+        meterRegistry.timer("fitset.ranking.rebuild").record(() -> {
+            for (RankingWindow window : RankingWindow.allOf(clock.instant())) {
+                rebuildBoard(window);
+            }
+        });
     }
 
     private void updateBoard(UUID userId, RankingWindow window) {

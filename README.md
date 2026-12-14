@@ -227,6 +227,8 @@ ArchUnit으로 `core` 컨텍스트 사이의 순환과 금지된 Java 의존 방
 
 ### 테스트
 
+[동시성·장애 복구·성능 실측과 재현 방법](docs/backend-reliability/README.md)
+
 JDK 25로 저장소 루트에서 실행합니다. 아래 두 태스크는 Docker 없이 실행할 수 있습니다.
 
 ```bash

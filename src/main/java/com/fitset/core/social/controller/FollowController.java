@@ -6,7 +6,9 @@ import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.web.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +24,7 @@ public class FollowController {
     private final FollowService followService;
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Retryable(includes = DataIntegrityViolationException.class, maxRetries = 1, delay = 0)
     @PostMapping("/api/v1/users/{userId}/followers")
     public void createFollow(@LoginUser UUID loginUserId, @PathVariable UUID userId) {
         followService.createFollow(loginUserId, userId);

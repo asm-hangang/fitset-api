@@ -15,6 +15,7 @@ import com.fitset.core.auth.repository.AppleTokenRepository;
 import com.fitset.core.auth.repository.RefreshTokenRepository;
 import com.fitset.core.auth.repository.UserConsentRepository;
 import com.fitset.core.auth.repository.UserRepository;
+import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.event.UserWithdrawnEvent;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
@@ -34,6 +35,7 @@ public class AccountService {
     private final OAuthTokenVerifiers oauthTokenVerifiers;
     private final AppleTokenClient appleTokenClient;
     private final UserRepository userRepository;
+    private final UserProfileRepository userProfileRepository;
     private final UserConsentRepository userConsentRepository;
     private final AppleTokenRepository appleTokenRepository;
     private final MeterRegistry meterRegistry;
@@ -75,6 +77,7 @@ public class AccountService {
 
     @Transactional
     public WithdrawnExternalAccount deleteAccount(UUID loginUserId) {
+        userProfileRepository.lockForWithdrawal(loginUserId);
         SocialUser user = userRepository.findById(loginUserId).orElse(null);
         AppleToken appleToken = appleTokenRepository.findByUserId(loginUserId).orElse(null);
 

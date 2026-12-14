@@ -22,8 +22,13 @@ import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -192,7 +197,34 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
                 .doesNotContain(lostFeedId);
     }
 
+    @Test
+    @DisplayName("동일한 운동을 동시에 열 번 커밋해도 201과 같은 피드를 반환하며 한 건만 남는다")
+    void concurrentlyCommitsOneWorkoutAndFeed() throws Exception {
+        UUID clientId = UUID.randomUUID();
+        CyclicBarrier start = new CyclicBarrier(10);
+        Callable<UUID> commit = () -> {
+            start.await(10, TimeUnit.SECONDS);
+            return createWorkoutFeed(clientId);
+        };
+        try (var pool = Executors.newFixedThreadPool(10)) {
+            var results = pool.invokeAll(Collections.nCopies(10, commit), 40, TimeUnit.SECONDS);
+            UUID feedId = results.getFirst().get();
+            for (var result : results) {
+                assertThat(result.get()).isEqualTo(feedId);
+            }
+            assertThat(workoutRepository.countByUserIdAndDeletedAtIsNull(author))
+                    .isOne();
+            await().atMost(Duration.ofSeconds(10))
+                    .untilAsserted(() -> assertThat(redisFeedTimelineCache.findFeedIds(author, 0, 10))
+                            .containsExactly(feedId));
+        }
+    }
+
     private UUID createWorkoutFeed() throws Exception {
+        return createWorkoutFeed(UUID.randomUUID());
+    }
+
+    private UUID createWorkoutFeed(UUID clientId) throws Exception {
         String body =
                 """
                 {
@@ -205,7 +237,7 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
                   ],
                   "feed": { "content": "오운완", "visibility": "PUBLIC", "hideWeight": false }
                 }"""
-                        .formatted(UUID.randomUUID(), bench.getId());
+                        .formatted(clientId, bench.getId());
         String response = mockMvc.perform(post("/api/v1/workouts")
                         .header(HttpHeaders.AUTHORIZATION, bearer(author))
                         .contentType(MediaType.APPLICATION_JSON)

@@ -5,6 +5,7 @@ import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.FirebaseMessaging;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -18,14 +19,14 @@ import org.springframework.context.annotation.Configuration;
 public class FcmConfig {
 
     @Bean
-    public FcmClient fcmClient(FirebaseProperties properties) throws IOException {
+    public FcmClient fcmClient(FirebaseProperties properties, MeterRegistry meterRegistry) throws IOException {
         if (StringUtils.isBlank(properties.serviceAccount())) {
-            return new FcmClient(null);
+            return new FcmClient(meterRegistry, null);
         }
         GoogleCredentials credentials = GoogleCredentials.fromStream(
                 new ByteArrayInputStream(properties.serviceAccount().getBytes(StandardCharsets.UTF_8)));
         FirebaseApp app = FirebaseApp.initializeApp(
                 FirebaseOptions.builder().setCredentials(credentials).build());
-        return new FcmClient(FirebaseMessaging.getInstance(app));
+        return new FcmClient(meterRegistry, FirebaseMessaging.getInstance(app));
     }
 }

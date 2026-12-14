@@ -1,0 +1,48 @@
+name: Reliability
+on:
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 19 * * 0'
+
+permissions:
+  contents: read
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare isolated test harness and runtime inventory
+        run: ./gradlew labClasspath runtimeInventory
+      - name: Inspect runtime dependencies
+        run: tools/reliability/dependencies.sh
+      - name: Check schema, restore, concurrency and dependency failures
+        if: github.event_name == 'pull_request'
+        run: python3 -u tools/reliability/lab.py
+      - uses: grafana/setup-k6-action@v1
+        if: github.event_name != 'pull_request'
+      - name: Rehearse recovery under local load and run mutation tests
+        if: github.event_name != 'pull_request'
+        run: |
+          ./gradlew mutationTest
+          python3 -u tools/reliability/lab.py --load
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reliability
+          retention-days: 7
+          path: |
+            build/reliability/k6.json
+            build/reliability/plans.txt
+            build/reports/pit/
+            build/reliability/trivy.json
