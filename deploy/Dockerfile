@@ -10,5 +10,8 @@ ADD --chmod=644 https://repo1.maven.org/maven2/com/datadoghq/dd-java-agent/1.66.
 # 비루트 실행 (별도 사용자 생성 없이 숫자 UID/GID 사용)
 USER 1000:1000
 
+# 최대 힙은 환경별로 Compose의 JAVA_TOOL_OPTIONS에서 정한다.
+ENV JDK_JAVA_OPTIONS="-XX:+UseParallelGC -XX:+UseCompactObjectHeaders -XX:ReservedCodeCacheSize=384m"
+
 EXPOSE 8080
 ENTRYPOINT ["java", "-javaagent:/app/dd-java-agent.jar", "-jar", "/app/app.jar"]

@@ -28,6 +28,39 @@ LAB_RPS=100 LAB_DURATION=45s python3 -u tools/reliability/lab.py --load
 | `build/reliability/load.jfr`, `cpu.html` | JDK Mission Control 또는 `jfr view hot-methods build/reliability/load.jfr`로 볼 실행 표본과 CPU 그래프 |
 | `build/reliability/runtime.cdx.json`, `trivy.json` | 실행 의존성 목록과 HIGH·CRITICAL 매칭. 새 항목은 버전과 사용 경로를 확인한다. |
 
+## 배포 이미지의 JVM 설정
+
+[Dockerfile](../../deploy/Dockerfile)의 `JDK_JAVA_OPTIONS`로 Parallel GC와 Java 25의 압축 객체 헤더를 켠다. 기본 설정에서 `CodeCache GC Threshold`로 인한 Full GC가 관찰돼 JIT 코드 캐시 예약 크기를 240MiB에서 384MiB로 늘렸다. 실제 사용량은 컴파일된 코드가 쌓이면서 달라진다. 힙과 별도로 컨테이너 메모리를 사용하므로 장시간 관찰이 필요하다.
+
+최대 힙은 `fitset-platform`의 Compose가 `JAVA_TOOL_OPTIONS`로 지정한다. prod는 1GiB의 60%, dev는 896MiB의 45%다. 초기 힙은 JVM이 결정한다.
+
+아래 명령은 API를 시작하지 않고 이미지에 적용된 수집기와 힙 크기를 확인한다. dev는 `--memory=896m`과 `-XX:MaxRAMPercentage=45`로 바꿔 실행한다.
+
+```sh
+./gradlew bootJar
+docker build -f deploy/Dockerfile -t fitset-api:jvm-check .
+docker run --rm --cpus=2 --memory=1g --entrypoint java \
+  -e JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=60 fitset-api:jvm-check \
+  -XX:+PrintFlagsFinal -version 2>&1 | grep -E 'UseParallelGC|UseCompactObjectHeaders|ReservedCodeCacheSize| MaxHeapSize '
+```
+
+배포 전후 같은 요청량에서 HTTP p95·p99, GC 정지 시간, 컨테이너 메모리를 함께 비교한다. 특히 교체 중에는 두 JVM이 동시에 실행된다. 지연이나 메모리 압박이 커지면 이전 이미지로 복구한다. 같은 이미지에서 기존 JVM 기본값을 비교할 때는 `JDK_JAVA_OPTIONS`만 빈 문자열로 덮어쓴다.
+
+### 로컬 컨테이너 비교 (2026-12-15)
+
+동일한 JAR과 Datadog 에이전트 1.66.0이 담긴 Linux arm64 이미지에서 기존 기본값(Serial GC)과 변경 설정을 비교했다. Corretto 25.0.5.1, CPU 2개 고정, 스왑 없이 위 메모리 한도를 적용했다. Spring 프로필은 lab이며 MySQL·Redis·LocalStack SQS와 합성 계정을 사용했다. 위의 `lab.py --load`는 호스트 JVM에서 동작하므로 이 이미지 설정을 적용하지 않는다.
+
+[혼합 요청](../../tools/reliability/load.js)으로 40 RPS에서 25초간 예열한 뒤 200 RPS로 30초씩 한 번 측정했다. 측정 시작 4초 후 랭킹을 재구축했다. 응답 시간과 GC 정지는 본 측정 구간만, 컨테이너 메모리 최댓값은 기동부터 측정 종료까지 집계했다.
+
+| 메모리 조건 | 요청 수 | p95 (ms) | p99 (ms) | GC 정지 합계 (ms) | 최장 정지 (ms) | Full GC 횟수 | 최대 메모리 (MiB) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| prod 기존 | 6,001 | 14.72 | 32.29 | 308.7 | 118.0 | 1 | 645.4 |
+| prod 변경 후 | 6,001 | 11.30 | 20.87 | 123.8 | 3.5 | 0 | 697.1 |
+| dev 기존 | 6,001 | 12.22 | 23.04 | 294.0 | 124.2 | 1 | 634.4 |
+| dev 변경 후 | 6,000 | 11.24 | 17.35 | 215.4 | 3.2 | 0 | 629.4 |
+
+네 번 모두 요청 실패와 누락이 없었다. 변경 후에도 기동·예열 중에는 Full GC가 발생했다. 짧은 로컬 시험이라 운영 환경의 장기 메모리 사용량과 최대 처리량은 확인하지 못했다.
+
 ## DB 변경과 복원
 
 1. `src/main/resources/db/migration/V1__baseline.sql`은 기준 커밋의 스냅샷으로 유지한다. 이후 변경은 버전이 증가하는 별도 파일에 적고 최종 `db/schema.sql`도 갱신한다.
