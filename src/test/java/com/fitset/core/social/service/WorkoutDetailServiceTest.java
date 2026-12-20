@@ -4,12 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.service.ExerciseService;
+import com.fitset.core.social.domain.CommentLikeCount;
+import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedReactionCounts;
 import com.fitset.core.social.domain.FeedSharing;
 import com.fitset.core.social.domain.FeedVisibility;
@@ -23,6 +27,7 @@ import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.service.BodyWeightService;
 import com.fitset.core.user.service.ProfileService;
 import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.fixture.user.UserProfileFixture;
@@ -102,9 +107,6 @@ class WorkoutDetailServiceTest {
             lenient()
                     .when(exerciseService.getExercisesByIds(Set.of(exerciseId)))
                     .thenReturn(List.of(bench));
-            lenient()
-                    .when(exerciseService.getExerciseMusclesByExerciseIds(any()))
-                    .thenReturn(new ExerciseMuscles(List.of()));
         }
 
         private Feed feedExists(UUID viewer, FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
@@ -114,6 +116,8 @@ class WorkoutDetailServiceTest {
                     null,
                     new FeedSharing(visibility, hideWeight, hideHeartRate));
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
+            given(exerciseService.getExercisesWithMusclesByIds(Set.of(exerciseId)))
+                    .willReturn(List.of(bench));
             given(feedService.getSharedWorkout(workout, viewer)).willReturn(new SharedWorkout(workout, feed));
             lenient()
                     .when(feedReactionCountService.readAll(List.of(feed.getId())))
@@ -135,12 +139,63 @@ class WorkoutDetailServiceTest {
 
             assertThat(response.id()).isEqualTo(workoutId);
             assertThat(response.feed()).isNull();
+            verify(exerciseService, never()).getExercisesWithMusclesByIds(any());
             assertThat(response.calories()).isNull();
             assertThat(response.exercises()).singleElement().satisfies(exercise -> {
                 assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
                 assertThat(exercise.sets())
                         .extracting(WorkoutDetailV2Response.SetResponse::weight)
                         .containsExactly(new BigDecimal("60.00"), new BigDecimal("60.00"));
+            });
+        }
+
+        @Test
+        @DisplayName("종목에 포함된 근육을 사용하고 표시할 댓글이 없으면 댓글 반응을 조회하지 않는다")
+        void reusesMusclesAndSkipsReactionsForEmptyComments() {
+            workoutExists();
+            feedExists(owner, FeedVisibility.PUBLIC, false, false);
+            UUID chest = UUID.randomUUID();
+            UUID triceps = UUID.randomUUID();
+            bench.replaceMuscles(List.of(chest), List.of(triceps));
+            given(exerciseService.getMusclesByExerciseIds(Set.of(exerciseId)))
+                    .willReturn(List.of(
+                            MuscleCategoryFixture.chestEntity(chest), MuscleCategoryFixture.tricepsEntity(triceps)));
+
+            WorkoutDetailResponse.FeedResponse feed =
+                    legacyWorkoutFeedService.getWorkout(owner, workoutId).feed();
+
+            assertThat(feed.primaryMuscles())
+                    .extracting(WorkoutDetailResponse.MuscleResponse::muscleId)
+                    .containsExactly(chest);
+            assertThat(feed.secondaryMuscles())
+                    .extracting(WorkoutDetailResponse.MuscleResponse::muscleId)
+                    .containsExactly(triceps);
+            assertThat(feed.comments()).isEmpty();
+            verify(exerciseService, never()).getExercisesByIds(any());
+            verify(exerciseService, never()).getExerciseMusclesByExerciseIds(any());
+            verify(commentService, never()).getCommentLikeCounts(any());
+            verify(commentService, never()).getLikedCommentIds(any(), any());
+        }
+
+        @Test
+        @DisplayName("표시할 댓글이 있으면 댓글의 좋아요 수와 내 좋아요 여부를 유지한다")
+        void includesCommentReactions() {
+            workoutExists();
+            Feed feed = feedExists(owner, FeedVisibility.PUBLIC, false, false);
+            FeedComment comment = new FeedComment(feed.getId(), owner, "오늘 운동 완료");
+            UUID commentId = UUID.randomUUID();
+            ReflectionTestUtils.setField(comment, "id", commentId);
+            given(commentService.getVisibleComments(feed.getId(), owner)).willReturn(List.of(comment));
+            given(commentService.getCommentLikeCounts(feed.getId()))
+                    .willReturn(new CommentLikeCounts(List.of(new CommentLikeCount(commentId, 3))));
+            given(commentService.getLikedCommentIds(feed.getId(), owner)).willReturn(List.of(commentId));
+
+            WorkoutDetailResponse response = legacyWorkoutFeedService.getWorkout(owner, workoutId);
+
+            assertThat(response.feed().comments()).singleElement().satisfies(item -> {
+                assertThat(item.id()).isEqualTo(commentId);
+                assertThat(item.likeCount()).isEqualTo(3);
+                assertThat(item.likedByMe()).isTrue();
             });
         }
 
@@ -215,6 +270,7 @@ class WorkoutDetailServiceTest {
             WorkoutDetailV2Response response = workoutDetailService.getWorkoutV2(stranger, workoutId);
 
             assertThat(response.feedId()).isEqualTo(feed.getId());
+            verify(exerciseService, never()).getExercisesWithMusclesByIds(any());
             verifyNoInteractions(commentService, feedLikeService, feedReactionCountService, profileService);
         }
 
