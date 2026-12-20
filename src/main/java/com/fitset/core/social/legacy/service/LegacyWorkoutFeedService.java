@@ -1,13 +1,11 @@
 package com.fitset.core.social.legacy.service;
 
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.service.ExerciseService;
 import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedComments;
-import com.fitset.core.social.domain.SharedWorkout;
 import com.fitset.core.social.dto.SharedWorkoutDetailResponse;
 import com.fitset.core.social.service.CommentService;
 import com.fitset.core.social.service.FeedLikeService;
@@ -37,12 +35,11 @@ public class LegacyWorkoutFeedService {
 
     public WorkoutDetailResponse getWorkout(UUID loginUserId, UUID workoutId) {
         SharedWorkoutDetailResponse detail = workoutDetailService.getSharedWorkoutDetail(loginUserId, workoutId);
-        SharedWorkout shared = detail.shared();
-        return WorkoutDetailResponse.of(detail.response(), feedOf(shared.feed(), shared.workout(), loginUserId));
+        return WorkoutDetailResponse.of(detail.response(), feedOf(detail, loginUserId));
     }
 
-    private WorkoutDetailResponse.@Nullable FeedResponse feedOf(
-            @Nullable Feed feed, Workout workout, UUID loginUserId) {
+    private WorkoutDetailResponse.@Nullable FeedResponse feedOf(SharedWorkoutDetailResponse detail, UUID loginUserId) {
+        Feed feed = detail.shared().feed();
         if (feed == null) {
             return null;
         }
@@ -50,17 +47,20 @@ public class LegacyWorkoutFeedService {
         List<FeedComment> comments = commentService.getVisibleComments(feed.getId(), loginUserId);
         Set<UUID> participantIds = new FeedComments(comments).participantIdsOf(feed);
         List<UserProfile> participants = profileService.getProfilesByUserIds(participantIds);
-        ExerciseMuscles exerciseMuscles = exerciseService.getExerciseMusclesByExerciseIds(workout.exerciseIds());
+        Workout workout = detail.shared().workout();
         List<MuscleCategory> muscles = exerciseService.getMusclesByExerciseIds(workout.exerciseIds());
         long likeCount = feedReactionCountService.readAll(List.of(feed.getId())).likeCountOf(feed.getId());
         boolean likedByMe = feedLikeService.isLikedBy(feed.getId(), loginUserId);
-        CommentLikeCounts commentLikeCounts = commentService.getCommentLikeCounts(feed.getId());
-        List<UUID> likedCommentIds = commentService.getLikedCommentIds(feed.getId(), loginUserId);
+        CommentLikeCounts commentLikeCounts = comments.isEmpty()
+                ? new CommentLikeCounts(List.of())
+                : commentService.getCommentLikeCounts(feed.getId());
+        List<UUID> likedCommentIds =
+                comments.isEmpty() ? List.of() : commentService.getLikedCommentIds(feed.getId(), loginUserId);
 
         return WorkoutDetailResponse.FeedResponse.of(
                 feed,
                 workout,
-                exerciseMuscles,
+                detail.exerciseMuscles(),
                 muscles,
                 comments,
                 participants,

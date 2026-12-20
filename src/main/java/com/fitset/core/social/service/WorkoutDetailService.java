@@ -1,6 +1,7 @@
 package com.fitset.core.social.service;
 
 import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.service.ExerciseService;
 import com.fitset.core.social.domain.SharedWorkout;
 import com.fitset.core.social.dto.SharedWorkoutDetailResponse;
@@ -27,19 +28,27 @@ public class WorkoutDetailService {
     private final FeedService feedService;
 
     public WorkoutDetailV2Response getWorkoutV2(UUID loginUserId, UUID workoutId) {
-        return getSharedWorkoutDetail(loginUserId, workoutId).response();
+        return loadDetail(loginUserId, workoutId, false).response();
     }
 
     public SharedWorkoutDetailResponse getSharedWorkoutDetail(UUID loginUserId, UUID workoutId) {
+        return loadDetail(loginUserId, workoutId, true);
+    }
+
+    private SharedWorkoutDetailResponse loadDetail(UUID loginUserId, UUID workoutId, boolean includeFeedMuscles) {
         Workout workout = workoutService.getWorkoutById(workoutId);
         SharedWorkout sharedWorkout = feedService.getSharedWorkout(workout, loginUserId);
         Set<UUID> exerciseIds = workout.exerciseIds();
-        List<Exercise> exercises = exerciseService.getExercisesByIds(exerciseIds);
+        boolean withMuscles = includeFeedMuscles && sharedWorkout.feed() != null;
+        List<Exercise> exercises = withMuscles
+                ? exerciseService.getExercisesWithMusclesByIds(exerciseIds)
+                : exerciseService.getExercisesByIds(exerciseIds);
         List<UUID> personalRecordIds = workoutService.getPersonalRecordIds(workout.getUserId(), exerciseIds);
         BigDecimal bodyWeight = bodyWeightService.findWeightAt(workout.getUserId(), workout.getStartedAt());
 
         return new SharedWorkoutDetailResponse(
                 sharedWorkout,
-                WorkoutDetailV2Response.of(sharedWorkout, exercises, personalRecordIds, bodyWeight, loginUserId));
+                WorkoutDetailV2Response.of(sharedWorkout, exercises, personalRecordIds, bodyWeight, loginUserId),
+                withMuscles ? ExerciseMuscles.from(exercises) : new ExerciseMuscles(List.of()));
     }
 }

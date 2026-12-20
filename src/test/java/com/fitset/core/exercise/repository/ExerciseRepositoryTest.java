@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.support.RepositoryTestSupport;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,17 @@ class ExerciseRepositoryTest extends RepositoryTestSupport {
     @BeforeEach
     void setUp() {
         bench = saveBenchPress();
+    }
+
+    @Test
+    @DisplayName("근육이 없는 종목도 포함해 종목과 근육을 쿼리 한 번으로 읽는다")
+    void fetchesExercisesWithMusclesInOneQuery() {
+        Exercise squat = exerciseRepository.save(ExerciseFixture.squatEntity(bench.getEquipmentId()));
+        Set<UUID> ids = Set.of(bench.getId(), squat.getId());
+
+        assertQueryCount(1, () -> assertThat(exerciseRepository.findWithMusclesByIdIn(ids))
+                .extracting(exercise -> exercise.getMuscles().size())
+                .containsExactlyInAnyOrder(2, 0));
     }
 
     @Nested
