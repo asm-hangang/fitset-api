@@ -260,6 +260,11 @@ MySQL과 Redis를 쓰는 테스트는 Docker를 실행해 두면 Testcontainers�
 
 분석은 전체 테스트가 만든 JaCoCo 보고서(`build/reports/jacoco/test/jacocoTestReport.xml`)를 사용합니다. GitHub Actions는 OIDC로 분석용 단기 토큰을 발급받습니다. 포크와 Dependabot의 PR에서는 기존 검증만 실행합니다.
 
+- **IntelliJ IDEA**에서 SonarQube for IDE를 설치하고 저장소 루트를 열면 [공유 설정](.sonarlint/connectedMode.json)으로 연결을 제안합니다. 본인 계정으로 인증하면 프로젝트 규칙을 적용할 수 있습니다.
+- **[CodeQL](https://github.com/asm-hangang/fitset-api/security/code-scanning)**은 GitHub의 기본 설정으로 Java, JavaScript, Python과 GitHub Actions를 검사합니다.
+- **[Renovate](renovate.json)**는 Gradle, Gradle Wrapper, GitHub Actions, Dockerfile 업데이트를 PR로 제안합니다. 메이저 업데이트는 Dependency Dashboard에서 먼저 승인합니다. 자동 병합은 꺼져 있습니다.
+- **[async-profiler](docs/backend-reliability/runbook.md)**는 격리된 k6 부하 시험에서 CPU, 메모리 할당, 락 경합을 기록합니다. 수동·주간 Reliability 실행의 `reliability` 아티팩트에서 그래프를 내려받을 수 있습니다.
+
 <br>
 
 ## 📚 문서
