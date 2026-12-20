@@ -4,6 +4,10 @@
 
 # FitSet API
 
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=asm-hangang_fitset-api&metric=alert_status)](https://sonarcloud.io/dashboard?id=asm-hangang_fitset-api)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=asm-hangang_fitset-api&metric=coverage)](https://sonarcloud.io/component_measures?id=asm-hangang_fitset-api&metric=coverage)
+[![Duplicated Lines](https://sonarcloud.io/api/project_badges/measure?project=asm-hangang_fitset-api&metric=duplicated_lines_density)](https://sonarcloud.io/component_measures?id=asm-hangang_fitset-api&metric=duplicated_lines_density)
+
 **스마트워치가 세트와 횟수를 알아서 세는 운동 기록 앱, FitSet의 백엔드 서버입니다.**
 
 [![Google Play](https://img.shields.io/badge/Google_Play-414141?style=for-the-badge&logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.teamhangang.fitset&hl=ko)
@@ -249,6 +253,12 @@ MySQL과 Redis를 쓰는 테스트는 Docker를 실행해 두면 Testcontainers�
 - **로직은 단위 테스트로, 흐름은 인수 테스트로 검증합니다.** 인수 테스트에는 인증, 검증 연결, 롤백처럼 스프링을 실행해야 확인할 수 있는 항목만 포함합니다.
 - **DB를 쓰는 테스트는 운영과 같은 MySQL 8.4 컨테이너에서 돌립니다.**
 - **API 문서는 테스트를 통해 생성합니다.** 문서 테스트에서 응답 필드 목록과 실제 응답을 대조하므로, 문서화되지 않은 응답 필드를 감지합니다. 필드 설명에 적은 정책은 도메인 테스트와 함께 검토합니다.
+
+### 코드 품질
+
+`develop`으로 보내는 PR에서 [SonarQube Cloud](https://sonarcloud.io/dashboard?id=asm-hangang_fitset-api)가 변경한 코드의 품질 기준 통과 여부를 표시합니다. `develop`에 푸시하면 다시 분석해 상단의 품질 게이트, 테스트 커버리지, 중복률 배지를 갱신합니다.
+
+분석은 전체 테스트가 만든 JaCoCo 보고서(`build/reports/jacoco/test/jacocoTestReport.xml`)를 사용합니다. GitHub Actions는 OIDC로 분석용 단기 토큰을 발급받습니다. 포크와 Dependabot의 PR에서는 기존 검증만 실행합니다.
 
 <br>
 

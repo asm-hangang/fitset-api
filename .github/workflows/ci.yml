@@ -3,12 +3,21 @@ name: CI
 on:
   pull_request:
     branches: [develop]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+  id-token: write # SonarQube Cloud OIDC
 
 jobs:
   build-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up JDK 25 (Corretto)
         uses: actions/setup-java@v4
@@ -32,6 +41,7 @@ jobs:
           unzip -p "$jar_path" BOOT-INF/classes/static/api/docs/openapi3.yaml | cmp - build/api-spec/openapi3.yaml
 
       - name: Check out the exact API base revision
+        if: github.event_name == 'pull_request'
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.base.sha }}
@@ -39,6 +49,7 @@ jobs:
           persist-credentials: false
 
       - name: Check mobile API compatibility
+        if: github.event_name == 'pull_request'
         run: |
           (cd build/base-revision && ./gradlew test --tests '*DocumentTest' openapi3)
           tools/reliability/compatibility.sh "$PWD/build/base-revision/build/api-spec/openapi3.yaml"
@@ -49,6 +60,21 @@ jobs:
           SPRING_SQL_INIT_MODE: always
           SPRING_SQL_INIT_SCHEMA_LOCATIONS: classpath:db/schema.sql
         run: ./gradlew acceptanceTest --rerun --tests 'com.fitset.core.auth.controller.WithdrawalAcceptanceTest'
+
+      - name: Authenticate to SonarQube Cloud
+        if: >-
+          github.repository == 'asm-hangang/fitset-api' &&
+          (github.event_name == 'push' ||
+           (github.event.pull_request.head.repo.full_name == github.repository &&
+            github.event.pull_request.user.login != 'dependabot[bot]'))
+        id: sonar-auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+
+      - name: Analyze code and test coverage
+        if: steps.sonar-auth.outcome == 'success'
+        run: |
+          test -s build/reports/jacoco/test/jacocoTestReport.xml
+          ./gradlew sonar
 
       - name: Keep failed test reports
         if: failure()
