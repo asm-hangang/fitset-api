@@ -374,11 +374,14 @@ def load_test(proc, body):
         "NO_PROXY": "127.0.0.1",
     }
     jfr = (OUT / "load.jfr").absolute()
-    run("jcmd", str(proc.pid), "JFR.start", "name=load", "settings=profile", "filename=" + str(jfr))
     profiler = os.getenv("ASPROF")
-    if profiler:
-        run(profiler, "start", "-e", "cpu", str(proc.pid))
-    try:
+    recording = (OUT / "async.jfr").absolute()
+    with contextlib.ExitStack() as stack:
+        run("jcmd", str(proc.pid), "JFR.start", "name=load", "settings=profile", "filename=" + str(jfr))
+        stack.callback(run, "jcmd", str(proc.pid), "JFR.stop", "name=load")
+        if profiler:
+            run(profiler, "start", "-e", "cpu,alloc,lock", "-f", str(recording), str(proc.pid))
+            stack.callback(run, profiler, "stop", str(proc.pid))
         with (OUT / "k6.log").open("w") as log:
             load = sp.Popen(
                 ["k6", "run", "-q", "--summary-export", str(OUT / "k6.json"), "tools/reliability/load.js"],
@@ -394,10 +397,10 @@ def load_test(proc, body):
                 if load.poll() is None:
                     load.terminate()
                     load.wait()
-    finally:
-        run("jcmd", str(proc.pid), "JFR.stop", "name=load")
-        if profiler:
-            run(profiler, "stop", "-f", str((OUT / "cpu.html").absolute()), str(proc.pid))
+    if profiler:
+        converter = Path(profiler).with_name("jfrconv")
+        for event in ("cpu", "alloc", "lock"):
+            run(converter, "--" + event, recording, OUT / (event + ".html"))
     print((OUT / "k6.log").read_text()[-1500:])
     assert code == 0, code
 

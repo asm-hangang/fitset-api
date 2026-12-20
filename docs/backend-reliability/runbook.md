@@ -12,11 +12,14 @@ python3 -u tools/reliability/lab.py --database-only
 python3 -u tools/reliability/lab.py
 tools/reliability/dependencies.sh
 LAB_RPS=100 LAB_DURATION=45s python3 -u tools/reliability/lab.py --load
+LAB_RPS=30 LAB_DURATION=30s tools/reliability/profile.sh
 ```
 
 - 실행할 때마다 Docker 네트워크와 MySQL을 새로 만든다. 기본 실행은 Redis, Toxiproxy, LocalStack, 로컬 OAuth 모의 서버와 전용 API 프로세스까지 시작한다. 종료 시 이번 실행에서 만든 자원만 정리한다. 실행 중 다른 검증과 같은 파일을 쓰지 않도록 한 작업 폴더에서 한 번씩 실행한다.
 - `--database-only`는 DB 검증과 복원만 실행한다. `--load`는 장애 복구 후 같은 격리 환경에서 부하를 추가한다. 호스트와 포트는 실행기가 정한다. 부하 스크립트는 127.0.0.1 주소만 허용한다. 기본값은 초당 30건, 30초다.
-- `ASPROF`에 async-profiler의 asprof 실행 파일 절대 경로를 지정하면 CPU 그래프도 기록한다. JFR은 부하 시험마다 생성한다. Java 빌드 결과가 바뀌면 `./gradlew labClasspath`를 다시 실행한다.
+- 부하 시험마다 JDK Flight Recorder로 기록한다. Java 빌드 결과가 바뀌면 `./gradlew labClasspath`를 다시 실행한다.
+- `profile.sh`는 macOS와 Linux(x64, arm64)에서 async-profiler 4.6을 임시 폴더에 받아 SHA-256을 검증하고 부하 시험을 실행한다. Python 실행 파일은 `PYTHON=python3.13`처럼 지정할 수 있다. 이미 설치했다면 같은 폴더에 `jfrconv`가 있는 `asprof`의 절대 경로를 `ASPROF`로 지정해 `lab.py --load`를 실행한다.
+- GitHub Actions의 Reliability를 수동으로 실행하거나 주간 실행이 끝나면 `reliability` 아티팩트에서 HTML 세 개를 내려받아 브라우저에서 연다. 보관 기간은 7일이다. JVM 속성이 포함될 수 있는 원본 JFR은 업로드하지 않는다.
 - 부하 검사 기준은 요청 실패와 누락 0건, 응답 검사 100%, p95 500ms 미만이다. 공유 CI 러너용 회귀 검사 기준이다. 운영 목표는 실제 트래픽과 사용자 경험으로 별도 결정한다.
 
 | 산출물 | 확인할 내용 |
@@ -25,7 +28,8 @@ LAB_RPS=100 LAB_DURATION=45s python3 -u tools/reliability/lab.py --load
 | `build/reports/pit/index.html` | 살아남은 변이와 테스트 누락 |
 | `build/reliability/migration.log`, `api.log` | 이력 검증과 API 로그. 장애 주입 중 예상한 5xx와 잘못된 큐 메시지 예외 포함 |
 | `build/reliability/k6.json`, `plans.txt` | 요청 수, p95, 실패와 누락, 세 쿼리의 실제 실행 계획 |
-| `build/reliability/load.jfr`, `cpu.html` | JDK Mission Control 또는 `jfr view hot-methods build/reliability/load.jfr`로 볼 실행 표본과 CPU 그래프 |
+| `build/reliability/load.jfr` | JDK Mission Control 또는 `jfr view hot-methods build/reliability/load.jfr`로 볼 실행 표본 |
+| `build/reliability/async.jfr`, `cpu.html`, `alloc.html`, `lock.html` | async-profiler 기록과 CPU, 객체 할당, 락 경합 표본별 플레임 그래프 |
 | `build/reliability/runtime.cdx.json`, `trivy.json` | 실행 의존성 목록과 HIGH·CRITICAL 매칭. 새 항목은 버전과 사용 경로를 확인한다. |
 
 ## 배포 이미지의 JVM 설정
