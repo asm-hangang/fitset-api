@@ -27,11 +27,12 @@ import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
+import tools.jackson.databind.json.JsonMapper;
 
 @DataRedisTest
 @Import({RedisTestContainerConfig.class, RedisFeedCardCache.class})
 @ImportAutoConfiguration(JacksonAutoConfiguration.class)
-@DisplayName("피드 카드 캐시 캐시")
+@DisplayName("피드 카드 캐시")
 @Tag("integration")
 class RedisFeedCardCacheTest {
 
@@ -40,6 +41,9 @@ class RedisFeedCardCacheTest {
 
     @Autowired
     StringRedisTemplate redisTemplate;
+
+    @Autowired
+    JsonMapper jsonMapper;
 
     private FeedCard cardOf(String content) {
         Workout workout = FeedFixture.benchWorkout(UUID.randomUUID());
@@ -53,6 +57,40 @@ class RedisFeedCardCacheTest {
     @Nested
     @DisplayName("채우고 읽을 때")
     class SaveAndFind {
+
+        @Test
+        @DisplayName("요청한 피드가 없으면 빈 목록을 돌려준다")
+        void returnsEmptyForNoIds() {
+            assertThat(redisFeedCardCache.findAllByFeedIdIn(List.of())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("기존 JSON과 새 카드를 요청 순서대로 읽고 누락·무효화·손상된 값은 건너뛴다")
+        void readsMixedEntriesInRequestOrder() {
+            FeedCard existing = cardOf("오늘의 운동 💪");
+            FeedCard saved = cardOf("두 번째 운동");
+            UUID invalidated = UUID.randomUUID();
+            UUID malformed = UUID.randomUUID();
+            UUID jsonNull = UUID.randomUUID();
+            redisTemplate
+                    .opsForValue()
+                    .set("feed-card:v1:" + existing.feedId(), jsonMapper.writeValueAsString(existing));
+            redisTemplate.opsForValue().set("feed-card:v1:" + malformed, "{");
+            redisTemplate.opsForValue().set("feed-card:v1:" + jsonNull, "null");
+            redisFeedCardCache.invalidateAll(List.of(invalidated));
+            redisFeedCardCache.saveAllIfAbsent(List.of(saved));
+
+            List<FeedCard> cards = redisFeedCardCache.findAllByFeedIdIn(List.of(
+                    saved.feedId(),
+                    UUID.randomUUID(),
+                    invalidated,
+                    malformed,
+                    jsonNull,
+                    existing.feedId(),
+                    saved.feedId()));
+
+            assertThat(cards).containsExactly(saved, existing, saved);
+        }
 
         @Test
         @DisplayName("저장한 카드를 그대로 읽고 없는 카드는 빠진다")
