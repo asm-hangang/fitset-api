@@ -95,17 +95,17 @@ FitSet은 갤럭시 워치를 차고 운동만 하면 됩니다. 운동 중인�
 
 ### 1. 피드
 
-운동 기록을 공유하면 팔로워의 피드에 바로 나타나고, 최신순으로 쌓입니다. 서버가 도중에 내려가도 공유한 기록이 누락되지 않습니다.
+작성자 `U3`이 운동 기록을 공개 글 `F42`로 올리면 팔로워 `U7`의 타임라인에 새 글이 추가됩니다. 두 그림에서는 같은 글의 저장과 조회 과정을 따라갑니다. 실제 ID는 UUID이며 예시에서는 짧게 표기했습니다.
 
 <p align="center">
-  <a href="docs/images/home-feed.png">
-    <img src="docs/images/home-feed.png" width="100%" alt="피드 ID를 SQS로 전달해 Redis 타임라인에 추가합니다. 발행 실패는 아웃박스에서, 처리 실패는 DLQ에서 복구합니다.">
+  <a href="docs/images/feed.png">
+    <img src="docs/images/feed.png" width="100%" alt="공개 글의 ID F42를 SQS로 전달해 작성자 U3과 팔로워 U7의 타임라인에 넣습니다. 발행 실패는 아웃박스에서, 수신 후 반복된 처리 실패는 DLQ에서 복구합니다.">
   </a>
 </p>
 
 #### 글 저장과 전달
 
-- **Fan-out on write**: 피드는 조회가 쓰기보다 약 100배 많아 글을 쓸 때 Redis 타임라인(ZSET, 최신 100개)에 피드 ID를 미리 넣습니다. 공개 글은 작성자와 팔로워의 타임라인에, 비공개 글은 작성자의 타임라인에만 넣습니다.
+- 피드는 조회가 쓰기보다 약 100배 많습니다. **글을 쓸 때 피드 ID를 미리 전달**하면 읽을 때마다 글을 모아 정렬할 필요가 없습니다. 공개 글은 작성자와 팔로워의 타임라인에, 비공개 글은 작성자의 타임라인에만 넣습니다.
 - **트랜잭셔널 아웃박스**: 피드와 아웃박스 행을 한 트랜잭션에 저장하고, 커밋 뒤 SQS로 메시지를 보낸 다음 아웃박스 행을 지웁니다. DB 저장과 메시지 발행은 한 트랜잭션으로 묶을 수 없기 때문입니다.
 - **멱등한 전달**: 타임라인에는 같은 점수로 `ZADD`하므로 같은 메시지가 여러 번 와도 결과가 같습니다. 다섯 번 실패한 메시지는 DLQ로 이동합니다. DLQ에 쌓인 메시지는 관리자 화면에서 건수와 목록을 확인하고 원래 큐로 되돌려 재처리합니다.
 
@@ -116,15 +116,32 @@ FitSet은 갤럭시 워치를 차고 운동만 하면 됩니다. 운동 중인�
 
 #### 피드 조회
 
-- **타임라인 재구축**: 타임라인이 없는 사용자(첫 접속, 7일 만료, 팔로우 변경)가 조회하면 DB에서 최신 글 100개를 모아 타임라인을 만듭니다. 만드는 동안 올라온 글도 빠지지 않도록 결과에 합칩니다.
-- **카드 cache-aside**: 제목, 운동 요약, 작성자처럼 누가 보든 같은 내용만 캐시합니다. 공개 범위와 무게 숨김은 응답을 만들 때 적용합니다.
-- **수정 시 30초 빈 값**: 글을 고치면 캐시 키를 지우는 대신 30초 동안 빈 값을 둡니다. 수정 전에 시작된 조회가 옛 내용을 다시 캐시에 넣는 일을 막기 위해서입니다.
+팔로워 `U7`의 타임라인에는 피드 ID와 작성 시각만 저장합니다. API는 이 목록에서 `F42`를 읽고, 카드에 있는 작성자 ID `U3`으로 프로필을 찾습니다. 같은 글을 여러 명이 읽어도 카드와 작성자 정보는 공유합니다.
+
+<p align="center">
+  <a href="docs/images/feed-redis.png">
+    <img src="docs/images/feed-redis.png" width="100%" alt="timeline:{U7}에서 피드 F42를 읽고 feed-card:v1:F42에서 작성자 U3을 찾습니다. feed-author:v1:U3의 프로필과 feed-reaction:count:F42의 좋아요 42개, 댓글 3개를 합쳐 응답합니다.">
+  </a>
+</p>
+
+- **A. 타임라인** `timeline:{U7}`<br>
+  `ZSET`의 멤버는 피드 ID, 점수는 작성 시각(µs)입니다. 최신 100개를 보관합니다. 새 글만 담긴 임시 목록은 10초, DB에서 다시 채운 목록은 7일간 유지합니다.
+- **B. 피드 카드** `feed-card:v1:F42`<br>
+  `STRING`에 작성자 ID, 운동 요약, 공개 설정을 JSON으로 담아 1일간 보관합니다. 조회자에게 보여 줄 글을 고르고 무게 숨김 설정을 적용합니다.
+- **C. 작성자** `feed-author:v1:U3`<br>
+  `STRING`에 닉네임과 프로필 이미지 URL을 JSON으로 담아 1일간 보관합니다. 같은 작성자의 글이 여러 건이어도 프로필은 한 번만 읽습니다.
+- **D. 반응 수** `feed-reaction:count:F42`<br>
+  `HASH`의 `LIKE`와 `COMMENT` 필드를 `HMGET`으로 읽습니다. 만료 시간은 1일입니다. 값이 빠졌으면 피드 행의 집계를 읽고, Redis 조회가 실패하면 좋아요와 댓글 원본을 다시 셉니다.
+
+타임라인이 없거나 남은 시간이 10초 이하이면 DB의 최신 글과 그사이에 도착한 글을 합쳐 다시 만듭니다. 카드와 작성자 정보는 각각 `MGET`으로 읽고 없는 항목만 DB에서 가져옵니다. 수정 직후에는 30초간 빈 값을 둬 이전 조회가 옛 내용을 다시 저장하지 못하게 합니다.
+
+[전체 Redis 키와 집계 작업의 처리 순서](docs/architecture.md#피드-redis-키)
 
 ### 2. 좋아요·댓글 수
 
 <p align="center">
   <a href="docs/images/reaction-count.png">
-    <img src="docs/images/reaction-count.png" width="100%" alt="좋아요와 댓글을 MySQL에 저장한 뒤 Redis에서 개수를 바꿉니다. 매분 집계값을 반영하고 매일 원본을 다시 세어 보정합니다.">
+    <img src="docs/images/reaction-count.png" width="100%" alt="반응 수 해시를 갱신하며 피드 ID를 pending과 touched 집합에 추가합니다. 매분 flushing으로 옮겨 DB에 반영하고 매일 reconciling으로 옮겨 원본과 대조합니다.">
   </a>
 </p>
 
@@ -196,7 +213,7 @@ src
 │   │       │   │   ├── event
 │   │       │   │   └── listener
 │   │       │   ├── exercise          # 종목 카탈로그: 종목, 근육, 장비
-│   │       │   ├── social            # 피드, 좋아요, 댓글, 홈 타임라인, 팔로우, 차단
+│   │       │   ├── social            # 피드, 좋아요, 댓글, 타임라인, 팔로우, 차단
 │   │       │   ├── user              # 프로필, 체중, 설정
 │   │       │   ├── notification      # 알림, FCM 푸시
 │   │       │   ├── auth              # 소셜 로그인, 토큰, 가입 동의, 탈퇴
@@ -225,7 +242,7 @@ src
 
 <p align="center">
   <a href="docs/images/layers.png">
-    <img src="docs/images/layers.png" width="100%" alt="컨트롤러와 리스너는 서비스에 처리를 맡깁니다. 홈 피드 조회는 FeedController, FeedQueryService, FeedTimelineService를 거쳐 타임라인 캐시를 읽습니다.">
+    <img src="docs/images/layers.png" width="100%" alt="컨트롤러와 리스너는 서비스에 처리를 맡깁니다. 피드 조회는 FeedController, FeedQueryService, FeedTimelineService를 거쳐 타임라인 캐시를 읽습니다.">
   </a>
 </p>
 
@@ -283,7 +300,7 @@ MySQL과 Redis를 쓰는 테스트는 Docker를 실행해 두면 Testcontainers�
 
 | 문서 | 내용 |
 | --- | --- |
-| [아키텍처 다이어그램 (draw.io)](docs/images/fitset-architecture.drawio) | README에 실린 그림 8장의 편집 원본입니다. 본문 순서대로 탭을 구성했습니다. |
+| [아키텍처 다이어그램 (draw.io)](docs/images/fitset-architecture.drawio) | README에 실린 그림 9장의 편집 원본입니다. 본문 순서대로 탭을 구성했습니다. |
 | [최종 발표 자료 (PDF)](https://github.com/asm-hangang/fitset-api/releases/download/final-presentation/fitset-final-presentation.pdf) | AI·SW마에스트로 17기 최종 발표 자료입니다. 기획 의도부터 자동 기록 기술, 성능 개선, 출시 성과까지 프로젝트 전체를 다룹니다. |
 | [모듈러 모놀리스와 단일 모듈](https://github.com/asm-hangang/fitset-api/wiki/모듈러-모놀리스와-단일-모듈) | 서버와 Gradle 모듈을 나누지 않은 이유와, 나누지 않고도 경계를 지키는 방법을 설명합니다. |
 | [피드 아키텍처](https://github.com/asm-hangang/fitset-api/wiki/피드-아키텍처) | 피드를 타임라인, 카드, 좋아요 수로 나눠 설계한 이유와 그 결과를 설명합니다. |

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<mxfile host="Electron" type="device" pages="8">
+<mxfile host="Electron" type="device" pages="9">
   <diagram id="architecture" name="이전 · EKS">
     <mxGraphModel dx="1200" dy="748" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="748" background="#FFFFFF" math="0" shadow="0">
       <root>
@@ -760,43 +760,52 @@
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram id="home-feed" name="홈 피드">
-    <mxGraphModel dx="1200" dy="782" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="782" background="#FFFFFF" math="0" shadow="0">
+  <diagram id="feed" name="피드">
+    <mxGraphModel dx="1200" dy="842" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="842" background="#FFFFFF" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="canvas" value="" style="fillColor=none;strokeColor=none;locked=1;movable=0;resizable=0;editable=0;pointerEvents=0;" vertex="1" parent="1" connectable="0">
-          <mxGeometry x="0" y="0" width="1200" height="782" as="geometry" />
+          <mxGeometry x="0" y="0" width="1200" height="842" as="geometry" />
         </mxCell>
-        <mxCell id="title" value="홈 피드 — 운동 기록 공유부터 타임라인 조회까지" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=32;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+        <mxCell id="title" value="피드 — 운동 기록 공유와 전달 실패 복구" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=32;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
           <mxGeometry x="32" y="19" width="1136" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="summary" value="공개 글은 작성자와 팔로워의 타임라인에, 비공개 글은 작성자의 타임라인에만 피드 ID를 넣습니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+        <mxCell id="summary" value="작성자 U3이 올린 공개 글 F42가 팔로워 U7에게 전달되는 예입니다. 비공개 글은 작성자의 타임라인에만 넣습니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
           <mxGeometry x="32" y="65" width="1136" height="29" as="geometry" />
         </mxCell>
         <mxCell id="write" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;html=1;fillColor=#F8FAFC;strokeColor=#DFE7F0;strokeWidth=1.5;" vertex="1" parent="1">
-          <mxGeometry x="32" y="113" width="1136" height="180" as="geometry" />
+          <mxGeometry x="32" y="113" width="1136" height="236" as="geometry" />
         </mxCell>
         <mxCell id="item-1" value="저장 · 전달" style="rounded=1;arcSize=50;fillColor=#2563EB;strokeColor=none;strokeWidth=1.5;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#FFFFFF;spacing=0;align=center;verticalAlign=middle;html=1;whiteSpace=nowrap;" vertex="1" parent="write">
           <mxGeometry x="16" y="14" width="127" height="32" as="geometry" />
         </mxCell>
-        <mxCell id="item-2" value="운동 기록을 공유하면 피드와 아웃박스 행을 한 트랜잭션에 저장합니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="write" connectable="0">
+        <mxCell id="item-2" value="피드와 아웃박스 행을 같은 트랜잭션에 저장합니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="write" connectable="0">
           <mxGeometry x="157" y="14" width="939" height="32" as="geometry" />
         </mxCell>
         <mxCell id="item-3" value="Fan-out on write" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="write" connectable="0">
           <mxGeometry x="736" y="14" width="382" height="32" as="geometry" />
         </mxCell>
         <mxCell id="transaction" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#FFFFFF;strokeColor=#17263C;strokeWidth=1.8;" vertex="1" parent="write">
-          <mxGeometry x="18" y="67" width="183" height="88" as="geometry" />
+          <mxGeometry x="18" y="68" width="185" height="144" as="geometry" />
         </mxCell>
-        <mxCell id="transaction-name" value="피드 저장 API" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20.5;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="transaction" connectable="0">
-          <mxGeometry x="0" y="17" width="183" height="26" as="geometry" />
+        <mxCell id="item-4" value="피드 저장 API" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="transaction" connectable="0">
+          <mxGeometry x="0" y="11" width="185" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="transaction-detail-1" value="MySQL에 저장" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="transaction" connectable="0">
-          <mxGeometry x="0" y="48" width="183" height="23" as="geometry" />
+        <mxCell id="item-5" value="MySQL" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="transaction" connectable="0">
+          <mxGeometry x="0" y="44" width="185" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="item-6" value="" style="rounded=0;html=1;fillColor=#CBD5E1;strokeColor=none;strokeWidth=0;" vertex="1" parent="transaction" connectable="0">
+          <mxGeometry x="15" y="75.3" width="155" height="1.4" as="geometry" />
+        </mxCell>
+        <mxCell id="item-7" value="피드 행 · F42" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="transaction" connectable="0">
+          <mxGeometry x="0" y="84" width="185" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="item-8" value="아웃박스 행 · F42" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="transaction" connectable="0">
+          <mxGeometry x="0" y="109" width="185" height="25" as="geometry" />
         </mxCell>
         <mxCell id="publisher" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.8;" vertex="1" parent="write">
-          <mxGeometry x="271" y="67" width="166" height="88" as="geometry" />
+          <mxGeometry x="271" y="96" width="166" height="88" as="geometry" />
         </mxCell>
         <mxCell id="publisher-name" value="비동기 발행" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="publisher" connectable="0">
           <mxGeometry x="0" y="17" width="166" height="26" as="geometry" />
@@ -805,31 +814,40 @@
           <mxGeometry x="0" y="48" width="166" height="23" as="geometry" />
         </mxCell>
         <mxCell id="fanout-queue" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#2563EB;strokeColor=#1D4ED8;strokeWidth=1.8;" vertex="1" parent="write">
-          <mxGeometry x="512" y="67" width="144" height="88" as="geometry" />
+          <mxGeometry x="512" y="96" width="144" height="88" as="geometry" />
         </mxCell>
         <mxCell id="fanout-queue-name" value="Amazon SQS" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=1;fontColor=#FFFFFF;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="fanout-queue" connectable="0">
           <mxGeometry x="0" y="17" width="144" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="fanout-queue-detail-1" value="피드 ID" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=0;fontColor=#FFFFFF;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="fanout-queue" connectable="0">
+        <mxCell id="fanout-queue-detail-1" value="피드 ID · F42" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=0;fontColor=#FFFFFF;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="fanout-queue" connectable="0">
           <mxGeometry x="0" y="48" width="144" height="23" as="geometry" />
         </mxCell>
         <mxCell id="sqs-listener" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.8;" vertex="1" parent="write">
-          <mxGeometry x="721" y="67" width="155" height="88" as="geometry" />
+          <mxGeometry x="716" y="96" width="141" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="sqs-listener-name" value="메시지 처리" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=21;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="sqs-listener" connectable="0">
-          <mxGeometry x="0" y="16.5" width="155" height="27" as="geometry" />
+        <mxCell id="sqs-listener-name" value="API 리스너" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="sqs-listener" connectable="0">
+          <mxGeometry x="0" y="17" width="141" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="sqs-listener-detail-1" value="API 수신 리스너" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="sqs-listener" connectable="0">
-          <mxGeometry x="0" y="48.5" width="155" height="23" as="geometry" />
+        <mxCell id="sqs-listener-detail-1" value="전달 대상 조회" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="sqs-listener" connectable="0">
+          <mxGeometry x="0" y="48" width="141" height="23" as="geometry" />
         </mxCell>
-        <mxCell id="timeline" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#F0FDFA;strokeColor=#0F766E;strokeWidth=1.8;" vertex="1" parent="write">
-          <mxGeometry x="946" y="67" width="172" height="88" as="geometry" />
+        <mxCell id="timeline" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#F0FDFA;strokeColor=#0F766E;strokeWidth=1.9;" vertex="1" parent="write">
+          <mxGeometry x="927" y="68" width="191" height="144" as="geometry" />
         </mxCell>
-        <mxCell id="timeline-name" value="Redis 타임라인" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="timeline" connectable="0">
-          <mxGeometry x="0" y="17" width="172" height="26" as="geometry" />
+        <mxCell id="item-9" value="Redis 타임라인" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="timeline" connectable="0">
+          <mxGeometry x="0" y="11" width="191" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="timeline-detail-1" value="ZSET · 최신 100개" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="timeline" connectable="0">
-          <mxGeometry x="0" y="48" width="172" height="23" as="geometry" />
+        <mxCell id="item-10" value="F42 추가" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="timeline" connectable="0">
+          <mxGeometry x="0" y="43" width="191" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="item-11" value="" style="rounded=0;html=1;fillColor=#70C9BC;strokeColor=none;strokeWidth=0;" vertex="1" parent="timeline" connectable="0">
+          <mxGeometry x="14" y="75.3" width="163" height="1.4" as="geometry" />
+        </mxCell>
+        <mxCell id="item-12" value="timeline:{U3}" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="timeline" connectable="0">
+          <mxGeometry x="0" y="84" width="191" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="item-13" value="timeline:{U7}" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="timeline" connectable="0">
+          <mxGeometry x="0" y="109" width="191" height="25" as="geometry" />
         </mxCell>
         <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" id="after-commit" value="" edge="1" parent="write" source="transaction" target="publisher">
           <mxGeometry relative="1" as="geometry" />
@@ -864,12 +882,12 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="publish-retry" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;html=1;fillColor=#FFF7ED;strokeColor=#DFE7F0;strokeWidth=1.5;" vertex="1" parent="1">
-          <mxGeometry x="32" y="323" width="524" height="188" as="geometry" />
+          <mxGeometry x="32" y="379" width="524" height="188" as="geometry" />
         </mxCell>
-        <mxCell id="item-4" value="발행 실패" style="rounded=1;arcSize=50;fillColor=#B45309;strokeColor=none;strokeWidth=1.5;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#FFFFFF;spacing=0;align=center;verticalAlign=middle;html=1;whiteSpace=nowrap;" vertex="1" parent="publish-retry">
+        <mxCell id="item-14" value="발행 실패" style="rounded=1;arcSize=50;fillColor=#B45309;strokeColor=none;strokeWidth=1.5;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#FFFFFF;spacing=0;align=center;verticalAlign=middle;html=1;whiteSpace=nowrap;" vertex="1" parent="publish-retry">
           <mxGeometry x="16" y="14" width="119" height="32" as="geometry" />
         </mxCell>
-        <mxCell id="item-5" value="아웃박스에서 다시 발행" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="publish-retry" connectable="0">
+        <mxCell id="item-15" value="아웃박스에서 다시 발행" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="publish-retry" connectable="0">
           <mxGeometry x="149" y="14" width="335" height="32" as="geometry" />
         </mxCell>
         <mxCell id="relay" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#FFFFFF;strokeColor=#B45309;strokeWidth=1.8;" vertex="1" parent="publish-retry">
@@ -896,20 +914,20 @@
         <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#B45309;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;dashed=1;dashPattern=4 3;fixDash=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" id="republish" value="" edge="1" parent="1" source="pending" target="fanout-queue">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="580" y="420.5" />
+              <mxPoint x="580" y="476.5" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="item-6" value="SQS 발행에 성공한 뒤에만 아웃박스 행을 지웁니다." style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#9A450B;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="publish-retry" connectable="0">
+        <mxCell id="item-16" value="SQS 발행에 성공한 뒤에만 아웃박스 행을 지웁니다." style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#9A450B;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="publish-retry" connectable="0">
           <mxGeometry x="12" y="146" width="500" height="28" as="geometry" />
         </mxCell>
         <mxCell id="consume-retry" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;html=1;fillColor=#FEF2F2;strokeColor=#DFE7F0;strokeWidth=1.5;" vertex="1" parent="1">
-          <mxGeometry x="676" y="323" width="492" height="188" as="geometry" />
+          <mxGeometry x="676" y="379" width="492" height="188" as="geometry" />
         </mxCell>
-        <mxCell id="item-7" value="처리 실패" style="rounded=1;arcSize=50;fillColor=#B42318;strokeColor=none;strokeWidth=1.5;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#FFFFFF;spacing=0;align=center;verticalAlign=middle;html=1;whiteSpace=nowrap;" vertex="1" parent="consume-retry">
+        <mxCell id="item-17" value="처리 실패" style="rounded=1;arcSize=50;fillColor=#B42318;strokeColor=none;strokeWidth=1.5;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#FFFFFF;spacing=0;align=center;verticalAlign=middle;html=1;whiteSpace=nowrap;" vertex="1" parent="consume-retry">
           <mxGeometry x="16" y="14" width="119" height="32" as="geometry" />
         </mxCell>
-        <mxCell id="item-8" value="5회 실패 시 SQS가 격리" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="consume-retry" connectable="0">
+        <mxCell id="item-18" value="5회 실패 시 SQS가 격리" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="consume-retry" connectable="0">
           <mxGeometry x="149" y="14" width="303" height="32" as="geometry" />
         </mxCell>
         <mxCell id="dead-letter" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#FFFFFF;strokeColor=#B42318;strokeWidth=1.8;" vertex="1" parent="consume-retry">
@@ -933,8 +951,8 @@
         <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#B42318;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" id="redrive-policy" value="" edge="1" parent="1" source="sqs-listener" target="dead-letter">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="830.5" y="308" />
-              <mxPoint x="1049" y="308" />
+              <mxPoint x="818.5" y="364" />
+              <mxPoint x="1049" y="364" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -944,133 +962,467 @@
         <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;dashed=1;dashPattern=4 3;fixDash=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" id="redrive" value="" edge="1" parent="1" source="operator" target="fanout-queue">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="652" y="420.5" />
+              <mxPoint x="652" y="476.5" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="item-9" value="같은 ID와 작성 시각으로 ZADD하면 중복되지 않습니다." style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="consume-retry" connectable="0">
+        <mxCell id="item-19" value="같은 ID와 작성 시각으로 ZADD하면 중복되지 않습니다." style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="consume-retry" connectable="0">
           <mxGeometry x="7" y="146" width="478" height="28" as="geometry" />
         </mxCell>
         <mxCell id="read" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;html=1;fillColor=#F8FAFC;strokeColor=#DFE7F0;strokeWidth=1.5;" vertex="1" parent="1">
-          <mxGeometry x="32" y="531" width="1136" height="181" as="geometry" />
+          <mxGeometry x="32" y="587" width="1136" height="186" as="geometry" />
         </mxCell>
-        <mxCell id="item-10" value="피드 조회" style="rounded=1;arcSize=50;fillColor=#0F766E;strokeColor=none;strokeWidth=1.5;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#FFFFFF;spacing=0;align=center;verticalAlign=middle;html=1;whiteSpace=nowrap;" vertex="1" parent="read">
+        <mxCell id="item-20" value="피드 조회" style="rounded=1;arcSize=50;fillColor=#0F766E;strokeColor=none;strokeWidth=1.5;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#FFFFFF;spacing=0;align=center;verticalAlign=middle;html=1;whiteSpace=nowrap;" vertex="1" parent="read">
           <mxGeometry x="16" y="14" width="124" height="32" as="geometry" />
         </mxCell>
-        <mxCell id="item-11" value="타임라인 순서에 맞춰 카드를 조합합니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="read" connectable="0">
+        <mxCell id="item-21" value="팔로워 U7이 피드를 열면 API가 타임라인 순서에 맞춰 응답을 만듭니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="read" connectable="0">
           <mxGeometry x="154" y="14" width="942" height="32" as="geometry" />
         </mxCell>
-        <mxCell id="item-12" value="GET /api/v1/feeds" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="read" connectable="0">
+        <mxCell id="item-22" value="GET /api/v1/feeds" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="read" connectable="0">
           <mxGeometry x="736" y="14" width="382" height="32" as="geometry" />
         </mxCell>
-        <mxCell id="request" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#FFFFFF;strokeColor=#17263C;strokeWidth=1.8;" vertex="1" parent="read">
-          <mxGeometry x="18" y="59" width="183" height="72" as="geometry" />
-        </mxCell>
-        <mxCell id="request-name" value="홈 피드 요청" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="request" connectable="0">
-          <mxGeometry x="0" y="10" width="183" height="26" as="geometry" />
-        </mxCell>
-        <mxCell id="request-detail-1" value="앱 → API" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="request" connectable="0">
-          <mxGeometry x="0" y="39" width="183" height="23" as="geometry" />
-        </mxCell>
         <mxCell id="read-ids" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#F0FDFA;strokeColor=#0F766E;strokeWidth=1.8;" vertex="1" parent="read">
-          <mxGeometry x="261" y="59" width="233" height="72" as="geometry" />
+          <mxGeometry x="18" y="59" width="221" height="76" as="geometry" />
         </mxCell>
-        <mxCell id="read-ids-name" value="피드 ID 조회" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="read-ids" connectable="0">
-          <mxGeometry x="0" y="10" width="233" height="26" as="geometry" />
+        <mxCell id="read-ids-name" value="A  타임라인" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="read-ids" connectable="0">
+          <mxGeometry x="0" y="13" width="221" height="25" as="geometry" />
         </mxCell>
-        <mxCell id="read-ids-detail-1" value="Redis 타임라인" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="read-ids" connectable="0">
-          <mxGeometry x="0" y="39" width="233" height="23" as="geometry" />
+        <mxCell id="read-ids-detail-1" value="timeline:{U7}" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="read-ids" connectable="0">
+          <mxGeometry x="0" y="41" width="221" height="22" as="geometry" />
         </mxCell>
         <mxCell id="cards" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#F0FDFA;strokeColor=#0F766E;strokeWidth=1.8;" vertex="1" parent="read">
-          <mxGeometry x="554" y="59" width="248" height="72" as="geometry" />
+          <mxGeometry x="291" y="59" width="185" height="76" as="geometry" />
         </mxCell>
-        <mxCell id="cards-name" value="카드 · 작성자 조회" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="cards" connectable="0">
-          <mxGeometry x="0" y="10" width="248" height="26" as="geometry" />
+        <mxCell id="cards-name" value="B  피드 카드" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="cards" connectable="0">
+          <mxGeometry x="0" y="13" width="185" height="25" as="geometry" />
         </mxCell>
-        <mxCell id="cards-detail-1" value="Redis 캐시 일괄 조회" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="cards" connectable="0">
-          <mxGeometry x="0" y="39" width="248" height="23" as="geometry" />
+        <mxCell id="cards-detail-1" value="F42  ·  작성자 U3" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="cards" connectable="0">
+          <mxGeometry x="0" y="41" width="185" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="details" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#F0FDFA;strokeColor=#0F766E;strokeWidth=1.8;" vertex="1" parent="read">
+          <mxGeometry x="528" y="59" width="315" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="details-name" value="C  작성자   +   D  반응 수" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="details" connectable="0">
+          <mxGeometry x="0" y="13" width="315" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="details-detail-1" value="U3의 프로필과 F42의 좋아요·댓글 수" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="details" connectable="0">
+          <mxGeometry x="0" y="41" width="315" height="22" as="geometry" />
         </mxCell>
         <mxCell id="response" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#FFFFFF;strokeColor=#17263C;strokeWidth=1.8;" vertex="1" parent="read">
-          <mxGeometry x="862" y="59" width="256" height="72" as="geometry" />
+          <mxGeometry x="895" y="59" width="223" height="76" as="geometry" />
         </mxCell>
-        <mxCell id="response-name" value="응답 조합" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="response" connectable="0">
-          <mxGeometry x="0" y="10" width="256" height="26" as="geometry" />
+        <mxCell id="response-name" value="피드 응답" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19.5;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="response" connectable="0">
+          <mxGeometry x="0" y="13" width="223" height="25" as="geometry" />
         </mxCell>
-        <mxCell id="response-detail-1" value="공개 범위 · 무게 숨김 적용" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="response" connectable="0">
-          <mxGeometry x="0" y="39" width="256" height="23" as="geometry" />
-        </mxCell>
-        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" id="load-read-ids" value="" edge="1" parent="read" source="request" target="read-ids">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="response-detail-1" value="공개 범위 · 무게 숨김 적용" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="response" connectable="0">
+          <mxGeometry x="0" y="41" width="223" height="22" as="geometry" />
         </mxCell>
         <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" id="load-cards" value="" edge="1" parent="read" source="read-ids" target="cards">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" id="load-response" value="" edge="1" parent="read" source="cards" target="response">
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" id="load-details" value="" edge="1" parent="read" source="cards" target="details">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="item-13" value="타임라인이 없으면 MySQL에서 최신 100개를 다시 읽습니다. 카드와 작성자 정보는 캐시에 없는 항목만 DB에서 가져옵니다." style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="read" connectable="0">
-          <mxGeometry x="10" y="141" width="1116" height="26" as="geometry" />
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" id="load-response" value="" edge="1" parent="read" source="details" target="response">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;" id="item-14" value="" edge="1" parent="1">
+        <mxCell id="item-23" value="MySQL에서 팔로우 관계와 삭제 여부를 확인하고, 조회자가 누른 좋아요를 표시합니다. A~D는 다음 그림의 Redis 키와 대응합니다." style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="read" connectable="0">
+          <mxGeometry x="10" y="147" width="1116" height="26" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;" id="item-24" value="" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="32" y="748" as="sourcePoint" />
-            <mxPoint x="79" y="748" as="targetPoint" />
+            <mxPoint x="32" y="807" as="sourcePoint" />
+            <mxPoint x="79" y="807" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="item-15" value="저장 · 전달" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
-          <mxGeometry x="89" y="734" width="185" height="28" as="geometry" />
+        <mxCell id="item-25" value="저장 · 전달" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="89" y="793" width="185" height="28" as="geometry" />
         </mxCell>
-        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#B45309;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;dashed=1;dashPattern=4 3;fixDash=1;" id="item-16" value="" edge="1" parent="1">
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#B45309;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;dashed=1;dashPattern=4 3;fixDash=1;" id="item-26" value="" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="231" y="748" as="sourcePoint" />
-            <mxPoint x="278" y="748" as="targetPoint" />
+            <mxPoint x="231" y="807" as="sourcePoint" />
+            <mxPoint x="278" y="807" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="item-17" value="발행 재시도" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
-          <mxGeometry x="288" y="734" width="185" height="28" as="geometry" />
+        <mxCell id="item-27" value="발행 재시도" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="288" y="793" width="185" height="28" as="geometry" />
         </mxCell>
-        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#B42318;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;" id="item-18" value="" edge="1" parent="1">
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#B42318;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;" id="item-28" value="" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="440" y="748" as="sourcePoint" />
-            <mxPoint x="487" y="748" as="targetPoint" />
+            <mxPoint x="440" y="807" as="sourcePoint" />
+            <mxPoint x="487" y="807" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="item-19" value="DLQ 이동 · 확인" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
-          <mxGeometry x="497" y="734" width="185" height="28" as="geometry" />
+        <mxCell id="item-29" value="DLQ 이동 · 확인" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="497" y="793" width="185" height="28" as="geometry" />
         </mxCell>
-        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;dashed=1;dashPattern=4 3;fixDash=1;" id="item-20" value="" edge="1" parent="1">
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;dashed=1;dashPattern=4 3;fixDash=1;" id="item-30" value="" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="681" y="748" as="sourcePoint" />
-            <mxPoint x="728" y="748" as="targetPoint" />
+            <mxPoint x="681" y="807" as="sourcePoint" />
+            <mxPoint x="728" y="807" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="item-21" value="관리자 재전송" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
-          <mxGeometry x="738" y="734" width="185" height="28" as="geometry" />
+        <mxCell id="item-31" value="관리자 재전송" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="738" y="793" width="185" height="28" as="geometry" />
         </mxCell>
-        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;" id="item-22" value="" edge="1" parent="1">
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;" id="item-32" value="" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="956" y="748" as="sourcePoint" />
-            <mxPoint x="1003" y="748" as="targetPoint" />
+            <mxPoint x="956" y="807" as="sourcePoint" />
+            <mxPoint x="1003" y="807" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="item-23" value="피드 조회" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
-          <mxGeometry x="1013" y="734" width="185" height="28" as="geometry" />
+        <mxCell id="item-33" value="피드 조회" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="1013" y="793" width="185" height="28" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="feed-redis" name="피드 · Redis 키">
+    <mxGraphModel dx="1200" dy="789" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="789" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="canvas" value="" style="fillColor=none;strokeColor=none;locked=1;movable=0;resizable=0;editable=0;pointerEvents=0;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="0" y="0" width="1200" height="789" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="피드 조회 — Redis 키와 응답 조합" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=32;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="32" y="19" width="1136" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="summary" value="이 예시에서 조회자 U7은 작성자 U3의 공개 글 F42를 읽습니다. 실제 키에는 U7, U3, F42 자리에 UUID가 들어갑니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="32" y="65" width="1136" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="A" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;html=1;fillColor=#FFFFFF;strokeColor=#93B9FA;strokeWidth=1.9;" vertex="1" parent="1">
+          <mxGeometry x="32" y="122" width="328" height="445" as="geometry" />
+        </mxCell>
+        <mxCell id="item-1" value="A" style="rounded=1;arcSize=50;fillColor=#2563EB;strokeColor=none;strokeWidth=1.5;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#FFFFFF;spacing=0;align=center;verticalAlign=middle;html=1;whiteSpace=nowrap;" vertex="1" parent="A">
+          <mxGeometry x="16" y="15" width="35" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="item-2" value="조회자 타임라인" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=21;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="A" connectable="0">
+          <mxGeometry x="62" y="14" width="191" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="item-3" value="ZSET" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=16.5;fontStyle=1;fontColor=#2563EB;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="A" connectable="0">
+          <mxGeometry x="226" y="15" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="item-4" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;fillColor=#EFF6FF;strokeColor=none;strokeWidth=0;" vertex="1" parent="A">
+          <mxGeometry x="14" y="58" width="300" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="A-key" value="timeline:{U7}" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19.5;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="A" connectable="0">
+          <mxGeometry x="14" y="58" width="300" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="item-5" value="피드 ID를 최신순으로 읽습니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="A" connectable="0">
+          <mxGeometry x="19" y="115" width="292" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="zset-sample" value="" style="rounded=1;absoluteArcSize=1;arcSize=10;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.3;" vertex="1" parent="A">
+          <mxGeometry x="19" y="158" width="290" height="151" as="geometry" />
+        </mxCell>
+        <mxCell id="item-6" value="" style="rounded=0;html=1;fillColor=#EFF6FF;strokeColor=none;strokeWidth=0;" vertex="1" parent="zset-sample">
+          <mxGeometry x="1" y="39" width="288" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="item-7" value="멤버" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="zset-sample" connectable="0">
+          <mxGeometry x="0" y="0" width="77" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="item-8" value="점수 · 작성 시각(µs)" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="zset-sample" connectable="0">
+          <mxGeometry x="77" y="0" width="213" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="item-9" value="" style="rounded=0;html=1;fillColor=#DFE7F0;strokeColor=none;strokeWidth=0;" vertex="1" parent="zset-sample" connectable="0">
+          <mxGeometry x="0" y="37.35" width="290" height="1.3" as="geometry" />
+        </mxCell>
+        <mxCell id="item-10" value="F42" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="zset-sample" connectable="0">
+          <mxGeometry x="0" y="38" width="77" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="item-11" value="1798128052123456" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="zset-sample" connectable="0">
+          <mxGeometry x="77" y="38" width="213" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="item-12" value="" style="rounded=0;html=1;fillColor=#DFE7F0;strokeColor=none;strokeWidth=0;" vertex="1" parent="zset-sample" connectable="0">
+          <mxGeometry x="0" y="75.35" width="290" height="1.3" as="geometry" />
+        </mxCell>
+        <mxCell id="item-13" value="F38" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="zset-sample" connectable="0">
+          <mxGeometry x="0" y="76" width="77" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="item-14" value="1798128011999000" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="zset-sample" connectable="0">
+          <mxGeometry x="77" y="76" width="213" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="item-15" value="" style="rounded=0;html=1;fillColor=#DFE7F0;strokeColor=none;strokeWidth=0;" vertex="1" parent="zset-sample" connectable="0">
+          <mxGeometry x="0" y="113.35" width="290" height="1.3" as="geometry" />
+        </mxCell>
+        <mxCell id="item-16" value="F17" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="zset-sample" connectable="0">
+          <mxGeometry x="0" y="114" width="77" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="item-17" value="1798127956400300" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="zset-sample" connectable="0">
+          <mxGeometry x="77" y="114" width="213" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="item-18" value="" style="rounded=0;html=1;fillColor=#CBD5E1;strokeColor=none;strokeWidth=0;" vertex="1" parent="zset-sample" connectable="0">
+          <mxGeometry x="76.4" y="0" width="1.2" height="151" as="geometry" />
+        </mxCell>
+        <mxCell id="item-19" value="최신 100개 중 ZREVRANGE로 조회" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="A" connectable="0">
+          <mxGeometry x="19" y="329" width="291" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-20" value="조회자마다 목록이 다릅니다.&lt;br&gt;본문과 작성자는 따로 저장합니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="A" connectable="0">
+          <mxGeometry x="19" y="368" width="291" height="53" as="geometry" />
+        </mxCell>
+        <mxCell id="B" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;html=1;fillColor=#FFFFFF;strokeColor=#93B9FA;strokeWidth=1.9;" vertex="1" parent="1">
+          <mxGeometry x="445" y="122" width="321" height="193" as="geometry" />
+        </mxCell>
+        <mxCell id="item-21" value="B" style="rounded=1;arcSize=50;fillColor=#2563EB;strokeColor=none;strokeWidth=1.5;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#FFFFFF;spacing=0;align=center;verticalAlign=middle;html=1;whiteSpace=nowrap;" vertex="1" parent="B">
+          <mxGeometry x="16" y="15" width="35" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="item-22" value="피드 카드" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=21;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="B" connectable="0">
+          <mxGeometry x="62" y="14" width="184" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="item-23" value="STRING" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=16.5;fontStyle=1;fontColor=#2563EB;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="B" connectable="0">
+          <mxGeometry x="219" y="15" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="item-24" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;fillColor=#EFF6FF;strokeColor=none;strokeWidth=0;" vertex="1" parent="B">
+          <mxGeometry x="14" y="58" width="293" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="B-key" value="feed-card:v1:F42" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19.5;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="B" connectable="0">
+          <mxGeometry x="14" y="58" width="293" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="C" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;html=1;fillColor=#FFFFFF;strokeColor=#93B9FA;strokeWidth=1.9;" vertex="1" parent="1">
+          <mxGeometry x="847" y="122" width="321" height="193" as="geometry" />
+        </mxCell>
+        <mxCell id="item-25" value="C" style="rounded=1;arcSize=50;fillColor=#2563EB;strokeColor=none;strokeWidth=1.5;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#FFFFFF;spacing=0;align=center;verticalAlign=middle;html=1;whiteSpace=nowrap;" vertex="1" parent="C">
+          <mxGeometry x="16" y="15" width="35" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="item-26" value="작성자" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=21;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="C" connectable="0">
+          <mxGeometry x="62" y="14" width="184" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="item-27" value="STRING" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=16.5;fontStyle=1;fontColor=#2563EB;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="C" connectable="0">
+          <mxGeometry x="219" y="15" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="item-28" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;fillColor=#EFF6FF;strokeColor=none;strokeWidth=0;" vertex="1" parent="C">
+          <mxGeometry x="14" y="58" width="293" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="C-key" value="feed-author:v1:U3" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19.5;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="C" connectable="0">
+          <mxGeometry x="14" y="58" width="293" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="D" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;html=1;fillColor=#FFFFFF;strokeColor=#70C9BC;strokeWidth=1.9;" vertex="1" parent="1">
+          <mxGeometry x="445" y="374" width="321" height="193" as="geometry" />
+        </mxCell>
+        <mxCell id="item-29" value="D" style="rounded=1;arcSize=50;fillColor=#0F766E;strokeColor=none;strokeWidth=1.5;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#FFFFFF;spacing=0;align=center;verticalAlign=middle;html=1;whiteSpace=nowrap;" vertex="1" parent="D">
+          <mxGeometry x="16" y="15" width="35" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="item-30" value="반응 수" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=21;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="D" connectable="0">
+          <mxGeometry x="62" y="14" width="184" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="item-31" value="HASH" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=16.5;fontStyle=1;fontColor=#0F766E;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="D" connectable="0">
+          <mxGeometry x="219" y="15" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="item-32" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;fillColor=#F0FDFA;strokeColor=none;strokeWidth=0;" vertex="1" parent="D">
+          <mxGeometry x="14" y="58" width="293" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="D-key" value="feed-reaction:count:F42" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="D" connectable="0">
+          <mxGeometry x="14" y="58" width="293" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="item-33" value="userId" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="B" connectable="0">
+          <mxGeometry x="21" y="108" width="209" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-34" value="U3" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="B" connectable="0">
+          <mxGeometry x="151" y="108" width="148" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-35" value="workout.title" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="B" connectable="0">
+          <mxGeometry x="21" y="134" width="209" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-36" value="하체 운동" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="B" connectable="0">
+          <mxGeometry x="151" y="134" width="148" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-37" value="hideWeight" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="B" connectable="0">
+          <mxGeometry x="21" y="160" width="209" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-38" value="true" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="B" connectable="0">
+          <mxGeometry x="151" y="160" width="148" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-39" value="userId" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="C" connectable="0">
+          <mxGeometry x="21" y="108" width="209" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-40" value="U3" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="C" connectable="0">
+          <mxGeometry x="151" y="108" width="148" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-41" value="nickname" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="C" connectable="0">
+          <mxGeometry x="21" y="134" width="209" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-42" value="다온" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="C" connectable="0">
+          <mxGeometry x="151" y="134" width="148" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-43" value="profileImageUrl" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="C" connectable="0">
+          <mxGeometry x="21" y="160" width="209" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-44" value="프로필 사진 URL" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="C" connectable="0">
+          <mxGeometry x="151" y="160" width="148" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-45" value="LIKE" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="D" connectable="0">
+          <mxGeometry x="21" y="108" width="209" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-46" value="42" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="D" connectable="0">
+          <mxGeometry x="151" y="108" width="148" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-47" value="COMMENT" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="D" connectable="0">
+          <mxGeometry x="21" y="146" width="209" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-48" value="3" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="D" connectable="0">
+          <mxGeometry x="151" y="146" width="148" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="sample-response" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2.2;" vertex="1" parent="1">
+          <mxGeometry x="847" y="374" width="321" height="193" as="geometry" />
+        </mxCell>
+        <mxCell id="item-49" value="U7에게 보이는 피드" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=21;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="sample-response" connectable="0">
+          <mxGeometry x="20" y="15" width="281" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="item-50" value="" style="rounded=0;html=1;fillColor=#93B9FA;strokeColor=none;strokeWidth=0;" vertex="1" parent="sample-response" connectable="0">
+          <mxGeometry x="20" y="53.35" width="281" height="1.3" as="geometry" />
+        </mxCell>
+        <mxCell id="item-51" value="" style="shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#FFFFFF;strokeColor=#93B9FA;strokeWidth=1.7;" vertex="1" parent="sample-response">
+          <mxGeometry x="20" y="68" width="37" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="item-52" value="" style="shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#2563EB;strokeColor=none;strokeWidth=0;" vertex="1" parent="sample-response">
+          <mxGeometry x="34" y="75" width="9" height="9" as="geometry" />
+        </mxCell>
+        <mxCell id="item-53" value="" style="rounded=1;absoluteArcSize=1;arcSize=10;html=1;fillColor=#2563EB;strokeColor=none;strokeWidth=0;" vertex="1" parent="sample-response">
+          <mxGeometry x="29" y="86" width="19" height="10" as="geometry" />
+        </mxCell>
+        <mxCell id="item-54" value="다온  ·  하체 운동" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="sample-response" connectable="0">
+          <mxGeometry x="69" y="71" width="217" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="item-55" value="좋아요 42개    댓글 3개" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18.5;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="sample-response" connectable="0">
+          <mxGeometry x="21" y="114" width="278" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="item-56" value="작성자 설정에 따라 무게 숨김" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="sample-response" connectable="0">
+          <mxGeometry x="21" y="152" width="282" height="26" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=1;exitY=0.4831;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.6943;entryDx=0;entryDy=0;entryPerimeter=0;" id="use-feed-id" value="" edge="1" parent="1" source="A" target="B">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="337" />
+              <mxPoint x="400" y="256" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="item-57" value="F42" style="text;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=16.5;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="364" y="276" width="32" height="28" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" id="use-user-id" value="" edge="1" parent="1" source="B" target="C">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="use-user-id-label" value="U3" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontColor=#2563EB;fontStyle=1;spacing=0;whiteSpace=nowrap;" vertex="1" parent="use-user-id" connectable="0">
+          <mxGeometry relative="1" x="0" y="0" as="geometry">
+            <mxPoint x="0" y="-15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=0.38;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.38;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" id="use-card-id" value="" edge="1" parent="1" source="B" target="D">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="use-card-id-label" value="F42" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontColor=#2563EB;fontStyle=1;spacing=0;whiteSpace=nowrap;" vertex="1" parent="use-card-id" connectable="0">
+          <mxGeometry relative="1" x="0" y="0" as="geometry">
+            <mxPoint x="29" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=0.86;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.16;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" id="use-card" value="" edge="1" parent="1" source="B" target="sample-response">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="721.06" y="344" />
+              <mxPoint x="898.36" y="344" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=0.7;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.7;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" id="use-author" value="" edge="1" parent="1" source="C" target="sample-response">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.6;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" id="use-counts" value="" edge="1" parent="1" source="D" target="sample-response">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;" id="item-58" value="" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="603" as="sourcePoint" />
+            <mxPoint x="79" y="603" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="item-59" value="다음 키에 쓰는 ID" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="89" y="589" width="185" height="28" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#0F766E;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;" id="item-60" value="" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="401" y="603" as="sourcePoint" />
+            <mxPoint x="448" y="603" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="item-61" value="응답에 넣는 값" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="458" y="589" width="185" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="item-62" value="카드와 작성자는 JSON 문자열이며 주요 필드만 표시했습니다." style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="680" y="588" width="488" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="item-63" value="" style="rounded=0;html=1;fillColor=#DFE7F0;strokeColor=none;strokeWidth=0;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="32" y="633.15" width="1136" height="1.7" as="geometry" />
+        </mxCell>
+        <mxCell id="item-64" value="" style="group;html=1;" vertex="1" parent="1">
+          <mxGeometry x="32" y="657" width="366" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="item-65" value="" style="rounded=0;html=1;fillColor=#2563EB;strokeColor=none;strokeWidth=0;" vertex="1" parent="item-64" connectable="0">
+          <mxGeometry x="0" y="1" width="4" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="item-66" value="타임라인  ·  재구축 후 7일" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-64" connectable="0">
+          <mxGeometry x="16" y="-2" width="350" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="item-67" value="새 글만 담긴 임시 목록은 10초간 둡니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-64" connectable="0">
+          <mxGeometry x="16" y="29" width="350" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="item-68" value="남은 시간이 10초 이하면 조회할 때" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-64" connectable="0">
+          <mxGeometry x="16" y="52" width="350" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="item-69" value="MySQL의 최신 글을 합쳐 다시 만듭니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-64" connectable="0">
+          <mxGeometry x="16" y="75" width="350" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="item-70" value="" style="group;html=1;" vertex="1" parent="1">
+          <mxGeometry x="423" y="657" width="345" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="item-71" value="" style="rounded=0;html=1;fillColor=#2563EB;strokeColor=none;strokeWidth=0;" vertex="1" parent="item-70" connectable="0">
+          <mxGeometry x="0" y="1" width="4" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="item-72" value="카드와 작성자  ·  1일" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-70" connectable="0">
+          <mxGeometry x="16" y="-2" width="329" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="item-73" value="MGET으로 읽고 빠진 항목만 채웁니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-70" connectable="0">
+          <mxGeometry x="16" y="29" width="329" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="item-74" value="수정 후에는 30초간 빈 값을 둬" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-70" connectable="0">
+          <mxGeometry x="16" y="52" width="329" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="item-75" value="오래된 값이 다시 저장되지 않게 합니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-70" connectable="0">
+          <mxGeometry x="16" y="75" width="329" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="item-76" value="" style="group;html=1;" vertex="1" parent="1">
+          <mxGeometry x="802" y="657" width="364" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="item-77" value="" style="rounded=0;html=1;fillColor=#0F766E;strokeColor=none;strokeWidth=0;" vertex="1" parent="item-76" connectable="0">
+          <mxGeometry x="0" y="1" width="4" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="item-78" value="반응 수  ·  1일" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-76" connectable="0">
+          <mxGeometry x="16" y="-2" width="348" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="item-79" value="HMGET으로 두 필드를 함께 읽습니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-76" connectable="0">
+          <mxGeometry x="16" y="29" width="348" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="item-80" value="값이 빠지면 DB 집계 열을 읽고, Redis" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-76" connectable="0">
+          <mxGeometry x="16" y="52" width="348" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="item-81" value="조회가 실패하면 원본 행을 다시 셉니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-76" connectable="0">
+          <mxGeometry x="16" y="75" width="348" height="23" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="reaction-count" name="좋아요·댓글 수">
-    <mxGraphModel dx="1200" dy="764" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="764" background="#FFFFFF" math="0" shadow="0">
+    <mxGraphModel dx="1200" dy="818" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="818" background="#FFFFFF" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="canvas" value="" style="fillColor=none;strokeColor=none;locked=1;movable=0;resizable=0;editable=0;pointerEvents=0;" vertex="1" parent="1" connectable="0">
-          <mxGeometry x="0" y="0" width="1200" height="764" as="geometry" />
+          <mxGeometry x="0" y="0" width="1200" height="818" as="geometry" />
         </mxCell>
         <mxCell id="title" value="좋아요·댓글 수 — 요청 처리와 주기별 집계" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=32;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
           <mxGeometry x="32" y="19" width="1136" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="summary" value="인기 피드 한 행에 쓰기가 몰리지 않도록 좋아요와 댓글은 MySQL에 저장하고, 개수는 Redis에서 먼저 바꿉니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+        <mxCell id="summary" value="피드 F42의 좋아요와 댓글은 MySQL에 저장합니다. 개수는 Redis에서 먼저 바꿔 인기 피드 한 행에 쓰기가 몰리는 것을 줄입니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=20;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
           <mxGeometry x="32" y="65" width="1136" height="29" as="geometry" />
         </mxCell>
         <mxCell id="commit" value="" style="rounded=1;absoluteArcSize=1;arcSize=18;html=1;fillColor=#F8FAFC;strokeColor=#DFE7F0;strokeWidth=1.5;" vertex="1" parent="1">
@@ -1268,86 +1620,107 @@
         <mxCell id="item-25" value="HINCRBY + 대상 등록" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
           <mxGeometry x="507" y="308" width="241" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="item-26" value="pending → flushing" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+        <mxCell id="item-26" value="RENAMENX" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
           <mxGeometry x="507" y="382" width="241" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="item-27" value="touched" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#9A450B;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+        <mxCell id="item-27" value="SMOVE · 최대 500개" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=1;fontColor=#9A450B;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
           <mxGeometry x="507" y="550" width="241" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="item-28" value="" style="group;html=1;" vertex="1" parent="1">
-          <mxGeometry x="808" y="229" width="344" height="100" as="geometry" />
+        <mxCell id="counts-keys" value="" style="group;html=1;" vertex="1" parent="1">
+          <mxGeometry x="788" y="213" width="368" height="134" as="geometry" />
         </mxCell>
-        <mxCell id="item-29" value="" style="rounded=0;html=1;fillColor=#2563EB;strokeColor=none;strokeWidth=0;" vertex="1" parent="item-28" connectable="0">
-          <mxGeometry x="0" y="1" width="4" height="98" as="geometry" />
+        <mxCell id="item-28" value="" style="rounded=0;html=1;fillColor=#1D4ED8;strokeColor=none;strokeWidth=0;" vertex="1" parent="counts-keys" connectable="0">
+          <mxGeometry x="-1" y="8" width="4" height="118" as="geometry" />
         </mxCell>
-        <mxCell id="item-30" value="Redis에서 한 번에 처리" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-28" connectable="0">
-          <mxGeometry x="16" y="-2" width="328" height="26" as="geometry" />
+        <mxCell id="item-29" value="HASH  ·  반응 수  ·  1일" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18.5;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="counts-keys" connectable="0">
+          <mxGeometry x="18" y="0" width="345" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="item-31" value="Lua 스크립트가 개수를 바꾸면서" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-28" connectable="0">
-          <mxGeometry x="16" y="29" width="328" height="23" as="geometry" />
+        <mxCell id="counts-primary" value="feed-reaction:count:F42" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=16.5;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="counts-keys" connectable="0">
+          <mxGeometry x="18" y="33" width="350" height="24" as="geometry" />
         </mxCell>
-        <mxCell id="item-32" value="해당 피드 ID를 반영 대상과 보정 대상에" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-28" connectable="0">
-          <mxGeometry x="16" y="52" width="328" height="23" as="geometry" />
+        <mxCell id="counts-secondary" value="LIKE 42   ·   COMMENT 3" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=16.5;fontStyle=1;fontColor=#1D4ED8;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="counts-keys" connectable="0">
+          <mxGeometry x="18" y="67" width="330" height="25" as="geometry" />
         </mxCell>
-        <mxCell id="item-33" value="함께 등록합니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-28" connectable="0">
-          <mxGeometry x="16" y="75" width="328" height="23" as="geometry" />
+        <mxCell id="item-30" value="증감과 두 집합 등록을 Lua로 함께 처리" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="counts-keys" connectable="0">
+          <mxGeometry x="18" y="100" width="350" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="item-34" value="" style="group;html=1;" vertex="1" parent="1">
-          <mxGeometry x="808" y="397" width="344" height="100" as="geometry" />
+        <mxCell id="dirty-keys" value="" style="group;html=1;" vertex="1" parent="1">
+          <mxGeometry x="788" y="381" width="368" height="134" as="geometry" />
         </mxCell>
-        <mxCell id="item-35" value="" style="rounded=0;html=1;fillColor=#0F766E;strokeColor=none;strokeWidth=0;" vertex="1" parent="item-34" connectable="0">
-          <mxGeometry x="0" y="1" width="4" height="98" as="geometry" />
+        <mxCell id="item-31" value="" style="rounded=0;html=1;fillColor=#09675F;strokeColor=none;strokeWidth=0;" vertex="1" parent="dirty-keys" connectable="0">
+          <mxGeometry x="-1" y="8" width="4" height="118" as="geometry" />
         </mxCell>
-        <mxCell id="item-36" value="현재 값으로 덮어쓰기" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-34" connectable="0">
-          <mxGeometry x="16" y="-2" width="328" height="26" as="geometry" />
+        <mxCell id="item-32" value="SET  ·  매분 DB에 반영" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18.5;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="dirty-keys" connectable="0">
+          <mxGeometry x="18" y="0" width="345" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="item-37" value="예를 들어 좋아요가 40개에서 42개로" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-34" connectable="0">
-          <mxGeometry x="16" y="29" width="328" height="23" as="geometry" />
+        <mxCell id="dirty-primary" value="feed-reaction:{dirty}:pending" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=16.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="dirty-keys" connectable="0">
+          <mxGeometry x="18" y="33" width="350" height="24" as="geometry" />
         </mxCell>
-        <mxCell id="item-38" value="늘면 DB에 42를 씁니다. 같은 값을" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-34" connectable="0">
-          <mxGeometry x="16" y="52" width="328" height="23" as="geometry" />
-        </mxCell>
-        <mxCell id="item-39" value="다시 써도 42개로 유지됩니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-34" connectable="0">
-          <mxGeometry x="16" y="75" width="328" height="23" as="geometry" />
-        </mxCell>
-        <mxCell id="item-40" value="" style="group;html=1;" vertex="1" parent="1">
-          <mxGeometry x="808" y="565" width="344" height="100" as="geometry" />
-        </mxCell>
-        <mxCell id="item-41" value="" style="rounded=0;html=1;fillColor=#B45309;strokeColor=none;strokeWidth=0;" vertex="1" parent="item-40" connectable="0">
-          <mxGeometry x="0" y="1" width="4" height="98" as="geometry" />
-        </mxCell>
-        <mxCell id="item-42" value="원본과 달라진 개수 보정" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-40" connectable="0">
-          <mxGeometry x="16" y="-2" width="328" height="26" as="geometry" />
-        </mxCell>
-        <mxCell id="item-43" value="보정 대상에 등록된 피드에서" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-40" connectable="0">
-          <mxGeometry x="16" y="29" width="328" height="23" as="geometry" />
-        </mxCell>
-        <mxCell id="item-44" value="좋아요와 댓글을 다시 세어 MySQL의" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-40" connectable="0">
-          <mxGeometry x="16" y="52" width="328" height="23" as="geometry" />
-        </mxCell>
-        <mxCell id="item-45" value="집계 값을 바로잡습니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="item-40" connectable="0">
-          <mxGeometry x="16" y="75" width="328" height="23" as="geometry" />
-        </mxCell>
-        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#17263C;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;" id="item-46" value="" edge="1" parent="1">
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#09675F;strokeWidth=1.8;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;" id="dirty-move" value="" edge="1" parent="dirty-keys">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="32" y="730" as="sourcePoint" />
-            <mxPoint x="79" y="730" as="targetPoint" />
+            <mxPoint x="25" y="61" as="sourcePoint" />
+            <mxPoint x="25" y="78" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="item-47" value="요청 · 명령" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
-          <mxGeometry x="89" y="716" width="185" height="28" as="geometry" />
+        <mxCell id="dirty-secondary" value="feed-reaction:{dirty}:flushing" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=16.5;fontStyle=1;fontColor=#09675F;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="dirty-keys" connectable="0">
+          <mxGeometry x="38" y="67" width="330" height="25" as="geometry" />
         </mxCell>
-        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#17263C;strokeWidth=2;endArrow=open;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;dashed=1;dashPattern=4 3;fixDash=1;" id="item-48" value="" edge="1" parent="1">
+        <mxCell id="item-33" value="좋아요 42개를 다시 써도 42개로 유지" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="dirty-keys" connectable="0">
+          <mxGeometry x="18" y="100" width="350" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="touched-keys" value="" style="group;html=1;" vertex="1" parent="1">
+          <mxGeometry x="788" y="549" width="368" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="item-34" value="" style="rounded=0;html=1;fillColor=#9A450B;strokeColor=none;strokeWidth=0;" vertex="1" parent="touched-keys" connectable="0">
+          <mxGeometry x="-1" y="8" width="4" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="item-35" value="SET  ·  매일 원본과 대조" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18.5;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="touched-keys" connectable="0">
+          <mxGeometry x="18" y="0" width="345" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="touched-primary" value="feed-reaction:touched" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=16.5;fontStyle=1;fontColor=#9A450B;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="touched-keys" connectable="0">
+          <mxGeometry x="18" y="33" width="350" height="24" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#9A450B;strokeWidth=1.8;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;" id="touched-move" value="" edge="1" parent="touched-keys">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="231" y="730" as="sourcePoint" />
-            <mxPoint x="278" y="730" as="targetPoint" />
+            <mxPoint x="25" y="61" as="sourcePoint" />
+            <mxPoint x="25" y="78" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="item-49" value="응답" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
-          <mxGeometry x="288" y="716" width="112" height="28" as="geometry" />
+        <mxCell id="touched-secondary" value="feed-reaction:reconciling" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=16.5;fontStyle=1;fontColor=#9A450B;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="touched-keys" connectable="0">
+          <mxGeometry x="38" y="67" width="330" height="25" as="geometry" />
         </mxCell>
-        <mxCell id="item-50" value="A, B, C는 각각 별도로 시작합니다. B와 C는 호스트 cron이 내부 API를 호출합니다." style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
-          <mxGeometry x="372" y="716" width="796" height="28" as="geometry" />
+        <mxCell id="item-36" value="좋아요·댓글 원본을 다시 세어 보정" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="touched-keys" connectable="0">
+          <mxGeometry x="18" y="100" width="350" height="26" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#17263C;strokeWidth=2.5;endArrow=block;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;" id="item-37" value="" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="727" as="sourcePoint" />
+            <mxPoint x="79" y="727" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="item-38" value="요청 · 명령" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="89" y="713" width="185" height="28" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#17263C;strokeWidth=2;endArrow=open;endFill=1;endSize=7;startArrow=none;startFill=1;startSize=7;dashed=1;dashPattern=4 3;fixDash=1;" id="item-39" value="" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="231" y="727" as="sourcePoint" />
+            <mxPoint x="278" y="727" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="item-40" value="응답" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="288" y="713" width="112" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="item-41" value="A, B, C는 각각 별도로 시작합니다. B와 C는 호스트 cron이 내부 API를 호출합니다." style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="372" y="713" width="796" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="jobs-lock" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;fillColor=#F1F5F9;strokeColor=#DFE7F0;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="32" y="753" width="1136" height="47" as="geometry" />
+        </mxCell>
+        <mxCell id="lock-key" value="feed-reaction:lock" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;fontFamily=Menlo, Consolas, monospace;" vertex="1" parent="jobs-lock" connectable="0">
+          <mxGeometry x="17" y="8" width="265" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="item-42" value="B와 C가 같은 잠금을 사용합니다. 잠금 토큰은 STRING으로 저장하고, 작업 종료 시 해제합니다. TTL은 60초입니다." style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="jobs-lock" connectable="0">
+          <mxGeometry x="262" y="8" width="856" height="31" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
@@ -2141,7 +2514,7 @@
         <mxCell id="item-7" value="호출 예시" style="rounded=1;arcSize=50;fillColor=#2563EB;strokeColor=none;strokeWidth=1.5;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=18;fontStyle=1;fontColor=#FFFFFF;spacing=0;align=center;verticalAlign=middle;html=1;whiteSpace=nowrap;" vertex="1" parent="example">
           <mxGeometry x="18" y="13" width="132" height="32" as="geometry" />
         </mxCell>
-        <mxCell id="item-8" value="홈 피드의 타임라인을 읽는 경로" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="example" connectable="0">
+        <mxCell id="item-8" value="피드 조회 요청이 타임라인 캐시에 도달하는 경로" style="text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=19;fontStyle=1;fontColor=#17263C;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="example" connectable="0">
           <mxGeometry x="165" y="12" width="657" height="32" as="geometry" />
         </mxCell>
         <mxCell id="item-9" value="GET /api/v1/feeds" style="text;html=1;whiteSpace=nowrap;align=right;verticalAlign=middle;fontFamily=Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, Arial, sans-serif;fontSize=17.5;fontStyle=0;fontColor=#475569;strokeColor=none;fillColor=none;spacing=0;overflow=visible;resizable=1;" vertex="1" parent="example" connectable="0">
