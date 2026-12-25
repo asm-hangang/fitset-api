@@ -76,18 +76,18 @@ graph LR;
 | EventListener | `core/{도메인}/listener/` | 이벤트를 언제·어떤 순서로 받을지(`@EventListener`·`@TransactionalEventListener`·`@Async`·`@Order`)만 정하고 서비스 메서드 하나에 위임 |
 | Service | `{도메인}/service/` | API 마다 공개 메서드 하나 — 흐름과 트랜잭션 경계 |
 | DTO | `{도메인}/dto/` | 바깥과 주고받는 형태와 그 변환(`toXxx`·`from`·`of`) |
-| Repository · Client | `{도메인}/repository/`·`{도메인}/infra/` | DB·Redis·외부 공급자 접근. 여러 도메인이 함께 쓰는 연동만 `global/infra/` |
+| Repository · Cache · Store · Client | `repository/`·`cache/`·`store/`·`infra/` | DB·Redis·외부 서비스 접근. 여러 도메인이 함께 쓰는 외부 연동은 `global/infra/` 에 둔다. |
 | Entity | `{도메인}/domain/` | 값 범위·소유권·상태 규칙. JPA 엔티티가 곧 도메인 모델이다 |
 
-- **서비스 메서드 하나를 읽으면 그 API 의 흐름이 전부 보인다.** 서비스가 리포지토리를 직접 주입하고, 조회 → 검증 → 저장이 메서드 하나에 적힌다.
-- **판단은 이름을 가진 자리에 둔다.** 허용·거부·계산은 엔티티 메서드(`routine.verifyOwner`)와 리포지토리 `default` 메서드(`getByIdAndDeletedAtIsNull`)에 있고, 서비스에는 `orElseThrow` 가 남지 않는다.
-- **서비스는 서비스를 주입하지 않는다.** 여러 서비스가 같은 조각을 쓰더라도 우선 각 서비스에 적는다. 서비스가 함께 쓰는 단위는 세 종류뿐이다: 흐름을 가리는 조회 절차를 묶는 Reader(`HomeTimelineReader`·`FeedCardReader` …), 순서를 지켜야 하는 연쇄 삭제를 묶는 Remover(`FeedRemover`·`CommentRemover`), 토큰 발급 `TokenIssuer`.
+- **서비스가 처리 흐름을 조정한다.** 공개 메서드에서 조회·검증·저장 순서가 드러나게 하고, 필요한 리포지토리나 다른 서비스를 주입한다.
+- **판단은 이름을 가진 자리에 둔다.** 엔티티와 값 객체가 소유권·상태 등의 규칙을 지킨다. 리포지토리는 조회 결과를 반환하고, 서비스가 조회 실패 시 어떤 오류를 반환할지 정한다.
+- **서비스끼리 순환 의존하지 않는다.** `LayerArchitectureTest` 가 서비스 클래스 사이의 순환 의존을 검사한다. [서비스 조합과 순환 의존 검사](decisions/2026-12-12-service-dependencies.md)에 결정 근거가 있다.
 - **컨트롤러는 자기 서비스에 위임만 한다.** 결과를 합치는 것은 생성 응답(식별자 → 상세)뿐이다.
 - **null 은 기본 금지다.** null 일 수 있는 값만 `@Nullable` 로 표기하고, 빌드의 NullAway 가 어긋난 역참조를 오류로 막는다.
 
 ## 바운디드 컨텍스트와 의존 방향
 
-`core` 바로 아래 폴더가 바운디드 컨텍스트다. 컨텍스트 사이 참조는 아래 방향으로만 흐른다.
+`core` 바로 아래 폴더가 바운디드 컨텍스트다. 화살표는 참조하는 쪽에서 참조하는 대상으로 향한다. 여러 컨텍스트의 입출력을 조합하는 `controller`와 `dto`에서 시작하는 참조는 제외한다.
 
 ```mermaid
 graph LR;
@@ -98,6 +98,7 @@ graph LR;
     report --> social;
     report --> user;
     ranking --> social;
+    ranking --> training;
     ranking --> user;
     social --> training;
     social --> exercise;
@@ -107,7 +108,7 @@ graph LR;
     user --> exercise;
 ```
 
-이 방향은 `BoundedContextArchitectureTest`(ArchUnit)가 빌드에서 강제한다.
+그림은 현재 코드의 직접 참조를 나타낸다. `BoundedContextArchitectureTest`(ArchUnit)가 순환 의존과 금지된 참조를 검사한다.
 
 | 규칙 | 뜻 |
 | --- | --- |
@@ -140,23 +141,23 @@ graph TD;
     W["WorkoutService.createWorkout"];
     W -->|"WorkoutRecordedEvent — 같은 트랜잭션"| F["FeedService.createFeed<br/>피드와 fan-out 아웃박스 저장"];
     W -->|"WorkoutChangedEvent — 커밋 뒤 · 비동기"| R["RankingBoardService.updateUserRankings<br/>이 사용자의 랭킹 보드 점수 갱신"];
-    F -->|"FeedCreatedEvent — 커밋 뒤 · 비동기"| T["FeedFanOutService.relayFanOut<br/>팔로워 타임라인에 넣기"];
+    F -->|"FeedCreatedEvent — 커밋 뒤 · 비동기"| T["FeedFanOutService.relayFanOut<br/>SQS에 피드 ID 발행"];
 ```
 
 탈퇴는 `AccountService.withdraw` 가 `UserWithdrawnEvent` 를 발행하고, 컨텍스트마다 제 데이터를 같은 트랜잭션에서 지운다. 지우는 순서는 외래 키가 정하므로 리스너의 `@Order` 로 고정한다(알림 → 소셜 → 트레이닝 → 프로필, 마지막에 계정). 테스트 DB 는 엔티티로 만들어 컨텍스트 사이 외래 키가 없으므로, CI 가 `db/schema.sql` 로 만든 스키마에서 `WithdrawalAcceptanceTest` 를 한 번 더 돌려 이 순서를 확인한다.
 
 ## 피드 조회 구조
 
-홈 피드는 조회가 쓰기보다 훨씬 잦고, 한 화면을 만들려면 피드·기록·종목 근육·작성자·좋아요 수·댓글 수가 모두 필요하다. 조회 때마다 이것을 전부 조인하지 않도록 네 가지를 미리 만들어 둔다. 모두 Redis 에 두고, **Redis 가 비었거나 닿지 않으면 DB 로 같은 답을 만든다.**
+홈 피드는 조회가 쓰기보다 훨씬 잦고, 한 화면을 만들려면 피드·기록·종목 근육·작성자·좋아요 수·댓글 수가 모두 필요하다. 조회 때마다 이것을 전부 조인하지 않도록 네 가지를 미리 만들어 둔다. 타임라인·카드·작성자는 Redis 조회에 실패하면 DB에서 읽는다. 반응 수는 캐시 값이 없으면 DB에서 읽고, Redis 연결 오류는 호출자에게 전파한다.
 
-**홈 타임라인 — fan-out on write.** 피드가 생기면 그 피드 id 를 작성자와 팔로워 각자의 타임라인(Redis ZSET `timeline:{userId}`, 최신 100개)에 넣어 둔다. 조회는 내 타임라인에서 id 한 페이지를 읽는 것으로 끝난다.
+**홈 타임라인 — fan-out on write.** 피드 ID는 작성자의 타임라인(Redis ZSET `timeline:{userId}`, 최신 100개)에 넣는다. 공개 글은 팔로워의 타임라인에도 넣는다. 조회할 때는 타임라인에서 한 페이지 분량의 ID를 읽고, 삭제된 글을 걸러 낸다.
 
 ```mermaid
 graph LR;
     A["FeedService.createFeed<br/>피드 + 아웃박스 행을 한 트랜잭션으로 저장"];
     B["FeedFanOutService.relayFanOut<br/>커밋 뒤 SQS 로 보내고 아웃박스 행 삭제"];
     Q[("SQS")];
-    C["FeedFanOutListener → FeedFanOutService.fanOut<br/>팔로워 타임라인에 id 추가"];
+    C["FeedFanOutListener → FeedFanOutService.fanOut<br/>공개 범위에 따라 타임라인에 ID 추가"];
     D["retryPendingFanOuts<br/>10초 넘게 남은 아웃박스 행을 다시 보낸다"];
     A --> B --> Q --> C;
     D --> Q;
@@ -164,10 +165,10 @@ graph LR;
 
 - 피드 저장과 "팔로워에게 퍼뜨려야 한다"는 기록(`FeedFanOutOutbox`)을 한 트랜잭션에 넣는다. 커밋 직후 프로세스가 죽어도 아웃박스 행이 남고, 주기 작업 `retryPendingFanOuts` 가 다시 보낸다.
 - 팔로워 수만큼 걸리는 쓰기는 요청 스레드가 아니라 SQS 소비 쪽에서 한다. 큐 주소가 없는 환경(로컬·테스트)에서는 같은 프로세스에서 바로 넣는다.
-- 타임라인이 없거나 일부만 채워진 사용자는 조회할 때 DB 에서 최신 100개를 읽어 다시 만든다(`HomeTimelineReader`). 100개를 넘는 페이지와 Redis 장애 때는 DB 쿼리로 조회한다.
+- 타임라인이 없거나 일부만 채워진 사용자는 조회할 때 DB 에서 최신 100개를 읽어 다시 만든다(`FeedTimelineService.readHomeTimeline`). 다음 페이지가 있는지 확인하는 데 100개를 넘는 글이 필요하거나 Redis에 연결할 수 없으면 DB에서 조회한다.
 - 팔로우·언팔로우·차단을 하면 그 사용자의 타임라인을 지워 다음 조회 때 다시 만들게 한다.
 
-**피드 카드·작성자 캐시.** 타임라인에는 id 만 있으므로, 카드 내용(제목·운동 요약·근육)과 작성자(닉네임·프로필 이미지)는 보는 사람과 무관한 모양으로 캐시한다(`feed-card:v1:*`·`feed-author:v1:*`, 하루 보관). `FeedCardReader`·`FeedAuthorReader` 가 캐시에서 읽고 없는 것만 DB 로 만들어 채운다. 기록·피드·프로필이 바뀌면 커밋 뒤 해당 키를 무효화한다. 공개 범위와 무게 숨김처럼 보는 사람에 따라 달라지는 것은 캐시에 넣지 않고 응답을 만들 때 적용한다.
+**피드 카드·작성자 캐시.** 타임라인에는 id 만 있으므로, 카드 내용(제목·운동 요약·근육)과 작성자(닉네임·프로필 이미지)는 보는 사람과 무관한 모양으로 캐시한다(`feed-card:v1:*`·`feed-author:v1:*`, 하루 보관). `FeedCardService`·`FeedAuthorService` 가 캐시에서 읽고 없는 것만 DB 로 만들어 채운다. 기록·피드·프로필이 바뀌면 커밋 뒤 해당 키를 무효화한다. 공개 범위와 무게 숨김처럼 보는 사람에 따라 달라지는 것은 캐시에 넣지 않고 응답을 만들 때 적용한다.
 
 **좋아요·댓글 수 write-back.** 인기 피드의 한 행에 쓰기가 몰리는 것을 줄인다. 좋아요·댓글 원본을 커밋한 뒤 Redis에서 수를 증감한다. 두 집계 필드가 모두 있으면 DB를 읽지 않는다. 없을 때만 피드의 집계 컬럼을 읽어 누락된 필드를 초기화한다. 증감과 TTL 갱신, 반영·보정 대상 등록은 Lua로 함께 실행한다. 현재 키는 단일 Redis 인스턴스를 전제한다.
 
@@ -201,8 +202,8 @@ graph LR;
 **JPA 엔티티가 곧 도메인 모델이다.**
 도메인 모델과 영속성 엔티티를 따로 두고 변환하지 않는다. 변환 코드와 같은 값을 담은 사본이 없는 대신, 도메인 규칙이 JPA 애너테이션·지연 로딩과 같은 클래스에 산다.
 
-**서비스는 서비스를 주입하지 않고, 재사용 계층을 미리 만들지 않는다.**
-같은 조회 몇 줄이 여러 서비스에 반복되는 것을 받아들인다. 대신 API 하나를 고칠 때 다른 API 가 함께 바뀌지 않는다. 반복이 실제로 문제를 일으킨 곳만 떼어 냈다 — 같은 삭제 순서를 세 서비스가 각자 적어 외래 키 오류가 났던 연쇄 삭제(`FeedRemover`·`CommentRemover`)와, 타임라인·캐시 절차가 서비스의 흐름을 가리던 피드 조회(Reader)다.
+**서비스를 조합해 조회 절차를 나눈다.**
+홈 피드를 조회할 때 `FeedQueryService.getFeeds`는 `FeedTimelineService`로 피드 ID를 읽고, `FeedCardService`와 `FeedAuthorService`로 카드와 작성자 정보를 모은다. 캐시 처리와 DB 조회가 각 서비스에 모이므로, 전체 흐름을 볼 때는 호출 관계를 따라가야 한다.
 
 **컨텍스트 사이를 이벤트로 잇는다.**
 트레이닝이 소셜을, 소셜이 알림을 모르게 되어 의존이 한 방향으로 유지된다. 대가는 "기록을 저장하면 무슨 일이 일어나는가"가 `WorkoutService` 한 파일에서 보이지 않는다는 점이다. 리스너를 도메인마다 `listener/` 에 모으고 리스너에는 위임만 두어, 이벤트를 따라가는 길을 줄였다.

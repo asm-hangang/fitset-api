@@ -75,18 +75,18 @@ FitSet은 갤럭시 워치를 차고 운동만 하면 됩니다. 운동 중인�
 
 ## 🌐 시스템 구성
 
-출시와 부하 테스트는 EKS에서 진행했고, 지금은 인프라 비용을 줄이기 위해 EC2 한 대로 옮겨 운영하고 있습니다.
-
-**이전: EKS (출시, 부하 테스트)**
+출시와 부하 테스트는 EKS에서 진행했습니다. 지금은 비용을 줄이기 위해 EC2 t4g.medium 한 대에서 Docker Compose로 운영합니다.
 
 <p align="center">
-  <img src="docs/images/architecture.png" width="100%" alt="EKS 기반 FitSet 시스템 구성도">
+  <a href="docs/images/architecture.png">
+    <img src="docs/images/architecture.png" width="100%" alt="이전 EKS 환경에서는 ALB가 API 파드로 요청을 분산하고, 파드가 RDS와 ElastiCache, SQS, S3에 접근했습니다.">
+  </a>
 </p>
 
-**현재: EC2 t4g.medium 1대 (docker compose)**
-
 <p align="center">
-  <img src="docs/images/architecture-ec2.png" width="100%" alt="EC2 한 대로 옮긴 FitSet 시스템 구성도">
+  <a href="docs/images/architecture-ec2.png">
+    <img src="docs/images/architecture-ec2.png" width="100%" alt="현재는 EC2 t4g.medium 한 대에서 nginx, API, MySQL, Redis를 실행하고 SQS와 S3는 별도로 사용합니다.">
+  </a>
 </p>
 
 <br>
@@ -98,18 +98,20 @@ FitSet은 갤럭시 워치를 차고 운동만 하면 됩니다. 운동 중인�
 운동 기록을 공유하면 팔로워의 피드에 바로 나타나고, 최신순으로 쌓입니다. 서버가 도중에 내려가도 공유한 기록이 누락되지 않습니다.
 
 <p align="center">
-  <img src="docs/images/home-feed.png" width="100%" alt="피드 저장, 팔로워 타임라인 전달, 전송 실패 시 복구, 조회 구조">
+  <a href="docs/images/home-feed.png">
+    <img src="docs/images/home-feed.png" width="100%" alt="피드 ID를 SQS로 전달해 Redis 타임라인에 추가합니다. 발행 실패는 아웃박스에서, 처리 실패는 DLQ에서 복구합니다.">
+  </a>
 </p>
 
 #### 글 저장과 전달
 
-- **Fan-out on write**: 글이 저장되면 작성자와 팔로워의 Redis 타임라인(ZSET, 최신 100개)에 피드 id를 미리 넣어 둡니다. 피드는 조회가 쓰기보다 약 100배 많기 때문입니다.
+- **Fan-out on write**: 피드는 조회가 쓰기보다 약 100배 많아 글을 쓸 때 Redis 타임라인(ZSET, 최신 100개)에 피드 ID를 미리 넣습니다. 공개 글은 작성자와 팔로워의 타임라인에, 비공개 글은 작성자의 타임라인에만 넣습니다.
 - **트랜잭셔널 아웃박스**: 피드와 아웃박스 행을 한 트랜잭션에 저장하고, 커밋 뒤 SQS로 메시지를 보낸 다음 아웃박스 행을 지웁니다. DB 저장과 메시지 발행은 한 트랜잭션으로 묶을 수 없기 때문입니다.
 - **멱등한 전달**: 타임라인에는 같은 점수로 `ZADD`하므로 같은 메시지가 여러 번 와도 결과가 같습니다. 다섯 번 실패한 메시지는 DLQ로 이동합니다. DLQ에 쌓인 메시지는 관리자 화면에서 건수와 목록을 확인하고 원래 큐로 되돌려 재처리합니다.
 
 #### 전송 실패 시 복구
 
-- **1분마다 재전송**: 커밋 직후 파드가 내려가 메시지를 보내지 못하면 아웃박스 행이 남습니다. CronJob이 10초 넘게 남은 행을 골라 다시 보냅니다. 중복 전송을 허용하므로 재전송할 행을 잠그지 않습니다.
+- **1분마다** 서버의 cron이 재전송용 내부 API를 호출합니다. 커밋 직후 서버가 내려가도 아웃박스 행은 남으므로, 내부 API가 10초 넘게 남은 행을 골라 메시지를 다시 보냅니다. 중복 전송을 허용하므로 재전송할 행을 잠그지 않습니다.
 - **CDC 대신 주기 재전송**: CDC(Debezium)도 검토했지만 커넥터와 Kafka를 따로 운영해야 해서 택하지 않았습니다.
 
 #### 피드 조회
@@ -121,7 +123,9 @@ FitSet은 갤럭시 워치를 차고 운동만 하면 됩니다. 운동 중인�
 ### 2. 좋아요·댓글 수
 
 <p align="center">
-  <img src="docs/images/reaction-count.png" width="100%" alt="좋아요 수 write-back 구조">
+  <a href="docs/images/reaction-count.png">
+    <img src="docs/images/reaction-count.png" width="100%" alt="좋아요와 댓글을 MySQL에 저장한 뒤 Redis에서 개수를 바꿉니다. 매분 집계값을 반영하고 매일 원본을 다시 세어 보정합니다.">
+  </a>
 </p>
 
 - **기록과 개수 분리**: 좋아요 행은 바로 DB에 저장해 중복을 막고, 개수는 커밋 뒤 Redis에서 `HINCRBY`로 바꿉니다. 인기 글 한 행에 쓰기가 몰려 행 잠금을 기다리는 일이 사라집니다.
@@ -133,7 +137,9 @@ FitSet은 갤럭시 워치를 차고 운동만 하면 됩니다. 운동 중인�
 주간·월간 운동 볼륨과 운동 시간 순위를 전체 사용자 기준과 팔로잉 기준으로 보여 줍니다.
 
 <p align="center">
-  <img src="docs/images/ranking.png" width="100%" alt="랭킹 보드 갱신, 재구축, 조회 흐름">
+  <a href="docs/images/ranking.png">
+    <img src="docs/images/ranking.png" width="100%" alt="운동 기록이 바뀌면 해당 사용자의 점수를 갱신하고 5분마다 보드를 재구축합니다. 전체와 팔로잉 순위는 같은 보드에서 조회합니다.">
+  </a>
 </p>
 
 - **증분 갱신**: 이번 주, 이번 달 보드를 Redis ZSET으로 두고, 기록이 저장, 수정, 삭제되면 커밋 뒤 그 사용자의 점수만 갱신합니다. 기간 안의 모든 세트를 매번 집계하지 않아도 됩니다.
@@ -148,7 +154,9 @@ FitSet은 갤럭시 워치를 차고 운동만 하면 됩니다. 운동 중인�
 목표는 **1,400 TPS 이상, p95 200ms 이하**로 잡았습니다. 일일 활성 사용자 100만 명이 하루 30번씩 요청하면 평균 초당 약 300건이고, 피크를 평균의 3배로 보면 초당 약 1,000건입니다. 피크에서도 사용률이 70% 정도에 머물도록 목표를 정했습니다. 실제 트래픽이 아니라 부하 테스트 목표를 정하려고 세운 가정입니다.
 
 <p align="center">
-  <img src="docs/images/loadtest-env.png" width="620" alt="부하 테스트 환경">
+  <a href="docs/images/loadtest-env.png">
+    <img src="docs/images/loadtest-env.png" width="100%" alt="EKS에서 k6 파드 1개로 API 파드 3개에 부하를 줬습니다. 아웃박스 적용 후 한계 처리량은 1,479 TPS로 목표 1,400 TPS를 넘었습니다.">
+  </a>
 </p>
 
 | 항목 | 내용 |
@@ -216,13 +224,17 @@ src
 ### 계층
 
 <p align="center">
-  <img src="docs/images/layers.png" width="88%" alt="Controller와 EventListener, Service, Entity와 Repository, 데이터 저장소로 이어지는 계층 구조">
+  <a href="docs/images/layers.png">
+    <img src="docs/images/layers.png" width="100%" alt="컨트롤러와 리스너는 서비스에 처리를 맡깁니다. 홈 피드 조회는 FeedController, FeedQueryService, FeedTimelineService를 거쳐 타임라인 캐시를 읽습니다.">
+  </a>
 </p>
 
 ### 컨텍스트 사이 의존
 
 <p align="center">
-  <img src="docs/images/contexts.png" width="88%" alt="바운디드 컨텍스트 9개의 참조 방향">
+  <a href="docs/images/contexts.png">
+    <img src="docs/images/contexts.png" width="100%" alt="컨텍스트 9개 사이의 직접 참조 15개와 운동 기록 예시. 이벤트는 training에서 social로 전달되고 코드는 social이 training을 참조합니다.">
+  </a>
 </p>
 
 ArchUnit으로 `core` 컨텍스트 사이의 순환과 금지된 Java 의존 방향을 검사합니다. 예를 들어 운동을 저장하면 트레이닝이 `WorkoutRecordedEvent`를 발행하고 소셜이 이를 받아 피드를 만듭니다. 트레이닝 서비스는 소셜 서비스를 참조하지 않습니다.
@@ -271,6 +283,7 @@ MySQL과 Redis를 쓰는 테스트는 Docker를 실행해 두면 Testcontainers�
 
 | 문서 | 내용 |
 | --- | --- |
+| [아키텍처 다이어그램 (draw.io)](docs/images/fitset-architecture.drawio) | README에 실린 그림 8장의 편집 원본입니다. 본문 순서대로 탭을 구성했습니다. |
 | [최종 발표 자료 (PDF)](https://github.com/asm-hangang/fitset-api/releases/download/final-presentation/fitset-final-presentation.pdf) | AI·SW마에스트로 17기 최종 발표 자료입니다. 기획 의도부터 자동 기록 기술, 성능 개선, 출시 성과까지 프로젝트 전체를 다룹니다. |
 | [모듈러 모놀리스와 단일 모듈](https://github.com/asm-hangang/fitset-api/wiki/모듈러-모놀리스와-단일-모듈) | 서버와 Gradle 모듈을 나누지 않은 이유와, 나누지 않고도 경계를 지키는 방법을 설명합니다. |
 | [피드 아키텍처](https://github.com/asm-hangang/fitset-api/wiki/피드-아키텍처) | 피드를 타임라인, 카드, 좋아요 수로 나눠 설계한 이유와 그 결과를 설명합니다. |
