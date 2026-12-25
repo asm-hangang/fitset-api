@@ -99,7 +99,7 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     errorprone 'com.google.errorprone:error_prone_core:2.51.0'
-    errorprone 'com.uber.nullaway:nullaway:0.14.3'
+    errorprone 'com.uber.nullaway:nullaway:0.14.4'
 }
 
 // com.fitset 전체를 null 아님 기본으로 보고, null 일 수 있는 값만 @Nullable(JSpecify) 로 표기한다.
